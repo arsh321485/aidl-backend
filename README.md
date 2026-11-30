@@ -178,7 +178,9 @@ Two different URLs — do not mix them:
 | Env var | Points to | Example |
 |---------|-----------|---------|
 | `MS_REDIRECT_URI` | Backend (Microsoft → API) | `https://aidl-backend.onrender.com/api/auth/teams/callback/` |
-| `AUTH_SUCCESS_REDIRECT` | Frontend (API → Vue `/auth/callback`) | `https://aidl-frontend-8owk.vercel.app/auth/callback` |
+| `AUTH_SUCCESS_REDIRECT` | Frontend (API → Vue `/auth/callback`) | `https://www.aidrivinglicence.ai/auth/callback` |
+
+Production addresses: website `https://www.aidrivinglicence.ai`, API `https://api.aidrivinglicence.ai` (custom domain of the Render service). Microsoft, Slack and the Teams app still use `aidl-backend.onrender.com`, the same service; move them only together with Entra, the Slack app and a new Teams app package.
 
 ### Local laptop
 
@@ -194,7 +196,7 @@ See [`RENDER_ENV.txt`](RENDER_ENV.txt) — paste into Render Dashboard → Envir
 
 Azure App Registration Redirect URI must match `MS_REDIRECT_URI` exactly.
 
-Confirm: `GET https://aidl-backend.onrender.com/api/`  
+Confirm: `GET https://api.aidrivinglicence.ai/api/`  
 → `microsoft_redirect_uri` and `auth_success_redirect` must not be localhost in production.
 
 ## Slack APIs (AIDL Slack guide)
