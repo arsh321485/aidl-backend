@@ -75,7 +75,8 @@ def rows(org: Organization) -> list[dict]:
         if inv.email.lower() in joined:
             continue
         out.append({"key": f"i:{inv.pk}", "name": inv.email, "email": inv.email,
-                    "status": f"Invited {inv.invited_at.strftime('%d %b')} · hasn't joined", "tone": "", "order": 0,
+                    "status": f"Invited {inv.invited_at.strftime('%d %b')} · hasn't joined"
+                              + (" · 🌍 outside the company" if inv.outside else ""), "tone": "", "order": 0,
                     "can_remind": not _recent(inv.reminded_at or inv.invited_at),
                     "reminded": _recent(inv.reminded_at)})
     out.sort(key=lambda r: (r["order"], r["name"].lower()))
@@ -108,7 +109,7 @@ def _remind(org: Organization, key: str, admin: AIDLUser) -> bool:
         inv = WorkspaceInvite.objects.filter(pk=ident, organization_id=str(org.pk)).first() if ident else None
         if inv is None or _recent(inv.reminded_at or inv.invited_at):
             return False
-        if not mail.invite(inv.email, admin, org):
+        if not mail.invite(inv.email, admin, org, outside=inv.outside):
             return False
         inv.reminded_at = now
         inv.save(update_fields=["reminded_at"])
@@ -135,12 +136,21 @@ def remind_all(org: Organization, admin: AIDLUser) -> int:
     return sum(1 for r in rows(org) if r["can_remind"] and remind(org, r["key"], admin))
 
 
-def record_invite(org: Organization, email: str, admin: AIDLUser) -> None:
+def record_invite(org: Organization, email: str, admin: AIDLUser, outside: bool = False) -> None:
     now = timezone.now()
     inv = WorkspaceInvite.objects.filter(organization_id=str(org.pk), email__iexact=email).first()
     if inv:
         inv.invited_at, inv.reminded_at, inv.invited_by_id = now, None, str(admin.pk)
-        inv.save(update_fields=["invited_at", "reminded_at", "invited_by_id"])
+        inv.outside = inv.outside or outside
+        inv.save(update_fields=["invited_at", "reminded_at", "invited_by_id", "outside"])
     else:
         WorkspaceInvite.objects.create(organization_id=str(org.pk), email=email.lower(),
-                                       invited_by_id=str(admin.pk), invited_at=now)
+                                       invited_by_id=str(admin.pk), invited_at=now, outside=outside)
+
+
+def outside_invite(email: str) -> WorkspaceInvite | None:
+    """The latest invite an admin sent this exact address from outside their domain, if any."""
+    if not email:
+        return None
+    return (WorkspaceInvite.objects.filter(email__iexact=email.strip(), outside=True)
+            .order_by("-invited_at").first())

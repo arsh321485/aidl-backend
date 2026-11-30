@@ -7,6 +7,10 @@ Rules (same spirit as Slack, Teams and Google Classroom):
     is one organization.
   - Only Google Workspace accounts: a personal Gmail account (no domain) is
     refused, since there's no company to join.
+  - Except people an admin invited from outside the company's domain
+    (WorkspaceInvite.outside): that exact, Google-verified address joins
+    the inviting company as a learner, personal Gmail included. Their own
+    domain is never linked to the company.
   - The first person of a domain to add AIDL creates the organization and
     becomes its owner admin. Everyone after them joins as a learner (an admin
     can promote them later).
@@ -41,9 +45,11 @@ def domain_key(domain: str) -> str:
 
 def sign_in(profile: GoogleProfile) -> tuple[AIDLUser, Organization]:
     """Find or create the person and their company's organization."""
-    if not profile.hd:
+    invited = _invited_org(profile)  # an admin added this exact address from outside their domain
+    if not profile.hd and invited is None:
         raise GoogleError("not_workspace", "Please sign in with your work Google Workspace account. Personal Gmail "
-                                           "accounts can't join a company in AIDL.")
+                                           "accounts can't join a company in AIDL unless an AIDL admin invites "
+                                           "that exact address.")
     if not profile.email_verified:
         raise GoogleError("email_not_verified", "Google hasn't verified this account's email address yet.")
 
@@ -56,12 +62,23 @@ def sign_in(profile: GoogleProfile) -> tuple[AIDLUser, Organization]:
         # Already in AIDL (e.g. the company started on Slack or Teams): stay in that organization.
         created = False
         org = current
-        mapped = organization_for_domain(profile.hd)
-        if mapped is None and user.role == AIDLUser.Role.ADMIN:
+        mapped = organization_for_domain(profile.hd) if profile.hd else None
+        if invited is not None and invited.pk == org.pk:
+            pass  # in this company through the admin's outside invite, whatever their own domain is
+        elif profile.hd and mapped is None and user.role == AIDLUser.Role.ADMIN:
             _link_domain(profile.hd, org)  # from now on, colleagues signing in with Google join it too
         elif mapped is not None and mapped.pk != org.pk:
             raise GoogleError("other_org", "Your AIDL account already belongs to another organization.")
         _refresh_user(user, profile)
+    elif invited is not None:
+        # Invited from outside the company's domain: they join that company as a learner,
+        # and their own domain is never linked to it (so their colleagues don't follow).
+        org, created = invited, False
+        if user is None:
+            user = _new_user(profile, org, admin=False)
+        else:
+            _refresh_user(user, profile)
+            _join(user, org, admin=False)
     else:
         org, created = _company(profile)
         if user is None:
@@ -73,6 +90,16 @@ def sign_in(profile: GoogleProfile) -> tuple[AIDLUser, Organization]:
         org.owner_user_id = str(user.pk)
         org.save(update_fields=["owner_user_id", "updated_at"])
     return user, org
+
+
+def _invited_org(profile: GoogleProfile) -> Organization | None:
+    """The company whose admin invited this exact, Google-verified address from outside their domain."""
+    from .progress import outside_invite
+
+    if not profile.email_verified:
+        return None
+    inv = outside_invite(profile.email)
+    return Organization.objects.filter(pk=inv.organization_id, is_active=True).first() if inv else None
 
 
 def organization_for_domain(domain: str) -> Organization | None:

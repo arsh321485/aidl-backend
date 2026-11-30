@@ -40,14 +40,21 @@ PANEL_HINT = "👉 Click the AIDL icon in the side panel on the right of this em
 JOIN_HINT = "👉 Click the AIDL icon in the side panel on the right of this email to join."
 
 
+def _has_panel(email: str) -> bool:
+    """Will this person see AIDL in their Gmail side panel? Not someone the admin added from outside
+    the company's domain: the add-on is installed for the company's own Google accounts."""
+    from .addon_auth import enabled
+    from .progress import outside_invite
+
+    return enabled() and outside_invite(email) is None
+
+
 def _open(user: AIDLUser, label: str, path: str = "") -> dict:
     """What the email asks for. With the Gmail side panel switched on (addon_auth), no button:
     the reader is already in Gmail, so AIDL is one click away in the side panel. A small web link
     stays for anyone who doesn't see the icon yet. Without the panel: a button to the AIDL page."""
-    from .addon_auth import enabled
-
     web = links.link(user, path)
-    if not enabled():
+    if not _has_panel(user.email):
         return {"button": (label, web)}
     return {"hint": PANEL_HINT, "fallback": ("Don't see the AIDL icon? Open it in your browser", web)}
 
@@ -100,6 +107,66 @@ def _send(to: str, subject: str, ctx: dict) -> bool:
     return True
 
 
+def _send_with_file(to: str, subject: str, ctx: dict, filename: str, data: bytes, mimetype: str) -> bool:
+    """Like _send, with one file attached. The shared SendGrid backend (api/sendgrid_backend.py)
+    drops attachments, so with SendGrid on, this posts to SendGrid's API itself (same key, same
+    sender); with SMTP or the console backend, Django attaches the file as usual."""
+    import base64
+
+    import requests
+
+    if not to:
+        return False
+    org = ctx.get("org")
+    heading = subject.replace(org.name, _name(org)) if org is not None and org.name else subject
+    html = render_to_string(TEMPLATE, {"subject": heading, **ctx})
+    text = _text(subject, ctx)
+    try:
+        if settings.EMAIL_BACKEND == "api.sendgrid_backend.SendGridBackend":
+            from api.sendgrid_backend import SEND_URL, _address
+
+            resp = requests.post(SEND_URL, timeout=settings.EMAIL_TIMEOUT, headers={
+                "Authorization": f"Bearer {settings.SENDGRID_API_KEY}"}, json={
+                "personalizations": [{"to": [{"email": to}]}],
+                "from": _address(settings.DEFAULT_FROM_EMAIL),
+                "subject": subject,
+                "content": [{"type": "text/plain", "value": text}, {"type": "text/html", "value": html}],
+                "attachments": [{"content": base64.b64encode(data).decode(), "filename": filename,
+                                 "type": mimetype, "disposition": "attachment"}],
+            })
+            if resp.status_code >= 300:
+                raise RuntimeError(f"SendGrid {resp.status_code}: {resp.text[:300]}")
+        else:
+            msg = EmailMultiAlternatives(subject, text, settings.DEFAULT_FROM_EMAIL, [to])
+            msg.attach_alternative(html, "text/html")
+            msg.attach(filename, data, mimetype)
+            msg.send()
+    except Exception as exc:  # noqa: BLE001  (a panel button must never fail over an email)
+        logger.warning("google workspace email %r to %s not sent: %s", subject, to, exc)
+        return False
+    return True
+
+
+def licence_file(user: AIDLUser, org: Organization) -> bool:
+    """The panel's Download button: a Gmail side-panel button can only open a link, and a tab
+    opened from the panel isn't allowed to download a file. So the licence comes to the person's
+    own inbox as an attachment, where Gmail's own download button works."""
+    from api import licence_image
+
+    if not user.licence_issued:
+        return False
+    try:
+        png = licence_image.png_for(user, org)
+    except Exception:  # noqa: BLE001
+        logger.exception("google workspace: licence file for %s", user.pk)
+        return False
+    return _send_with_file(user.email, "🪪 Your AI Driving Licence", {
+        "first": _first(user), "org": org,
+        "intro": "Here's your AI Driving Licence, attached to this email. Download it from the attachment "
+                 "below, and share it with pride.",
+    }, f"{user.licence_number or 'AIDL-licence'}.png", png, "image/png")
+
+
 # ---------- admins ----------
 
 def admin_center(user: AIDLUser, org: Organization) -> bool:
@@ -130,18 +197,25 @@ def started(user: AIDLUser, org: Organization) -> bool:
     })
 
 
-def invite(email: str, admin: AIDLUser, org: Organization) -> bool:
+def invite(email: str, admin: AIDLUser, org: Organization, outside: bool = False) -> bool:
     """With the Gmail side panel on, colleagues join by opening AIDL in the panel (it knows their work
-    account, addon._person), so the email doesn't send them to a sign-in page."""
+    account, addon._person), so the email doesn't send them to a sign-in page. Someone invited from
+    outside the company's domain (`outside`) has no AIDL panel: they get a button to join on the web."""
     from .addon_auth import enabled
 
     join = f"{settings.BACKEND_URL.rstrip('/')}{reverse('google-workspace-join')}"
-    how = ({"hint": JOIN_HINT, "fallback": ("Don't see the AIDL icon? Join in your browser", join)} if enabled()
-           else {"button": ("Join with Google", join), "small": "Sign in with your work Google account."})
+    if outside:
+        how = {"button": ("Join with Google", join),
+               "small": f"Sign in with the Google account for {email}. AIDL works in your browser."}
+    elif enabled():
+        how = {"hint": JOIN_HINT, "fallback": ("Don't see the AIDL icon? Join in your browser", join)}
+    else:
+        how = {"button": ("Join with Google", join), "small": "Sign in with your work Google account."}
     return _send(email, f"{admin.full_name or 'Your admin'} invited you to AIDL at {org.name}", {
         "first": "", "org": org,
         "intro": f"{_name(org)} uses AIDL, the AI Driving Licence: agree to the company's AI policy point by point, "
-                 "take two short checks and get your licence. It takes about ten minutes, all from your Gmail.",
+                 "take two short checks and get your licence. It takes about ten minutes"
+                 + (", in your browser." if outside else ", all from your Gmail."),
         **how,
     })
 
@@ -160,7 +234,8 @@ STEPS = {
     "highway_code": ("📖 Your Highway Code", "The last card before your licence: AIDL's Highway Code for AI.",
                      "Open the Highway Code"),
     "avatar": ("🎨 One last step: your licence avatar",
-               "You've finished every card. Pick your avatar and your licence is ready.", "Create my avatar"),
+               "You've finished every card. Pick your avatar and your licence is ready: it shows up in AIDL "
+                "and arrives in your inbox to download.", "Create my avatar"),
     "licence": ("🎉 Your AI Driving Licence", "You're road-ready! Your licence is valid for one year.",
                 "See my licence"),
 }
@@ -193,7 +268,9 @@ def learner_step(user: AIDLUser, org: Organization, step: str) -> bool:
     from .addon_auth import enabled
 
     if step == "licence" and enabled():
-        return False  # the licence is shown in the Gmail side panel itself: no email
+        # The licence shows in the side panel, and also arrives once as an attachment to download
+        # (a panel button can't save a file). send_next sends it once, after the avatar is made.
+        return licence_file(user, org)
     subject, text, button = STEPS[step]
     ctx = {"first": _first(user), "org": org, "intro": text.format(org=_name(org)), **_open(user, button)}
     if step == "licence" and user.licence_number:

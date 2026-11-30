@@ -27,6 +27,9 @@ class WorkspaceInvite(models.Model):
     invited_by_id = models.CharField(max_length=64, blank=True, default="")  # AIDLUser
     invited_at = models.DateTimeField()
     reminded_at = models.DateTimeField(null=True, blank=True)
+    # The admin added this person on purpose although their email isn't on the company's domain
+    # (a contractor, a personal Gmail). Only an exact-email invite like this lets them join.
+    outside = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.organization_id}: {self.email}"

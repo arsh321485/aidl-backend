@@ -14,6 +14,16 @@ from . import mail, progress
 MAX_INVITES = 200
 
 
+def one_step(ctx: dict) -> dict:
+    """Show one step at a time: while policy cards wait to be agreed to, hide the Traffic Light
+    Check / Highway Code (flow.learner_context gives both at once). Once the last policy card is
+    agreed to, the next card shows up. Used by the web page and the Gmail side panel."""
+    if ctx.get("policy"):
+        for key in ("traffic", "highway", "waiting"):
+            ctx.pop(key, None)
+    return ctx
+
+
 def learner(user: AIDLUser, org: Organization, post) -> str:
     """A learner's button (Let's go, I agree, Got it ...): the step, then their next email."""
     notice = flow.learner_action(user, org, post)
@@ -64,15 +74,19 @@ def setup(user: AIDLUser, org: Organization, post) -> str:
     return notice
 
 
-def invite(user: AIDLUser, org: Organization, text: str) -> str:
-    """The admin's "Invite your team": one email per colleague (same company domain only)."""
+def invite(user: AIDLUser, org: Organization, text: str, outside: bool = False) -> str:
+    """The admin's "Invite your team": one email per colleague.
+
+    Normally same company domain only. `outside`: the admin's separate "Someone outside @domain"
+    box, for the few people who must take part without a company address (a contractor, a
+    personal Gmail). Only those exact addresses can then join (accounts.sign_in)."""
     from django.core.exceptions import ValidationError
     from django.core.validators import validate_email
 
     if user.role != AIDLUser.Role.ADMIN:
         return "Only your AIDL admins can invite people."
     domain = user.email.rsplit("@", 1)[-1].lower()
-    emails, skipped = [], []
+    emails, skipped, taken = [], [], []
     for raw in re.split(r"[\s,;]+", text or ""):
         email = raw.strip().strip("<>").lower()
         if not email:
@@ -82,19 +96,35 @@ def invite(user: AIDLUser, org: Organization, text: str) -> str:
         except ValidationError:
             skipped.append(email)
             continue
-        if email.rsplit("@", 1)[-1] != domain:
+        if email.rsplit("@", 1)[-1] != domain and not outside:
             skipped.append(email)
+        elif outside and _in_another_org(email, org):
+            taken.append(email)
         elif email not in emails and email != user.email.lower():
             emails.append(email)
     sent = 0
     for email in emails[:MAX_INVITES]:
-        if mail.invite(email, user, org):
-            progress.record_invite(org, email, user)
+        away = email.rsplit("@", 1)[-1] != domain  # a same-domain address in the outside box is a normal invite
+        if mail.invite(email, user, org, outside=away):
+            progress.record_invite(org, email, user, outside=away)
             sent += 1
-    notice = f"✉️ Invited {sent} colleague{'' if sent == 1 else 's'} by email."
+    if outside:
+        noun = "person" if sent == 1 else "people"
+    else:
+        noun = "colleague" if sent == 1 else "colleagues"
+    notice = f"✉️ Invited {sent} {noun} by email."
     if skipped:
-        notice += f" Skipped {len(skipped)}: only @{domain} addresses can join."
+        notice += (f" Skipped {len(skipped)}: not valid email addresses." if outside else
+                   f" Skipped {len(skipped)}: only @{domain} addresses here. "
+                   "Use “Someone outside” to add others.")
+    if taken:
+        notice += f" Skipped {len(taken)}: already in another company's AIDL."
     return notice
+
+
+def _in_another_org(email: str, org: Organization) -> bool:
+    other = AIDLUser.objects.filter(email__iexact=email).exclude(organization_id="").first()
+    return other is not None and other.organization_id != str(org.pk)
 
 
 def remind(user: AIDLUser, org: Organization, who: str) -> str:

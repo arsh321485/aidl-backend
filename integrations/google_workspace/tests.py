@@ -46,6 +46,7 @@ class GoogleWorkspaceTests(TestCase):
 
     # ---------- sign-in ----------
 
+    @mock.patch.dict("os.environ", {"GOOGLE_WORKSPACE_REDIRECT_URI": ""})  # a local .env may set it
     def test_login_gives_googles_url_with_our_callback(self, *_):
         with mock.patch("integrations.google_classroom.google_oauth.client_id", return_value="cid"):
             data = self.client.get("/api/google-workspace/login/").json()
@@ -139,6 +140,54 @@ class GoogleWorkspaceTests(TestCase):
         self.assertEqual(self._subjects("spy@other.com"), [])
         self.assertIn("/api/google-workspace/join/", outbox.outbox[-1].body)
 
+    def test_admin_can_add_exact_people_from_outside_the_domain(self, *_):
+        from . import ops
+
+        self._callback(person())
+        asha = AIDLUser.objects.get(email="asha@acme.com")
+        org = Organization.objects.get(pk=asha.organization_id)
+        # the normal box stays same-domain only, and points to the outside option
+        self.assertIn("Use “Someone outside”", ops.invite(asha, org, "sam@contractor.com"))
+        self.assertEqual(self._subjects("sam@contractor.com"), [])
+
+        notice = ops.invite(asha, org, "sam@contractor.com, me.personal@gmail.com", outside=True)
+        self.assertIn("Invited 2 people", notice)
+        invite = outbox.outbox[-2]
+        self.assertEqual(invite.to, ["sam@contractor.com"])
+        self.assertIn("Join with Google", invite.alternatives[0][0])  # a button: no AIDL panel for them
+        self.assertNotIn("AIDL icon", invite.alternatives[0][0])
+
+        # each invited address joins Asha's company as a learner, personal Gmail included
+        self._callback(person(sub="5", email="sam@contractor.com", hd="contractor.com"), payload=JOIN)
+        self._callback(person(sub="6", email="me.personal@gmail.com", hd=""), payload=JOIN)
+        for email in ("sam@contractor.com", "me.personal@gmail.com"):
+            u = AIDLUser.objects.get(email=email)
+            self.assertEqual((u.role, u.organization_id), ("learner", str(org.pk)))
+        # ... but their domain isn't linked: a colleague of Sam's who wasn't invited starts their own company
+        self.assertFalse(GoogleWorkspace.objects.filter(key="domain:contractor.com").exists())
+        self._callback(person(sub="7", email="tom@contractor.com", hd="contractor.com"), payload=JOIN)
+        self.assertNotEqual(AIDLUser.objects.get(email="tom@contractor.com").organization_id, str(org.pk))
+        # and an uninvited personal Gmail is still refused
+        resp = self._callback(person(sub="8", email="stranger@gmail.com", hd=""), payload=JOIN)
+        self.assertContains(resp, "work Google Workspace account", status_code=400)
+
+    def test_outside_invite_skips_people_already_in_another_company(self, *_):
+        from . import ops
+
+        self._callback(person(sub="9", email="zoe@other.com", hd="other.com"))  # Zoe's own company
+        self._callback(person())
+        asha = AIDLUser.objects.get(email="asha@acme.com")
+        notice = ops.invite(asha, Organization.objects.get(pk=asha.organization_id), "zoe@other.com", outside=True)
+        self.assertIn("already in another company", notice)
+        self.assertEqual(self._subjects("zoe@other.com"), ["AIDL Admin Center · other.com"])  # no invite
+
+    def test_one_step_at_a_time_policy_before_the_traffic_light(self, *_):
+        from .ops import one_step
+
+        both = {"policy": [{"n": 1}], "traffic": "t.png", "waiting": False}
+        self.assertEqual(one_step(dict(both)), {"policy": [{"n": 1}]})  # the policy cards first
+        self.assertEqual(one_step({"policy": [], "traffic": "t.png"})["traffic"], "t.png")  # then the next card
+
     def test_learners_cant_invite(self, *_):
         self._callback(person())
         self._callback(person(sub="2", email="ben@acme.com"), payload=JOIN)
@@ -173,8 +222,9 @@ class GoogleWorkspaceTests(TestCase):
         ben.avatar_data = "iVBORw0KGgo="  # made on the avatar page, then back to AIDL
         ben.save(update_fields=["avatar_data"])
         self.client.get("/api/google-workspace/")
-        # the licence is shown in the Gmail side panel, so it isn't emailed
-        self.assertEqual(self._subjects("ben@acme.com")[-1], "🎨 One last step: your licence avatar")
+        # the licence shows in the Gmail side panel, and also arrives as an attachment to download
+        self.assertEqual(self._subjects("ben@acme.com")[-1], "🪪 Your AI Driving Licence")
+        self.assertEqual(outbox.outbox[-1].attachments[0][2], "image/png")
 
         count = len(outbox.outbox)
         self.client.get("/api/google-workspace/")  # each step is emailed once

@@ -169,7 +169,7 @@ def home(request):
         return _message(request, "Nothing to do yet", f"{org.name}'s AIDL admin is still setting things up. "
                         "Open this page again a little later.", org=org)
     mail.send_next(user, org)  # e.g. back from making their avatar: the licence email
-    learner = flow.learner_context(user, org)
+    learner = ops.one_step(flow.learner_context(user, org))
     if "blocked" in learner:
         return _message(request, *learner["blocked"], org=org)
     return render(request, "google_workspace/learner.html", {**ctx, **learner})

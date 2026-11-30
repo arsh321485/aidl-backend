@@ -141,13 +141,20 @@ class GmailAddonTests(TestCase):
         self.assertIn("Your AI policy", text)
         self.assertIn("Your plan", text)
         self.assertIn("See plans", text)
-        plans = next(b for s in card["sections"] for w in s["widgets"]
-                     for b in w.get("buttonList", {}).get("buttons", []) if "See plans" in b["text"])
-        go = plans["onClick"]["openLink"]["url"].split("backend.test", 1)[1]
-        self.client.cookies.clear()
-        resp = self.client.get(self.client.get(go)["Location"])  # signed link -> the plans page, signed in
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/plans?token=", resp["Location"])
+        def plans_url():
+            card = self._card(self._home())
+            return next(b for s in card["sections"] for w in s["widgets"]
+                        for b in w.get("buttonList", {}).get("buttons", [])
+                        if "See plans" in b["text"])["onClick"]["openLink"]["url"]
+
+        with override_settings(FRONTEND_URL="https://site.test"):  # straight to the plans page, signed in
+            self.assertTrue(plans_url().startswith("https://site.test/plans?token="))
+        with override_settings(FRONTEND_URL="http://localhost:5173"):  # Gmail opens https: via the backend
+            go = plans_url().split("backend.test", 1)[1]
+            self.client.cookies.clear()
+            resp = self.client.get(self.client.get(go)["Location"])  # signed link -> the plans page, signed in
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn("/plans?token=", resp["Location"])
 
         for item in ("traffic_light", "highway_code"):
             self._do("approve", item=item)
@@ -158,6 +165,24 @@ class GmailAddonTests(TestCase):
         card, notice = self._do("invite", form={"emails": "ben@acme.com, spy@other.com"})
         self.assertIn("Invited 1 colleague", notice)
         self.assertIn("hasn't joined", json.dumps(card, ensure_ascii=False))
+
+        # outside people are the exception: no form on the Admin Center, one click away on its own card
+        self.assertNotIn("outside_emails", json.dumps(card))
+        self.assertIn('"outside_open"', json.dumps(card))
+        resp = self.client.post("/api/google-workspace/addon/action/",
+                                json.dumps(event(ACTION, params={"do": "outside_open"})),
+                                content_type="application/json")
+        outside = resp.json()["renderActions"]["action"]["navigations"][0]["pushCard"]
+        self.assertIn("Only when you really need to", json.dumps(outside))
+        self.assertIn("outside_emails", json.dumps(outside))
+        resp = self.client.post("/api/google-workspace/addon/action/",
+                                json.dumps(event(ACTION, params={"do": "invite_outside"},
+                                                 form={"outside_emails": "sam@contractor.com"})),
+                                content_type="application/json")
+        action = resp.json()["renderActions"]["action"]
+        self.assertIn("Invited 1 person", action["notification"]["text"])
+        self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back to the Admin Center
+        self.assertIn("outside the company", json.dumps(action["navigations"][1]["updateCard"], ensure_ascii=False))
 
     def test_colleague_opens_the_panel_joins_and_gets_their_licence_there(self, *_):
         self._admin()
@@ -187,15 +212,31 @@ class GmailAddonTests(TestCase):
         user = AIDLUser.objects.get(email="ben@acme.com")
         self.assertTrue(user.licence_issued)
         self.assertIn("One last step", json.dumps(card))  # the avatar, then the licence
+        self.assertIn("we email it to you", json.dumps(card))
         user.avatar_data = "iVBORw0KGgo="
         user.save(update_fields=["avatar_data"])
         card, _ = self._do("refresh", **ben)
         self.assertIn("Your licence", json.dumps(card))
         self.assertIn(user.licence_number, json.dumps(card))
         self.assertIn("data:image/jpeg;base64,", json.dumps(card))  # the picture is in the card itself
-        self.assertNotIn("emailed", json.dumps(card))
-        # the licence lives in the side panel: no licence email
-        self.assertNotIn("🎉 Your AI Driving Licence", [m.subject for m in outbox.outbox])
+        self.assertIn("also in your inbox", json.dumps(card))
+
+        # a panel button can't save a file, so the licence arrives once as an attachment to download
+        def licence_emails():
+            return [m for m in outbox.outbox if m.subject == "🪪 Your AI Driving Licence"]
+
+        self.assertEqual(len(licence_emails()), 1)
+        sent = licence_emails()[0]
+        self.assertEqual(sent.to, ["ben@acme.com"])
+        name, data, mimetype = sent.attachments[0]
+        self.assertEqual((name, mimetype), (f"{user.licence_number}.png", "image/png"))
+        self.assertTrue(data.startswith(b"\x89PNG"))
+        self._do("refresh", **ben)
+        self.assertEqual(len(licence_emails()), 1)  # once, not on every refresh
+
+        card, notice = self._do("email_licence", **ben)  # "Email it to me again"
+        self.assertIn("Sent to your inbox", notice)
+        self.assertEqual(len(licence_emails()), 2)
 
     def test_emails_point_to_the_side_panel_not_a_web_page(self, *_):
         self._admin()
