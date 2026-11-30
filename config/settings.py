@@ -20,9 +20,10 @@ SECRET_KEY = os.getenv(
 
 DEBUG = os.getenv("DEBUG", "True").lower() in ("1", "true", "yes")
 
-# Production host: aidl-backend.onrender.com
+# Production hosts: api.aidrivinglicence.ai (custom domain) and aidl-backend.onrender.com
+# (the same Render service; Microsoft / Slack / Teams settings still point at it).
 _DEFAULT_ALLOWED_HOSTS = (
-    "127.0.0.1,localhost,aidl-backend.onrender.com,vaptbackend.secureitlab.com"
+    "127.0.0.1,localhost,api.aidrivinglicence.ai,aidl-backend.onrender.com,vaptbackend.secureitlab.com"
 )
 # ngrok and Render terminate TLS and forward X-Forwarded-Proto: https —
 # trust it so request.build_absolute_uri() (e.g. Slack card links) is https.
@@ -34,13 +35,13 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-FRONTEND_URL = os.getenv("FRONTEND_URL", "https://aidl-frontend-8owk.vercel.app")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://www.aidrivinglicence.ai")
 # This backend's public address — Slack downloads licence images from it.
 BACKEND_URL = os.getenv("BACKEND_URL", "https://aidl-backend.onrender.com").rstrip("/")
 # After Teams login, browser lands on frontend with tokens
 AUTH_SUCCESS_REDIRECT = os.getenv(
     "AUTH_SUCCESS_REDIRECT",
-    "https://aidl-frontend-8owk.vercel.app/auth/callback",
+    "https://www.aidrivinglicence.ai/auth/callback",
 )
 
 # Microsoft / Teams OAuth (Azure Entra ID)
@@ -395,12 +396,23 @@ CORS_ALLOWED_ORIGINS = [
             "http://localhost:8000,"
             "http://localhost:3000,"
             "http://localhost:5173,"
-            "http://localhost:5184,"
-            "https://aidl-frontend-8owk.vercel.app"
+            "http://localhost:5184"
         ),
     ).split(",")
     if origin.strip()
 ]
+# AIDL's own website is always allowed, whatever CORS_ALLOWED_ORIGINS says: the new domain,
+# the old Vercel address (still serves the same site) and wherever FRONTEND_URL /
+# AUTH_SUCCESS_REDIRECT point.
+SITE_ORIGINS = [
+    "https://www.aidrivinglicence.ai",
+    "https://aidrivinglicence.ai",
+    "https://aidl-frontend-8owk.vercel.app",
+]
+for _url in (*SITE_ORIGINS, FRONTEND_URL, AUTH_SUCCESS_REDIRECT):
+    _origin = "/".join(_url.split("/")[:3]) if "://" in _url else ""
+    if _origin and _origin not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(_origin)
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
