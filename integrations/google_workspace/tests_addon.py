@@ -184,6 +184,22 @@ class GmailAddonTests(TestCase):
         self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back to the Admin Center
         self.assertIn("outside the company", json.dumps(action["navigations"][1]["updateCard"], ensure_ascii=False))
 
+    def test_a_colleague_without_a_name_in_gmails_token_gets_it_from_google(self, *_):
+        """Gmail's token carries no name without the userinfo.profile scope; the licence needs one."""
+        self._admin()
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        self._do("start")
+        ev = event(email="ben@acme.com", sub="2")
+        ev["authorizationEventObject"]["userIdToken"] = token(sub="2", aud="addon-client", email="ben@acme.com",
+                                                              email_verified=True, hd="acme.com")  # no "name"
+        with mock.patch("integrations.google_workspace.google_api._get",
+                        return_value={"name": "Ben Kumar"}) as google:
+            self.client.post("/api/google-workspace/addon/", json.dumps(ev), content_type="application/json")
+            self.assertEqual(AIDLUser.objects.get(email="ben@acme.com").full_name, "Ben Kumar")
+            self.client.post("/api/google-workspace/addon/", json.dumps(ev), content_type="application/json")
+            self.assertEqual(google.call_count, 1)  # asked once: AIDL keeps the name
+
     def test_admin_sees_each_starter_card_before_approving_it(self, *_):
         self._admin()
         card = self._card(self._home())

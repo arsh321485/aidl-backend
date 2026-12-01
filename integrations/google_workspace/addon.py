@@ -624,11 +624,20 @@ def home_card(user: AIDLUser, org: Organization, notice: str = "", event: dict |
 
 # ---------- who is it ----------
 
-def _person(who: AddonUser) -> tuple[AIDLUser | None, Organization | None, dict | None]:
+def _person(who: AddonUser, event: dict | None = None) -> tuple[AIDLUser | None, Organization | None, dict | None]:
     """(user, org, None), or (None, None, card) to show instead."""
-    first, _, last = (who.name or "").partition(" ")
+    name = who.name
+    if not name and event is not None:
+        # Gmail's token has no name without the userinfo.profile scope; the licence needs one,
+        # so ask Google once (only while AIDL doesn't have this person's name yet).
+        known = AIDLUser.objects.filter(email__iexact=who.email).exclude(full_name="").exists()
+        if not known:
+            from . import google_api
+
+            name = google_api.my_name(event, who.email)
+    first, _, last = (name or "").partition(" ")
     profile = GoogleProfile(sub=who.sub, email=who.email, email_verified=who.email_verified, hd=who.hd,
-                            first_name=first, last_name=last, full_name=who.name, picture="")
+                            first_name=first, last_name=last, full_name=name, picture="")
     if (accounts.find_user(profile) is None and (not who.hd or accounts.organization_for_domain(who.hd) is None)
             and progress.outside_invite(who.email) is None):  # an admin's outside invite lets them join
         # Nobody from this company is in AIDL yet. Admins often install add-ons for the whole
@@ -693,10 +702,10 @@ def _params(event: dict) -> dict:
 @csrf_exempt  # Google calls these; each request is checked with Google-signed tokens instead
 @require_POST
 def home(request):
-    _event, who, error = _verified(request, reverse("google-workspace-addon"))
+    event, who, error = _verified(request, reverse("google-workspace-addon"))
     if error:
         return error
-    user, org, card = _person(who)
+    user, org, card = _person(who, event)
     return _push(card or home_card(user, org))
 
 
@@ -708,7 +717,7 @@ def message(request):
     event, who, error = _verified(request, reverse("google-workspace-addon-message"))
     if error:
         return error
-    user, org, card = _person(who)
+    user, org, card = _person(who, event)
     return _push(card or home_card(user, org, event=event))
 
 
@@ -793,7 +802,7 @@ def action(request):
     event, who, error = _verified(request, reverse("google-workspace-addon-action"))
     if error:
         return error
-    user, org, card = _person(who)
+    user, org, card = _person(who, event)
     if card:
         return _update(card)
     p = _params(event)
