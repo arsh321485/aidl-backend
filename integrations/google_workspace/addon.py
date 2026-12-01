@@ -470,19 +470,19 @@ def _journey(user: AIDLUser, org: Organization, c: dict) -> list[dict]:
 
 
 def _journey_section(steps: list) -> dict:
+    """The learner's steps in the Admin Center's style: green done, blue "you're here", grey to come."""
     done = sum(1 for *_, ok in steps if ok)
-    bar = "🟩" * done + "⬜" * (len(steps) - done)
-    lines, current = [], False
-    for icon, label, ok in steps:
+    items, current = [], False
+    for i, (icon, label, ok) in enumerate(steps, 1):
         if ok:
-            lines.append(f'✅ <font color="{MUTED}">{label}</font>')
+            items.append(_item(f"{icon} {label}", "✅ Done", GREEN, top=f"STEP {i}"))
         elif not current:
             current = True
-            lines.append(f"👉 <b>{icon} {label}</b>")
+            items.append(_item(f"{icon} {label}", "👉 You're here", BLUE, top=f"STEP {i}"))
         else:
-            lines.append(f'⚪ <font color="{MUTED}">{icon} {label}</font>')
-    return _section([_text(f"{bar}<br><b>{done} of {len(steps)} done</b>"), _text("<br>".join(lines))],
-                    "🧭 Your journey")
+            items.append(_item(f"{icon} {label}", "Still to come", MUTED, top=f"STEP {i}"))
+    return _section([_text(f"{_bar(done, len(steps), len(steps))}<br><b>{done} of {len(steps)} done</b>"),
+                     *_listed(items)], "🧭 Your journey")
 
 
 def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
@@ -503,14 +503,14 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
         route += [("🚦", "Traffic Light Check", "What's safe to paste into AI, and what isn't"),
                   ("📖", "The Highway Code", "5 everyday rules for using AI at work"),
                   ("🪪", "Your AI Driving Licence", "Pick an avatar and your licence is ready")]
-        rows = [_info(f"<b>{icon} {title}</b>", top=f"STEP {i}", bottom=text)
-                for i, (icon, title, text) in enumerate(route, 1)]
+        rows = _listed([_item(f"{icon} {title}", text, MUTED, top=f"STEP {i}")
+                        for i, (icon, title, text) in enumerate(route, 1)])
         avatar = None if user.avatar_data else _button("🎨 Create my avatar", url=_avatar_link(user))
         return _card(f"👋 Hi {_esc(c['first'])}, welcome", subtitle, [
             _section([
                 _text("<b>Use AI safely and confidently at work.</b>"),
                 _muted("Short cards, one at a time. When you finish, your AI Driving Licence shows up right here."),
-                _info("<b>⏱ About 10 minutes</b>", bottom="You can stop and come back any time"),
+                _item("⏱ About 10 minutes", "You can stop and come back any time", BLUE),
             ]),
             _section(rows, "Your route"),
             _section([_buttons(_button("Let's go →", "start_learning", filled=True), avatar)]),
@@ -520,10 +520,11 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
     lic = c.get("licence")
     steps = _journey(user, org, c)
     if lic:
-        rows = [_info(f"<b>{_esc(user.licence_number)}</b>", top="Licence number")]
+        rows = [_item(f"🪪 {_esc(user.licence_number)}", "✅ Valid", GREEN, top="LICENCE NUMBER")]
         if user.licence_expires_at:
-            rows.append(_info(f"<b>{user.licence_expires_at:%d %B %Y}</b>", top="Valid until"))
-        rows.append(_info(f"<b>{_esc(org.name)}</b>", top="Issued by"))
+            rows.append(_item(f"📅 {user.licence_expires_at:%d %B %Y}", "Valid until", MUTED, top="EXPIRES"))
+        rows.append(_item(f"🏢 {_esc(org.name)}", "Issued by", MUTED, top="ISSUED BY"))
+        rows = [_divider(), *_listed(rows)]
         sections.append(_section([
             _text(f"🎉 <b>You're road-ready, {_esc(c['first'])}!</b>"),
             _muted("You've finished every step. Here's your AI Driving Licence."),
@@ -549,12 +550,13 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
         # the versions on screen, so a card changed meanwhile isn't agreed to unseen.
         shown = json.dumps([[p["n"], p["version"]] for p in policy])
         sections.append(_section([
-            _text(f"<b>{len(policy)} short cards</b> on how {_esc(org.name)} uses AI."),
+            _item(f"{len(policy)} short cards", f"○ Waiting for you to agree · how {_esc(org.name)} uses AI", AMBER),
             _muted("Read each one and press “I agree”, or agree to them all at once."),
             _buttons(_button(f"✅ I agree to all {len(policy)} cards", "agree_all", cards=shown, filled=True)),
         ], "📜 Your AI policy"))
     for i, p in enumerate(policy, 1):
         sections.append(_section([
+            _text(f'<font color="{AMBER}">○ Read it, then press I agree</font>'),
             *_picture(f"aup-{p['n']}", org, f"Policy card: {p['title']}", p["image"]),
             _buttons(_button("✅ I agree", "agree", n=p["n"], version=p["version"], filled=True)),
             _muted("Your agreement is time-stamped and saved to your AIDL record."),
@@ -562,31 +564,32 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
 
     if c.get("waiting"):
         sections.append(_section([
-            _text("⏳ <b>Your next card is on its way.</b>"),
-            _muted("Your AIDL admin is approving it. Press Refresh in a little while."),
+            _item("⏳ Your next card is on its way", "Your AIDL admin is approving it. Press Refresh in a little "
+                  "while.", AMBER),
             _buttons(_refresh())]))
     elif c.get("traffic"):
         sections.append(_section([
+            _text(f'<font color="{BLUE}">👉 Your next step</font>'),
             _muted("What's safe to paste into an AI tool, and what isn't. Read the card, then press the button."),
             *_picture("traffic_light", org, "Traffic Light Check", c["traffic"]),
             _buttons(_button("Got it. Next: The Highway Code →", "traffic_light", filled=True))],
             "🚦 Traffic Light Check"))
     elif c.get("highway"):
         sections.append(_section([
+            _text(f'<font color="{BLUE}">👉 Your next step</font>'),
             _muted("5 everyday rules for using AI at work. The last card before your licence."),
             *_picture("highway_code", org, "The Highway Code", c["highway"]),
             _buttons(_button("Got it. Get my licence →", "highway_code", filled=True))],
             "📖 The Highway Code"))
     elif c.get("stage") == "licence" and not user.licence_issued:
         sections.append(_section([
-            _text("⏳ <b>Almost there.</b>"),
-            _muted(f"All licence seats on {_esc(org.name)}'s plan are in use, so your licence is issued "
-                   "as soon as one is free."),
+            _item("⏳ Almost there", f"All licence seats on {_esc(org.name)}'s plan are in use, so your licence "
+                  "is issued as soon as one is free.", AMBER),
             _buttons(_refresh())]))
     elif c.get("stage") == "licence" and not user.avatar_data:
         sections.append(_section([
-            _text(f"🏁 <b>You've earned your AI Driving Licence, {_esc(c['first'])}!</b>"),
-            _muted("Create the avatar that goes on it, then press Refresh."),
+            _item(f"🏁 You've earned your licence, {_esc(c['first'])}!",
+                  "👉 Create the avatar that goes on it, then press Refresh", BLUE),
             _buttons(_button("🎨 Create my avatar", url=_avatar_link(user), filled=True), _refresh()),
             _divider(),
             _muted("📩 Your licence then shows up right here, and we email it to you to download."),

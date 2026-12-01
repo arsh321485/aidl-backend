@@ -138,6 +138,7 @@ def learner_sections(user: AIDLUser, org: Organization) -> list[dict]:
     for i, row in enumerate(todo[:SHOW_PENDING]):
         c = weekly.card(row.card_no)
         widgets = [
+            ui._text(f'<font color="{ui.AMBER}">○ New card · read it, then press Got it</font>'),
             ui._muted(ui._esc(c.get("hook") or "Your AI awareness card. It takes about 30 seconds.")),
             *ui._picture(f"pkg-{row.card_no}", org, c.get("title", "AIDL card")),
             ui._buttons(ui._button("✅ Got it", "weekly_ack", no=row.card_no, filled=True)),
@@ -148,11 +149,15 @@ def learner_sections(user: AIDLUser, org: Organization) -> list[dict]:
         sections.append(ui._section(widgets, f"🃏 {ui._esc(c.get('title', 'AIDL card'))}"))
     if not todo:
         when = weekly.next_slot(user, org)
-        lines = [ui._text("✅ <b>You're all caught up.</b>")]
+        lines = [ui._item("✅ You're all caught up",
+                          f"Read {done} of {total} weekly card{'' if total == 1 else 's'}" if total
+                          else "Nothing to read right now", ui.GREEN)]
         if total:
-            lines.append(ui._muted(f"You've read {done} of {total} weekly card{'' if total == 1 else 's'}."))
-        lines.append(ui._muted(f"Your next card arrives {when:%A %d %B}. We'll email you." if when else
-                               "New cards show up here and in your inbox."))
+            lines.insert(0, ui._text(f"{ui._bar(done, total)}"))
+        lines.append(ui._divider())
+        lines.append(ui._item(f"📅 {when:%A %d %B}" if when else "📬 New cards",
+                              "Your next card arrives. We'll email you." if when else
+                              "They show up here and in your inbox.", ui.BLUE, top="NEXT CARD"))
         lines.append(ui._buttons(ui._refresh()))
         sections.append(ui._section(lines, "🃏 Weekly cards"))
     return sections
