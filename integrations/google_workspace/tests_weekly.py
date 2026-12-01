@@ -66,7 +66,7 @@ class WeeklyCardTests(TestCase):
         self.assertEqual(total, 104)  # Basic: 2 a week for a year
         text = json.dumps(self._card(self._home()), ensure_ascii=False)
         self.assertIn("🃏 Weekly cards", text)
-        self.assertIn(f"{total} cards", text)
+        self.assertIn(f"0 of {total}</b> cards approved", text)
         self.assertIn("weekly_approve_all", text)
 
         listing = self._post("weekly_list", month=1)["navigations"][0]["pushCard"]

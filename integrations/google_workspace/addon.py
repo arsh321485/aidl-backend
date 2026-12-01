@@ -266,8 +266,9 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
     if t["started"]:
         glance += [_text(f"{_bar(s['licensed'], people)}<br><b>{s['licensed']} of {people}</b> licensed"
                          if people else "No one has joined yet. Invite your team below."),
-                   _info(f"✅ <b>{s['licensed']}</b> licensed   🚗 <b>{s['in_progress']}</b> in progress   "
-                         f"✉️ <b>{s['invited']}</b> invited", top="Your team")]
+                   _info(f'<font color="{GREEN}">✅ <b>{s["licensed"]}</b> licensed</font>   '
+                         f'<font color="{BLUE}">🚗 <b>{s["in_progress"]}</b> in progress</font>   '
+                         f'<font color="{MUTED}">✉️ <b>{s["invited"]}</b> invited</font>', top="Your team")]
     else:
         steps_done = sum(c["status"] == "approved" for c in t["onboarding"])
         glance += [_text(f"{_bar(steps_done, len(t['onboarding']) + 1)}<br><b>Setup: {steps_done} of "
@@ -278,26 +279,30 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
     setup = []
     for i, c in enumerate(t["onboarding"], 1):
         done = c["status"] == "approved"
-        status = (f"✅ Approved{' by ' + _esc(c['by']) if c.get('by') else ''}" if done
-                  else "⏳ Waiting for your approval")
-        setup.append(_row(f"<b>{_esc(c['label'])}</b>", status, top=f"STEP {i}",
-                          button=_button("View" if done else "👀 See card", "card_preview", item=c["item"],
-                                         filled=not done)))
+        setup.append(_item(_esc(c["label"]),
+                           f"✅ Approved{' by ' + _esc(c['by']) if c.get('by') else ''}" if done
+                           else "⏳ Waiting for your approval", GREEN if done else AMBER,
+                           _button("View" if done else "👀 See card", "card_preview", item=c["item"],
+                                   filled=not done), top=f"STEP {i}"))
     n = len(t["onboarding"]) + 1
     if t["started"]:
-        setup.append(_row("<b>🚀 Start the programme</b>", "✅ Started", top=f"STEP {n}"))
+        setup.append(_item("🚀 Start the programme", "✅ Started", GREEN, top=f"STEP {n}"))
     else:
-        setup.append(_row("<b>🚀 Start the programme</b>",
-                          "Ready to start" if t["ready"] else "Approve both cards first", top=f"STEP {n}",
-                          button=_button("Start", "start", filled=True, disabled=not t["ready"])))
+        setup.append(_item("🚀 Start the programme", "▶ Ready to start" if t["ready"] else "Approve both cards first",
+                           BLUE if t["ready"] else MUTED,
+                           _button("Start", "start", filled=True, disabled=not t["ready"]), top=f"STEP {n}"))
+    setup = _listed(setup)
 
     # ---- team ----
     members = []
     for r in team[:TEAM_ROWS]:
-        icon = "✉️" if r["key"].startswith("i:") else TEAM_ICONS.get(r["tone"], "⏳")
-        members.append(_row(f"{icon} <b>{_esc(r['name'])}</b>", _esc(r["status"]),
-                            top=_esc(r["email"]) if r["name"] != r["email"] else "",
-                            button=_button("Remind", "remind", who=r["key"]) if r["can_remind"] else None))
+        invited = r["key"].startswith("i:")
+        icon = "✉️" if invited else TEAM_ICONS.get(r["tone"], "⏳")
+        color = MUTED if invited else {"ok": GREEN, "go": BLUE}.get(r["tone"], AMBER)
+        members.append(_item(f"{icon} {_esc(r['name'])}", _esc(r["status"]), color,
+                             _button("Remind", "remind", who=r["key"]) if r["can_remind"] else None,
+                             top=_esc(r["email"]) if r["name"] != r["email"] else ""))
+    members = _listed(members)
     if len(team) > TEAM_ROWS:
         members.append(_muted(f"…and {len(team) - TEAM_ROWS} more."))
     if not team:
@@ -308,13 +313,13 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
     # ---- invite ----
     domain = user.email.rsplit("@", 1)[-1] if "@" in user.email else ""
     invite = [
-        _text("<b>✉️ By email</b>"),
+        _text("✉️ <b>By email</b>"),
         _muted(f"Colleagues' work emails (only @{_esc(domain)}). Each one gets an email to join with Google."),
         {"textInput": {"name": "emails", "label": "Work emails", "type": "MULTIPLE_LINE",
                        "hintText": f"ben@{domain}, carla@{domain}"}},
         _buttons(_button("✉️ Send invites", "invite", filled=True)),
         _divider(),
-        _text("<b>👥 From your Google directory</b>"),
+        _text("👥 <b>From your Google directory</b>"),
         _muted("Pick people from your company's directory, or invite everyone in one go."),
         _buttons(_button("✉️ Invite everyone at the company", "dir_invite_all", filled=True)),
         _buttons(_button("👥 Choose people", "dir_open")),
@@ -326,7 +331,7 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
 
     policy = _section(addon_policy.section(user, org), "📜 Your AI policy")
     weekly_section = _section(addon_weekly.section(org), "🃏 Weekly cards")
-    policy.update({"collapsible": True, "uncollapsibleWidgetsCount": 1})  # 14 topics: open on demand
+    policy.update({"collapsible": True, "uncollapsibleWidgetsCount": 2})  # progress + help; topics on demand
 
     return _card("AIDL Admin Center", f"{org.name} · Admin", extra + [
         _section(glance),
@@ -397,18 +402,37 @@ def _plan_rows(user: AIDLUser, org: Organization) -> list:
     limit = user_limit(org)
     used = max(limit - seats_left(org), 0)
     unlimited = limit >= 100_000
-    rows = [_info(f"<b>{_esc(plan_of(org)['label'])}</b>", top="Current plan",
-                  bottom=trial.line(org) or "")]
+    rows = [_item(f"⭐ {_esc(plan_of(org)['label'])}", _esc(trial.line(org) or "Active"),
+                  AMBER if trial.is_trial(org) else GREEN, top="CURRENT PLAN")]
     if unlimited:
-        rows.append(_info("<b>Unlimited</b>", top="Licences"))
+        rows.append(_item("🪪 Unlimited licences", "No seat limit", GREEN, top="LICENCES"))
     else:
-        rows.append(_info(f"<b>{used} of {limit}</b> used", top="Licences", bottom=_bar(used, limit)))
-    rows.append(_buttons(_button("⬆️ See plans & upgrade", url=_plans_link(user))))
+        rows.append(_item(f"🪪 {used} of {limit} used", _bar(used, limit), AMBER if used >= limit else GREEN,
+                          top="LICENCES"))
+    rows = _listed(rows)
+    rows.append(_buttons(_button("⬆️ See plans & upgrade", url=_plans_link(user), filled=True)))
     rows.append(_muted("Payment opens AIDL's secure plans page in a new tab."))
     return rows
 
 
 MUTED = "#5E5843"
+GREEN, AMBER, BLUE = "#1E8E3E", "#B06000", "#1A73E8"  # done · needs you · in progress
+
+
+def _item(title: str, status: str, color: str = MUTED, button: dict | None = None, top: str = "") -> dict:
+    """The Admin Center's one look for a thing in a list: its name in bold, a coloured status line
+    under it, and its button on the right. `title` is HTML (escape names first)."""
+    return _row(f'<b>{title}</b><br><font color="{color}">{status}</font>', top=top, button=button)
+
+
+def _listed(items: list[dict]) -> list[dict]:
+    """Items with a divider between them (cards have no boxes or background colours)."""
+    out = []
+    for i, item in enumerate(items):
+        if i:
+            out.append(_divider())
+        out.append(item)
+    return out
 
 
 def _muted(html: str) -> dict:

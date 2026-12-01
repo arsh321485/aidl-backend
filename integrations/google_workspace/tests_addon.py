@@ -391,8 +391,10 @@ class GmailAddonTests(TestCase):
         self._admin()
         org = Organization.objects.get()  # on the Trial: 3 topics
         text = json.dumps(self._card(self._home()), ensure_ascii=False)
-        self.assertIn("Not in your policy", text)
-        self.assertIn("🔒 Basic and Enterprise plans", text)
+        self.assertIn("Not added yet", text)
+        self.assertIn("0 of 3</b> topics in your policy", text)
+        self.assertIn("11 more topics</b> with Basic and Enterprise", text)  # locked ones in one short block
+        self.assertIn("See plans", text)
 
         nav = self._raw("policy_open", n=5)["renderActions"]["action"]["navigations"]
         topic = nav[0]["pushCard"]  # opens on top of the Admin Center

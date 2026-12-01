@@ -15,6 +15,7 @@ from . import weekly
 
 STATUS = {card_approval.APPROVED: "✅ Approved", card_approval.SKIPPED: "⏭ Skipped",
           card_approval.WAITING: "⏳ Waiting for approval"}
+COLOR = {card_approval.APPROVED: ui.GREEN, card_approval.SKIPPED: ui.MUTED, card_approval.WAITING: ui.AMBER}
 SHOW_PENDING = 2  # cards with their picture in the employee's panel at once
 
 
@@ -33,9 +34,11 @@ def section(org: Organization) -> list:
     rows = [
         ui._muted("Short AI awareness cards each person gets after their licence, on your plan's schedule. "
                   "Only cards you approve are sent."),
-        ui._info(_plan_line(org), top="Your plan"),
-        ui._info(f"✅ <b>{n['approved']}</b> approved   ⏳ <b>{n['waiting']}</b> waiting   "
-                 f"⏭ <b>{n['skipped']}</b> skipped", top=f"{n['total']} cards"),
+        ui._text(f"{ui._bar(n['approved'], n['total'])}<br><b>{n['approved']} of {n['total']}</b> cards approved"),
+        ui._info(_plan_line(org), top="YOUR PLAN"),
+        ui._info(f'<font color="{ui.GREEN}">✅ <b>{n["approved"]}</b> approved</font>   '
+                 f'<font color="{ui.AMBER}">⏳ <b>{n["waiting"]}</b> waiting</font>   '
+                 f'<font color="{ui.MUTED}">⏭ <b>{n["skipped"]}</b> skipped</font>', top="CARDS"),
         ui._buttons(ui._button("👀 See cards", "weekly_list", month=1, filled=not n["waiting"]),
                     ui._button(f"✅ Approve all ({n['waiting']})", "weekly_approve_all", filled=True)
                     if n["waiting"] else None),
@@ -48,9 +51,9 @@ def list_card(org: Organization, month: int, notice: str = "") -> dict:
     months = card_approval.months(org)
     month = min(max(1, month), months)
     cards = card_approval.month_cards(org, month)
-    rows = [ui._row(f"<b>{ui._esc(c['title'])}</b>", f"{ui._esc(c.get('category', ''))} · {STATUS[c['approval']]}",
-                    top=f"CARD {c['position']}", button=ui._button("See", "weekly_card", no=c["no"]))
-            for c in cards]
+    rows = ui._listed([ui._item(ui._esc(c["title"]), STATUS[c["approval"]], COLOR[c["approval"]],
+                                ui._button("See", "weekly_card", no=c["no"]),
+                                top=f"CARD {c['position']} · {ui._esc(c.get('category', ''))}") for c in cards])
     waiting = sum(c["approval"] == card_approval.WAITING for c in cards)
     nav = ui._buttons(ui._button("← Earlier", "weekly_list", month=month - 1, nav=1) if month > 1 else None,
                       ui._button("Later →", "weekly_list", month=month + 1, nav=1) if month < months else None)
