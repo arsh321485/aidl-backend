@@ -572,6 +572,28 @@ class WaitlistEntry(models.Model):
         return self.email
 
 
+class PolicyRequest(models.Model):
+    """"AI policy, built for you": the "Build my AI policy" form on the companies page
+    (policy_request_views.py). `needs` is the ticked boxes, one per line."""
+
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    role = models.CharField(max_length=80, blank=True, default="")
+    company = models.CharField(max_length=160)
+    country = models.CharField(max_length=80, blank=True, default="")
+    employees = models.CharField(max_length=40, blank=True, default="")
+    needs = models.TextField(blank=True, default="")
+    source = models.CharField(max_length=40, blank=True, default="")
+    handled = models.BooleanField(default=False)  # the team has answered them
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.company} - {self.name}"
+
+
 class AupUpload(models.Model):
     """An organization's own AUP, uploaded by an admin and turned into the 14
     point cards by the NVIDIA model (aup_upload.py). The text stays here (not

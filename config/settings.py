@@ -446,6 +446,8 @@ SPECTACULAR_SETTINGS = {
 }
 # Each new website waitlist sign-up is emailed here (empty = BILLING_SALES_EMAIL; both empty = no email).
 WAITLIST_NOTIFY_EMAIL = os.getenv("WAITLIST_NOTIFY_EMAIL", "")
+# Each "Build my AI policy" request from the website is emailed here (policy_request_views.py).
+POLICY_REQUEST_NOTIFY_EMAIL = os.getenv("POLICY_REQUEST_NOTIFY_EMAIL", "info@aidrivinglicence.ai")
 
 # NVIDIA hosted AI models (nvidia_ai.py) — turn an uploaded AUP into the 14 point cards (aup_upload.py).
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
