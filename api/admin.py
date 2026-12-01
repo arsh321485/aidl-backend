@@ -2,7 +2,7 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin
 
-from .models import AIDLUser, InternalTestOrganization, Item, OAuthState, Organization
+from .models import AIDLUser, InternalTestOrganization, Item, OAuthState, Organization, PolicyRequest
 
 
 @admin.register(Item)
@@ -61,3 +61,13 @@ class InternalTestOrganizationAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(PolicyRequest)
+class PolicyRequestAdmin(admin.ModelAdmin):
+    """Website "Build my AI policy" requests. Tick `handled` once the team has answered."""
+
+    list_display = ("created_at", "company", "name", "email", "employees", "country", "handled")
+    list_filter = ("handled",)
+    search_fields = ("company", "name", "email")
+    readonly_fields = ("created_at",)
