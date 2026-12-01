@@ -306,3 +306,33 @@ def has_email(user: AIDLUser) -> bool:
 
     return WorkspaceMember.objects.filter(user_id=str(user.pk)).exclude(last_step="").exists()
 
+
+def weekly_card(user: AIDLUser, org: Organization, row, reminder: bool = False) -> bool:
+    """A weekly plan card (weekly.py) is ready, or (reminder) still not acknowledged after 7 days.
+    The card itself is in the email; people with the side panel press Got it there, others (and
+    anyone who can't see the icon) with the link, which records it on the AIDL page."""
+    from django.urls import reverse
+
+    from api import card_image
+
+    from .weekly import card as card_of
+
+    card = card_of(row.card_no)
+    title = card.get("title") or "AIDL card"
+    if reminder:
+        subject = f"⏰ Reminder: {title}"
+        intro = (f"Have you had a look at this week's AIDL card, “{title}”? It takes about 30 seconds. "
+                 "This is the only reminder for this card.")
+    else:
+        subject = f"🃏 New AIDL card: {title}"
+        intro = card.get("hook") or "Your new AI awareness card is ready. It takes about 30 seconds."
+    ack = links.link(user, f"{reverse('google-workspace-weekly-ack')}?no={row.card_no}")
+    ctx = {"first": _first(user), "org": org, "intro": intro,
+           "image": card_image.image_url(f"pkg-{row.card_no}", org), "image_alt": title,
+           "small": f"Topic: {card['category']}" if card.get("category") else ""}
+    if _has_panel(user.email):
+        ctx.update(hint="👉 Click the AIDL icon in the side panel on the right and press ✅ Got it.",
+                   fallback=("Don't see the AIDL icon? Press Got it here", ack))
+    else:
+        ctx["button"] = ("✅ Got it", ack)
+    return _send(user.email, subject, ctx)

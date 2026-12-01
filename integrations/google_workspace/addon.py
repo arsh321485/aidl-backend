@@ -235,7 +235,7 @@ def _bar(done: int, total: int, width: int = 10) -> str:
 
 def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list | None = None) -> dict:
     """`extra`: sections shown first (e.g. "Use this file as our AI policy" on an email with one attached)."""
-    from . import addon_policy
+    from . import addon_policy, addon_weekly
 
     extra = extra or []
     t = flow.teacher_context(org)
@@ -307,12 +307,14 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
     ]
 
     policy = _section(addon_policy.section(user, org), "📜 Your AI policy")
+    weekly_section = _section(addon_weekly.section(org), "🃏 Weekly cards")
     policy.update({"collapsible": True, "uncollapsibleWidgetsCount": 1})  # 14 topics: open on demand
 
     return _card("AIDL Admin Center", f"{org.name} · Admin", extra + [
         _section(glance),
         _section(setup, "✅ Get your team started"),
         policy,
+        weekly_section,
         _section(members, f"👥 Your team · {len(team)}"),
         _section(invite, "➕ Invite your team"),
         _section(_plan_rows(user, org), "💳 Your plan"),
@@ -546,16 +548,18 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
             _muted("📩 Your licence then shows up right here, and we email it to you to download."),
         ], "🎨 One last step"))
 
+    if user.licence_issued:
+        from . import addon_weekly
+
+        weekly_sections = addon_weekly.learner_sections(user, org)
+    else:
+        weekly_sections = []
     for a in c.get("awareness") or []:
         sections.append(_section([
             _image(_card_picture(f"paw-{a['id']}", org, a["image"]), a["title"]),
             _buttons(_button("✅ Got it", "paw", id=a["id"], filled=True))],
             f"💡 AI awareness · {a.get('icon', '')} {_esc(a['title'])}"))
-    if lic and not c.get("awareness"):
-        sections.append(_section([
-            _text("✅ <b>You're all caught up.</b>"),
-            _muted("New AI awareness cards show up here. Press Refresh to check."),
-            _buttons(_refresh())]))
+    sections += weekly_sections  # ends with "You're all caught up" when nothing is waiting
     return _card("My AI Driving Licence", subtitle, sections, notice)
 
 
@@ -661,7 +665,9 @@ def message(request):
     return _push(card or home_card(user, org, event=event))
 
 
-ADMIN_ONLY = {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_publish",
+WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "weekly_skip", "weekly_unskip",
+                "weekly_approve_month", "weekly_approve_all"}
+ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_publish",
               "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside"}
 
 
@@ -670,6 +676,13 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
     from . import addon_directory, addon_policy
 
     root = {"popToRoot": True}
+    if do in WEEKLY_ADMIN:
+        from . import addon_weekly
+
+        steps, notice = addon_weekly.admin_action(user, org, do, p)
+        if steps is None:  # from the Admin Center itself
+            return _update(home_card(user, org, notice, event), notice)
+        return _navigate(*steps, notice=notice)
     if do in ("card_preview", "card_approve"):
         item = p.get("item", "")
         if item not in flow.ONBOARDING:
@@ -753,6 +766,10 @@ def action(request):
         notice = ops.remind(user, org, p.get("who", ""))
     elif do == "agree_all":
         notice = ops.agree_all(user, org, p.get("cards", ""))
+    elif do == "weekly_ack":
+        from . import weekly
+
+        notice = "✅ Got it. Thanks!" if weekly.acknowledge(user, p.get("no", "")) else ""
     elif do == "email_licence":
         notice = ("📩 Sent to your inbox. Open the email “Your AI Driving Licence” and download the attachment."
                   if mail.licence_file(user, org) else "Sorry, the licence couldn't be sent just now. Try again.")

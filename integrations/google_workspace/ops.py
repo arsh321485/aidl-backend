@@ -68,6 +68,10 @@ def setup(user: AIDLUser, org: Organization, post) -> str:
     was_started = admin_setup.started(org)
     notice = flow.teacher_action(user, org, post)
     if not was_started and admin_setup.started(org):
+        from api import trial
+
+        if trial.is_trial(org):
+            trial.start(org)  # the 7-day Trial starts the day the programme does, as in Slack and Teams
         mail.started(user, org)
         for person in learners(org):
             mail.send_next(person, org)  # their Welcome email
