@@ -263,7 +263,8 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
         status = (f"✅ Approved{' by ' + _esc(c['by']) if c.get('by') else ''}" if done
                   else "⏳ Waiting for your approval")
         setup.append(_row(f"<b>{_esc(c['label'])}</b>", status, top=f"STEP {i}",
-                          button=None if done else _button("Approve", "approve", item=c["item"], filled=True)))
+                          button=_button("View" if done else "👀 See card", "card_preview", item=c["item"],
+                                         filled=not done)))
     n = len(t["onboarding"]) + 1
     if t["started"]:
         setup.append(_row("<b>🚀 Start the programme</b>", "✅ Started", top=f"STEP {n}"))
@@ -316,6 +317,30 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
         _section(invite, "➕ Invite your team"),
         _section(_plan_rows(user, org), "💳 Your plan"),
         _section([_buttons(_refresh())]),
+    ], notice)
+
+
+# What each starter card is for, shown above it before the admin approves it.
+STARTER_INTRO = {
+    "traffic_light": "What's safe to paste into an AI tool, and what isn't. Everyone reads this card before their licence.",
+    "highway_code": "5 everyday rules for using AI at work. The last card before each person's licence.",
+}
+
+
+def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict:
+    """A starter card as your team will see it, with Approve and Back (the Admin Center's "See card")."""
+    from api import card_approval, card_image
+
+    label = card_approval.ONBOARDING_LABEL.get(item, item)
+    approved = card_approval.is_approved(org, item)
+    status = _text("✅ <b>Approved.</b> Your team gets this card." if approved else
+                   "⏳ <b>Waiting for your approval.</b> Your team gets this card once you approve it.")
+    return _card(label, "Preview · as your team will see it", [
+        _section([_muted(STARTER_INTRO.get(item, "")),
+                  _image(_card_picture(item, org, card_image.image_url(item, org)), label)]),
+        _section([status, _buttons(
+            None if approved else _button("✅ Approve", "card_approve", item=item, filled=True),
+            _button("← Back", "home"))]),
     ], notice)
 
 
@@ -636,7 +661,7 @@ def message(request):
     return _push(card or home_card(user, org, event=event))
 
 
-ADMIN_ONLY = {"policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_publish",
+ADMIN_ONLY = {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_publish",
               "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside"}
 
 
@@ -645,6 +670,14 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
     from . import addon_directory, addon_policy
 
     root = {"popToRoot": True}
+    if do in ("card_preview", "card_approve"):
+        item = p.get("item", "")
+        if item not in flow.ONBOARDING:
+            return _update(home_card(user, org, event=event))
+        if do == "card_preview":
+            return _navigate({"pushCard": starter_preview_card(org, item)})
+        notice = ops.setup(user, org, {"action": "approve", "item": item})
+        return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
     if do == "outside_open":
         return _navigate({"pushCard": outside_card(user, org)})
     if do == "invite_outside":

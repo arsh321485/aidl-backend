@@ -184,6 +184,44 @@ class GmailAddonTests(TestCase):
         self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back to the Admin Center
         self.assertIn("outside the company", json.dumps(action["navigations"][1]["updateCard"], ensure_ascii=False))
 
+    def test_admin_sees_each_starter_card_before_approving_it(self, *_):
+        self._admin()
+        card = self._card(self._home())
+        text = json.dumps(card, ensure_ascii=False)
+        self.assertIn("See card", text)
+        self.assertNotIn('"value": "approve"', text)  # no approving a card unseen
+
+        def post(do, email="asha@acme.com", sub="1", **params):
+            resp = self.client.post("/api/google-workspace/addon/action/",
+                                    json.dumps(event(ACTION, email=email, sub=sub, params={"do": do, **params})),
+                                    content_type="application/json")
+            self.assertEqual(resp.status_code, 200, resp.content)
+            return resp.json()["renderActions"]["action"]
+
+        preview = post("card_preview", item="traffic_light")["navigations"][0]["pushCard"]
+        text = json.dumps(preview, ensure_ascii=False)
+        self.assertIn("Traffic Light Check", text)
+        self.assertTrue(any("image" in w for s in preview["sections"] for w in s["widgets"]))  # the card itself
+        self.assertIn('"card_approve"', text)
+        self.assertIn('"home"', text)  # ← Back
+
+        action = post("card_approve", item="traffic_light")
+        self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back on the Admin Center
+        self.assertIn("approved", action["notification"]["text"])
+        self.assertIn("Approved", json.dumps(action["navigations"][1]["updateCard"], ensure_ascii=False))
+
+        preview = post("card_preview", item="traffic_light")["navigations"][0]["pushCard"]
+        self.assertNotIn('"card_approve"', json.dumps(preview))  # already approved: only Back
+        self.assertTrue(any("image" in w for s in preview["sections"] for w in s["widgets"]))  # card still shown
+        self.assertIn("View", json.dumps(self._card(self._home()), ensure_ascii=False))
+
+        # colleagues can't preview or approve
+        self._do("approve", item="highway_code")
+        self._do("start")
+        self._home(email="ben@acme.com", sub="2")
+        action = post("card_approve", email="ben@acme.com", sub="2", item="highway_code")
+        self.assertIn("Only your AIDL admins", action["notification"]["text"])
+
     def test_colleague_opens_the_panel_joins_and_gets_their_licence_there(self, *_):
         self._admin()
         for item in ("traffic_light", "highway_code"):
