@@ -5,7 +5,7 @@ Google POSTs a JSON event to these endpoints and shows the card we answer with:
     POST /api/google-workspace/addon/action/  a card button (parameter "do" says which)
 
 Admins get the Admin Center (approve the starter cards, start, the team with
-reminders, invites, CSV); employees get their cards (policy, Traffic Light Check,
+reminders, invites); employees get their cards (policy, Traffic Light Check,
 Highway Code, awareness) and their licence, all as native Google cards. The
 buttons do exactly what the AIDL web page's buttons do (ops.py).
 
@@ -280,13 +280,11 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
                             top=_esc(r["email"]) if r["name"] != r["email"] else "",
                             button=_button("Remind", "remind", who=r["key"]) if r["can_remind"] else None))
     if len(team) > TEAM_ROWS:
-        members.append(_muted(f"…and {len(team) - TEAM_ROWS} more in the CSV."))
+        members.append(_muted(f"…and {len(team) - TEAM_ROWS} more."))
     if not team:
         members.append(_muted("Nobody yet. Invite your colleagues below and they'll show up here."))
-    export = links.link(user, reverse("google-workspace-export"))
-    members.append(_buttons(
-        _button(f"🔔 Remind everyone ({s['remindable']})", "remind", who="all") if s["remindable"] else None,
-        _button("⬇️ Download CSV", url=export)))
+    if s["remindable"]:
+        members.append(_buttons(_button(f"🔔 Remind everyone ({s['remindable']})", "remind", who="all")))
 
     # ---- invite ----
     domain = user.email.rsplit("@", 1)[-1] if "@" in user.email else ""
