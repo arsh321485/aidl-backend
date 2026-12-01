@@ -93,8 +93,26 @@ def _text(html: str) -> dict:
     return {"textParagraph": {"text": html}}
 
 
-def _image(url: str, alt: str) -> dict:
-    return {"image": {"imageUrl": url, "altText": alt}}
+def _image(url: str, alt: str, full: str = "") -> dict:
+    """`full`: the picture at full size, opened (in a pop-up window where Gmail allows it) on a click."""
+    image = {"imageUrl": url, "altText": alt}
+    if full:
+        image["onClick"] = {"openLink": _big(full)}
+    return {"image": image}
+
+
+def _big(url: str) -> dict:
+    return {"url": url, "openAs": "OVERLAY", "onClose": "NOTHING"}
+
+
+def _picture(kind: str, org: Organization, alt: str, full: str = "") -> list[dict]:
+    """An AIDL card in the panel, plus "Open full size": the side panel is narrow (Google sets its
+    width), so the card's small print is easier to read in its own window."""
+    from api import card_image
+
+    full = full or card_image.image_url(kind, org)
+    return [_image(_card_picture(kind, org, full), alt, full),
+            {"buttonList": {"buttons": [{"text": "🔍 Open full size", "onClick": {"openLink": _big(full)}}]}}]
 
 
 def _row(text: str, bottom: str = "", top: str = "", button: dict | None = None) -> dict:
@@ -331,7 +349,7 @@ STARTER_INTRO = {
 
 def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict:
     """A starter card as your team will see it, with Approve and Back (the Admin Center's "See card")."""
-    from api import card_approval, card_image
+    from api import card_approval
 
     label = card_approval.ONBOARDING_LABEL.get(item, item)
     approved = card_approval.is_approved(org, item)
@@ -339,7 +357,7 @@ def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict
                    "⏳ <b>Waiting for your approval.</b> Your team gets this card once you approve it.")
     return _card(label, "Preview · as your team will see it", [
         _section([_muted(STARTER_INTRO.get(item, "")),
-                  _image(_card_picture(item, org, card_image.image_url(item, org)), label)]),
+                  *_picture(item, org, label)]),
         _section([status, _buttons(
             None if approved else _button("✅ Approve", "card_approve", item=item, filled=True),
             _button("← Back", "home"))]),
@@ -485,7 +503,9 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
         sections.append(_section([
             _text(f"🎉 <b>You're road-ready, {_esc(c['first'])}!</b>"),
             _muted("You've finished every step. Here's your AI Driving Licence."),
-            _image(_licence_picture(user, org) or lic["image"], f"AI Driving Licence {user.licence_number}"),
+            _image(_licence_picture(user, org) or lic["image"], f"AI Driving Licence {user.licence_number}",
+                   lic["image"]),
+            {"buttonList": {"buttons": [{"text": "🔍 Open full size", "onClick": {"openLink": _big(lic["image"])}}]}},
             *rows,
             _divider(),
             # The licence is emailed as an attachment once it's ready (mail.licence_file): a tab
@@ -511,7 +531,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
         ], "📜 Your AI policy"))
     for i, p in enumerate(policy, 1):
         sections.append(_section([
-            _image(_card_picture(f"aup-{p['n']}", org, p["image"]), f"Policy card: {p['title']}"),
+            *_picture(f"aup-{p['n']}", org, f"Policy card: {p['title']}", p["image"]),
             _buttons(_button("✅ I agree", "agree", n=p["n"], version=p["version"], filled=True)),
             _muted("Your agreement is time-stamped and saved to your AIDL record."),
         ], f"{p['icon']} {_esc(p['title'])}" + (f"  ·  {i} of {len(policy)}" if len(policy) > 1 else "")))
@@ -524,13 +544,13 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
     elif c.get("traffic"):
         sections.append(_section([
             _muted("What's safe to paste into an AI tool, and what isn't. Read the card, then press the button."),
-            _image(_card_picture("traffic_light", org, c["traffic"]), "Traffic Light Check"),
+            *_picture("traffic_light", org, "Traffic Light Check", c["traffic"]),
             _buttons(_button("Got it. Next: The Highway Code →", "traffic_light", filled=True))],
             "🚦 Traffic Light Check"))
     elif c.get("highway"):
         sections.append(_section([
             _muted("5 everyday rules for using AI at work. The last card before your licence."),
-            _image(_card_picture("highway_code", org, c["highway"]), "The Highway Code"),
+            *_picture("highway_code", org, "The Highway Code", c["highway"]),
             _buttons(_button("Got it. Get my licence →", "highway_code", filled=True))],
             "📖 The Highway Code"))
     elif c.get("stage") == "licence" and not user.licence_issued:
@@ -556,7 +576,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
         weekly_sections = []
     for a in c.get("awareness") or []:
         sections.append(_section([
-            _image(_card_picture(f"paw-{a['id']}", org, a["image"]), a["title"]),
+            *_picture(f"paw-{a['id']}", org, a["title"], a["image"]),
             _buttons(_button("✅ Got it", "paw", id=a["id"], filled=True))],
             f"💡 AI awareness · {a.get('icon', '')} {_esc(a['title'])}"))
     sections += weekly_sections  # ends with "You're all caught up" when nothing is waiting

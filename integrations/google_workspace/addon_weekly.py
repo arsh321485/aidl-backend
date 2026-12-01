@@ -71,8 +71,6 @@ def find(org: Organization, no: str) -> dict | None:
 
 def card_view(org: Organization, no: str, notice: str = "") -> dict:
     """One card as the team will see it, with Approve / Skip and Back."""
-    from api import card_image
-
     c = find(org, no)
     if c is None:
         return ui.message_card("Card not found", "This card isn't in your plan any more.",
@@ -86,9 +84,7 @@ def card_view(org: Organization, no: str, notice: str = "") -> dict:
         ui._button("← Back", "weekly_back", month=month),
     ]
     return ui._card(ui._esc(c["title"]), f"Card {c['position']} · Month {month} · preview", [
-        ui._section([ui._muted(ui._esc(c.get("category", ""))),
-                     ui._image(ui._card_picture(f"pkg-{no}", org, card_image.image_url(f"pkg-{no}", org)),
-                               c["title"])]),
+        ui._section([ui._muted(ui._esc(c.get("category", ""))), *ui._picture(f"pkg-{no}", org, c["title"])]),
         ui._section([ui._text(f"<b>{STATUS[status]}</b>"), ui._buttons(*buttons)]),
     ], notice)
 
@@ -130,8 +126,6 @@ def admin_action(user: AIDLUser, org: Organization, do: str, p: dict):
 
 def learner_sections(user: AIDLUser, org: Organization) -> list[dict]:
     """After the licence: the weekly cards that are due, each with ✅ Got it, or when the next one comes."""
-    from api import card_image
-
     if not user.licence_issued:
         return []
     weekly.deliver(user, org)
@@ -142,8 +136,7 @@ def learner_sections(user: AIDLUser, org: Organization) -> list[dict]:
         c = weekly.card(row.card_no)
         widgets = [
             ui._muted(ui._esc(c.get("hook") or "Your AI awareness card. It takes about 30 seconds.")),
-            ui._image(ui._card_picture(f"pkg-{row.card_no}", org, card_image.image_url(f"pkg-{row.card_no}", org)),
-                      c.get("title", "AIDL card")),
+            *ui._picture(f"pkg-{row.card_no}", org, c.get("title", "AIDL card")),
             ui._buttons(ui._button("✅ Got it", "weekly_ack", no=row.card_no, filled=True)),
         ]
         if i == 0 and len(todo) > SHOW_PENDING:

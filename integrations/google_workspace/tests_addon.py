@@ -204,6 +204,8 @@ class GmailAddonTests(TestCase):
         self.assertTrue(any("image" in w for s in preview["sections"] for w in s["widgets"]))  # the card itself
         self.assertIn('"card_approve"', text)
         self.assertIn('"home"', text)  # ← Back
+        self.assertIn("Open full size", text)  # the panel is narrow: the card opens big in its own window
+        self.assertIn("/api/cards/traffic_light/", text)
 
         action = post("card_approve", item="traffic_light")
         self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back on the Admin Center
