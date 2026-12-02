@@ -3009,7 +3009,7 @@ class OtpCaptchaTests(TestCase):
 
 
 @override_settings(EMAIL_BACKEND="api.sendgrid_backend.SendGridBackend", SENDGRID_API_KEY="SG.test",
-                   DEFAULT_FROM_EMAIL="AIDL <info@grcmentor.ai>")
+                   DEFAULT_FROM_EMAIL="AIDL <info@aidrivinglicence.ai>")
 class SendGridBackendTests(TestCase):
     def test_code_email_goes_through_sendgrid_api(self):
         from django.core.mail import send_mail
@@ -3021,7 +3021,7 @@ class SendGridBackendTests(TestCase):
         url, kwargs = post.call_args[0][0], post.call_args[1]
         self.assertEqual(url, "https://api.sendgrid.com/v3/mail/send")
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer SG.test")
-        self.assertEqual(kwargs["json"]["from"], {"email": "info@grcmentor.ai", "name": "AIDL"})
+        self.assertEqual(kwargs["json"]["from"], {"email": "info@aidrivinglicence.ai", "name": "AIDL"})
         self.assertEqual([c["type"] for c in kwargs["json"]["content"]], ["text/plain", "text/html"])
 
     def test_sendgrid_error_raises(self):
