@@ -50,6 +50,32 @@ def _get(url: str, headers: dict, params: dict | None = None) -> dict:
     return resp.json()
 
 
+# ---------- the person's own name ----------
+
+USERINFO = "https://www.googleapis.com/oauth2/v3/userinfo"
+
+
+def my_name(event: dict, email: str) -> str:
+    """The signed-in person's name, for their licence, when Gmail's token didn't carry it: Google's
+    userinfo (needs the userinfo.profile scope), else their entry in the company directory. "" if
+    neither answers. Never raises: a missing name must not stop the panel from opening."""
+    try:
+        headers = {"Authorization": f"Bearer {_token(event)}"}
+    except GoogleApiError:
+        return ""
+    try:
+        name = (_get(USERINFO, headers).get("name") or "").strip()
+        if name:
+            return name
+    except GoogleApiError:
+        pass
+    try:
+        person = _get(f"{DIRECTORY}/{email}", headers, {"viewType": "domain_public"})
+        return ((person.get("name") or {}).get("fullName") or "").strip()
+    except GoogleApiError:
+        return ""
+
+
 # ---------- the company directory ----------
 
 def directory(event: dict, domain: str) -> list[dict]:

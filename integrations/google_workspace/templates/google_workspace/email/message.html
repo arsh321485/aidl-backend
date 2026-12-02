@@ -22,7 +22,7 @@
       {% endfor %}
     </table>
     {% endif %}
-    {% if image %}<p style="margin:0 0 16px"><img src="{{ image }}" alt="Your AI Driving Licence" width="516" style="width:100%;max-width:516px;height:auto;border:2px solid #14140F"></p>{% endif %}
+    {% if image %}<p style="margin:0 0 16px"><img src="{{ image }}" alt="{{ image_alt|default:'Your AI Driving Licence' }}" width="516" style="width:100%;max-width:516px;height:auto;border:2px solid #14140F"></p>{% endif %}
     {% if button %}
     <p style="margin:0 0 18px"><a href="{{ button.1 }}" style="display:inline-block;background:#FFCC00;color:#14140F;border:3px solid #14140F;padding:12px 20px;font-weight:bold;font-size:15px;text-decoration:none">{{ button.0 }} →</a></p>
     {% endif %}

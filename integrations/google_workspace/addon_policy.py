@@ -29,33 +29,51 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 # ---------- the Admin Center section ----------
 
+GREEN, AMBER = ui.GREEN, ui.AMBER
+
+
+def _topic(n: int, status: str, color: str, button: dict) -> dict:
+    """One topic: its name, a coloured status line under it, and Add / Edit."""
+    return ui._item(f"{pc.ICONS[n]} {ui._esc(pc.SHORT[n])}", status, color, button)
+
+
 def section(user: AIDLUser, org: Organization) -> list:
     states = pc.statuses(org)
-    chosen = [n for n in pc.TOPICS if n in states]
-    rows = [ui._text(
-        f"Choose the topics your team agrees to: <b>{len(chosen)}</b> chosen so far. Each person agrees to every "
-        "chosen card in their Gmail before the checks. AIDL's recommended answers are already picked; "
-        "open a topic to check them.")]
+    open_topics = [n for n in pc.ordered(org) if not pc.is_locked(org, n)]
+    locked = [n for n in pc.ordered(org) if pc.is_locked(org, n)]
+    chosen = [n for n in open_topics if n in states]
+    rows = [
+        ui._text(f"{ui._bar(len(chosen), len(open_topics))}<br><b>{len(chosen)} of {len(open_topics)}</b> "
+                 "topics in your policy"),
+        ui._muted("Your team agrees to each chosen topic in Gmail. AIDL's recommended answers are already "
+                  "filled in: open a topic to check them."),
+    ]
     rows += _upload_rows(org)
-    for n in pc.ordered(org):
+    for n in open_topics:
         st = states.get(n)
-        title = f"{pc.ICONS[n]} <b>{ui._esc(pc.SHORT[n])}</b>"
-        if pc.is_locked(org, n):
-            rows.append(ui._row(title, "🔒 Basic and Enterprise plans"))
-        elif st is None:
-            rows.append(ui._row(title, "Not in your policy", button=ui._button("Add", "policy_open", n=n)))
+        rows.append(ui._divider())
+        if st is None:
+            rows.append(_topic(n, "○ Not added yet", AMBER, ui._button("Add", "policy_open", n=n, filled=True)))
         elif st["state"] == "scheduled":
-            rows.append(ui._row(title, f"✅ In your policy · from {st['send_on']}",
-                                button=ui._button("Edit", "policy_open", n=n)))
+            rows.append(_topic(n, f"✅ In your policy · from {st['send_on']}", GREEN,
+                               ui._button("Edit", "policy_open", n=n)))
         else:
-            rows.append(ui._row(title, f"✅ In your policy · {st['agreed']} agreed",
-                                button=ui._button("Edit", "policy_open", n=n)))
+            rows.append(_topic(n, f"✅ In your policy · {st['agreed']} agreed", GREEN,
+                               ui._button("Edit", "policy_open", n=n)))
+    if locked:
+        names = " · ".join(f"{pc.ICONS[n]} {ui._esc(pc.SHORT[n])}" for n in locked)
+        rows += [
+            ui._divider(),
+            ui._text(f"🔒 <b>{len(locked)} more topics</b> with Basic and Enterprise"),
+            ui._muted(names),
+            ui._muted("Paid plans also turn your own policy file into cards."),
+            ui._buttons(ui._button("⭐ See plans", url=ui._plans_link(user))),
+        ]
     if aup_upload.can_upload(org):
-        rows.append(ui._text("📎 <b>Have your own AI policy?</b> Open the email that has it attached (PDF or Word), "
-                             "then click the AIDL icon: AIDL turns it into your policy cards."))
-    elif any(pc.is_locked(org, n) for n in pc.TOPICS):
-        rows.append(ui._text('<font color="#5E5843">The Trial includes 3 topics. Basic and Enterprise include all '
-                             "14 and your own policy file (see Your plan).</font>"))
+        rows += [ui._divider(),
+                 ui._text("📎 <b>Have your own AI policy?</b>"),
+                 ui._muted("Open the email that has it attached (PDF or Word), then click the AIDL icon: "
+                           "AIDL turns it into your policy cards.")]
     return rows
 
 

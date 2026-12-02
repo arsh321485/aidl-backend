@@ -237,7 +237,7 @@ EMAIL_BACKEND = os.getenv(
 EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in ("1", "true", "yes")
-# Port 465 servers (e.g. Namecheap mail for grcmentor.ai) use SSL instead of
+# Port 465 servers (e.g. Namecheap mail for aidrivinglicence.ai) use SSL instead of
 # STARTTLS — set EMAIL_USE_SSL=True and EMAIL_USE_TLS=False.
 EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "False").lower() in ("1", "true", "yes")
 if EMAIL_USE_SSL:
@@ -256,7 +256,7 @@ if not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD:
 SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "")
 if SENDGRID_API_KEY:
     EMAIL_BACKEND = "api.sendgrid_backend.SendGridBackend"
-    DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "AIDL <info@grcmentor.ai>")
+    DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "AIDL <info@aidrivinglicence.ai>")
 
 AIDL_INVITE_EXPIRY_DAYS = int(os.getenv("AIDL_INVITE_EXPIRY_DAYS", "14"))
 # Website sign-up / sign-in checks (auth_verification.py): picture captcha on

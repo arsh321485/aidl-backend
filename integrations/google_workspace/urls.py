@@ -15,6 +15,7 @@ urlpatterns = [
     path("remind/", views.remind, name="google-workspace-remind"),
     path("export/", views.export, name="google-workspace-export"),
     path("plans/", views.plans, name="google-workspace-plans"),
+    path("weekly/ack/", views.weekly_ack, name="google-workspace-weekly-ack"),
     path("addon/", addon.home, name="google-workspace-addon"),
     path("addon/action/", addon.action, name="google-workspace-addon-action"),
     path("addon/message/", addon.message, name="google-workspace-addon-message"),

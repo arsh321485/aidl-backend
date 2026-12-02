@@ -184,6 +184,62 @@ class GmailAddonTests(TestCase):
         self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back to the Admin Center
         self.assertIn("outside the company", json.dumps(action["navigations"][1]["updateCard"], ensure_ascii=False))
 
+    def test_a_colleague_without_a_name_in_gmails_token_gets_it_from_google(self, *_):
+        """Gmail's token carries no name without the userinfo.profile scope; the licence needs one."""
+        self._admin()
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        self._do("start")
+        ev = event(email="ben@acme.com", sub="2")
+        ev["authorizationEventObject"]["userIdToken"] = token(sub="2", aud="addon-client", email="ben@acme.com",
+                                                              email_verified=True, hd="acme.com")  # no "name"
+        with mock.patch("integrations.google_workspace.google_api._get",
+                        return_value={"name": "Ben Kumar"}) as google:
+            self.client.post("/api/google-workspace/addon/", json.dumps(ev), content_type="application/json")
+            self.assertEqual(AIDLUser.objects.get(email="ben@acme.com").full_name, "Ben Kumar")
+            self.client.post("/api/google-workspace/addon/", json.dumps(ev), content_type="application/json")
+            self.assertEqual(google.call_count, 1)  # asked once: AIDL keeps the name
+
+    def test_admin_sees_each_starter_card_before_approving_it(self, *_):
+        self._admin()
+        card = self._card(self._home())
+        text = json.dumps(card, ensure_ascii=False)
+        self.assertIn("See card", text)
+        self.assertNotIn('"value": "approve"', text)  # no approving a card unseen
+
+        def post(do, email="asha@acme.com", sub="1", **params):
+            resp = self.client.post("/api/google-workspace/addon/action/",
+                                    json.dumps(event(ACTION, email=email, sub=sub, params={"do": do, **params})),
+                                    content_type="application/json")
+            self.assertEqual(resp.status_code, 200, resp.content)
+            return resp.json()["renderActions"]["action"]
+
+        preview = post("card_preview", item="traffic_light")["navigations"][0]["pushCard"]
+        text = json.dumps(preview, ensure_ascii=False)
+        self.assertIn("Traffic Light Check", text)
+        self.assertTrue(any("image" in w for s in preview["sections"] for w in s["widgets"]))  # the card itself
+        self.assertIn('"card_approve"', text)
+        self.assertIn('"home"', text)  # ← Back
+        self.assertIn("Open full size", text)  # the panel is narrow: the card opens big in its own window
+        self.assertIn("/api/cards/traffic_light/", text)
+
+        action = post("card_approve", item="traffic_light")
+        self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back on the Admin Center
+        self.assertIn("approved", action["notification"]["text"])
+        self.assertIn("Approved", json.dumps(action["navigations"][1]["updateCard"], ensure_ascii=False))
+
+        preview = post("card_preview", item="traffic_light")["navigations"][0]["pushCard"]
+        self.assertNotIn('"card_approve"', json.dumps(preview))  # already approved: only Back
+        self.assertTrue(any("image" in w for s in preview["sections"] for w in s["widgets"]))  # card still shown
+        self.assertIn("View", json.dumps(self._card(self._home()), ensure_ascii=False))
+
+        # colleagues can't preview or approve
+        self._do("approve", item="highway_code")
+        self._do("start")
+        self._home(email="ben@acme.com", sub="2")
+        action = post("card_approve", email="ben@acme.com", sub="2", item="highway_code")
+        self.assertIn("Only your AIDL admins", action["notification"]["text"])
+
     def test_colleague_opens_the_panel_joins_and_gets_their_licence_there(self, *_):
         self._admin()
         for item in ("traffic_light", "highway_code"):
@@ -351,8 +407,10 @@ class GmailAddonTests(TestCase):
         self._admin()
         org = Organization.objects.get()  # on the Trial: 3 topics
         text = json.dumps(self._card(self._home()), ensure_ascii=False)
-        self.assertIn("Not in your policy", text)
-        self.assertIn("🔒 Basic and Enterprise plans", text)
+        self.assertIn("Not added yet", text)
+        self.assertIn("0 of 3</b> topics in your policy", text)
+        self.assertIn("11 more topics</b> with Basic and Enterprise", text)  # locked ones in one short block
+        self.assertIn("See plans", text)
 
         nav = self._raw("policy_open", n=5)["renderActions"]["action"]["navigations"]
         topic = nav[0]["pushCard"]  # opens on top of the Admin Center

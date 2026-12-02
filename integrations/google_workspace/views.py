@@ -192,6 +192,27 @@ def action(request):
 
 
 @never_cache
+@require_GET
+def weekly_ack(request):
+    """A weekly card email's "Got it" (weekly.py), for anyone not using the Gmail side panel."""
+    from . import weekly
+
+    found, error = _signed_in(request)
+    if error:
+        return error
+    user, org = found
+    no = request.GET.get("no", "")
+    title = weekly.card(no).get("title", "this card")
+    if weekly.acknowledge(user, no):
+        return _message(request, "✅ Got it", f"Thanks, {title} is marked as read. Your next card arrives on "
+                        "your plan's schedule.", org=org)
+    if any(r.card_no == no for r in weekly._rows(user)):
+        return _message(request, "Already done", f"You've already pressed Got it on {title}.", org=org)
+    return _message(request, "Card not found", "This card isn't one of yours. Open AIDL to see your cards.",
+                    404, org=org)
+
+
+@never_cache
 @require_POST
 def setup(request):
     found, error = _signed_in(request)
