@@ -132,7 +132,7 @@ urlpatterns = [
     path("teams/", teams_app_views.teams_app_index, name="teams-app-index"),
     path(
         "teams/bot/messages/",
-        _legacy_teams(teams_bot_views.teams_bot_messages),
+        teams_bot_views.bot_entry,
         name="teams-bot-messages",
     ),
     path("teams/tabs/<str:tab>/", _legacy_teams(teams_app_views.teams_tab_page), name="teams-tab-page"),

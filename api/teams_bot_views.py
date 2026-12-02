@@ -449,3 +449,35 @@ def teams_bot_messages(request):
         return Response({"ok": True})
 
     return Response({"ok": True})
+
+
+@api_view(["POST", "GET"])
+@permission_classes([AllowAny])
+def teams_private_bot_messages(request):
+    """The AIDL bot's messaging endpoint for private learner chats (teams_bot.py).
+    Every POST must carry Microsoft's signed Bot Framework token for this bot."""
+    from . import teams_bot
+
+    if request.method == "GET":
+        return Response({"ok": True, "endpoint": "aidl-teams-private-bot"})
+    activity = request.data if isinstance(request.data, dict) else {}
+    if not teams_bot.verify_token(request.headers.get("Authorization", ""), activity):
+        return Response({"detail": "Unauthorized."}, status=status.HTTP_401_UNAUTHORIZED)
+    try:
+        body = teams_bot.process(activity)
+    except Exception:  # noqa: BLE001 — Microsoft retries on 5xx: answer, and keep the log
+        logger.exception("teams bot activity failed")
+        return Response({}, status=status.HTTP_200_OK)
+    return Response(body if body is not None else {}, status=status.HTTP_200_OK)
+
+
+def bot_entry(request, *args, **kwargs):
+    """/api/teams/bot/messages/: the signed private bot when TEAMS_BOT_ENABLED; otherwise the older
+    admin-card bot, which stays off (404) unless MS_TEAMS_LEGACY_ENABLED."""
+    from django.http import HttpResponseNotFound
+
+    if settings.TEAMS_BOT_ENABLED:
+        return teams_private_bot_messages(request, *args, **kwargs)
+    if not settings.MS_TEAMS_LEGACY_ENABLED:
+        return HttpResponseNotFound()
+    return teams_bot_messages(request, *args, **kwargs)

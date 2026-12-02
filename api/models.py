@@ -631,6 +631,54 @@ class AupUpload(models.Model):
         return f"{self.organization_name}: {self.file_name} ({self.status})"
 
 
+class TeamsBotConversation(models.Model):
+    """A learner's private chat with the AIDL bot (teams_bot.py). It exists only after the person
+    installed or opened the bot in Teams: Microsoft allows a bot to message someone privately only then."""
+
+    user_id = models.CharField(max_length=64, unique=True)
+    organization_id = models.CharField(max_length=64, db_index=True)
+    aad_object_id = models.CharField(max_length=64, blank=True, default="")
+    tenant_id = models.CharField(max_length=64, blank=True, default="")
+    service_url = models.CharField(max_length=255)
+    conversation_id = models.CharField(max_length=255)
+    active = models.BooleanField(default=True)  # False once they uninstall / block the bot
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user_id} ({'active' if self.active else 'inactive'})"
+
+
+class TeamsBotMessage(models.Model):
+    """One private card for one learner. The unique (user, key) means it's sent once, however often a
+    job runs; `payload` is kept so a failed send can be tried again without the caller."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Sending"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed, will retry"
+        BLOCKED = "blocked", "Not reachable"
+        GAVE_UP = "gave_up", "Gave up"
+
+    organization_id = models.CharField(max_length=64, db_index=True)
+    user_id = models.CharField(max_length=64, db_index=True)
+    key = models.CharField(max_length=128)
+    payload = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    attempts = models.IntegerField(default=0)
+    next_try_at = models.DateTimeField(null=True, blank=True)
+    activity_id = models.CharField(max_length=255, blank=True, default="")
+    last_error = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("user_id", "key")
+
+    def __str__(self):
+        return f"{self.user_id} · {self.key} ({self.status})"
+
+
 class TeamsPost(models.Model):
     """A card AIDL posted in an organization's Teams channel. The unique key
     means a card is only posted once, however often the hourly job runs."""

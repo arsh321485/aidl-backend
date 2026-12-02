@@ -191,6 +191,15 @@ MS_BOT_MESSAGING_ENDPOINT = (
     os.getenv("MS_BOT_MESSAGING_ENDPOINT")
     or "https://aidl-backend.onrender.com/api/teams/bot/messages/"
 ).strip()
+# Private Teams messages from the AIDL bot (teams_bot.py). OFF by default. These do NOT fall
+# back to MS_CLIENT_ID / MS_CLIENT_SECRET: the bot is its own single-tenant Azure Bot app.
+TEAMS_BOT_ENABLED = os.getenv("TEAMS_BOT_ENABLED", "False").lower() in ("1", "true", "yes")
+TEAMS_BOT_APP_ID = os.getenv("TEAMS_BOT_APP_ID", "").strip()
+TEAMS_BOT_APP_PASSWORD = os.getenv("TEAMS_BOT_APP_PASSWORD", "").strip()
+TEAMS_BOT_TENANT_ID = os.getenv("TEAMS_BOT_TENANT_ID", "").strip()  # the bot app's own tenant
+# Only organizations from these Microsoft tenants get private messages (comma separated tenant ids).
+# Empty = nobody. This keeps a shared database's real customers out of a development test.
+TEAMS_BOT_ALLOWED_TENANTS = [t.strip().lower() for t in os.getenv("TEAMS_BOT_ALLOWED_TENANTS", "").split(",") if t.strip()]
 AIDL_ORG_DISPLAY_NAME = (
     os.getenv("AIDL_ORG_DISPLAY_NAME") or "Northwind Logistics"
 ).strip() or "Northwind Logistics"
