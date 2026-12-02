@@ -12,6 +12,7 @@ import logging
 
 from django.conf import settings
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from django.utils.dateparse import parse_date, parse_time
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -471,6 +472,7 @@ def teams_private_bot_messages(request):
     return Response(body if body is not None else {}, status=status.HTTP_200_OK)
 
 
+@csrf_exempt  # Microsoft posts here with no cookie; the signed Bot Framework token is the check
 def bot_entry(request, *args, **kwargs):
     """/api/teams/bot/messages/: the signed private bot when TEAMS_BOT_ENABLED; otherwise the older
     admin-card bot, which stays off (404) unless MS_TEAMS_LEGACY_ENABLED."""

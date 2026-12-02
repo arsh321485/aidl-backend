@@ -128,6 +128,15 @@ class SignedRequestTests(_BotCase):
             self.assertEqual(APIClient().post(URL, {"type": "message"}, format="json").status_code, 404)
             self.assertEqual(APIClient().get(URL).status_code, 404)
 
+    def test_microsofts_post_is_not_stopped_by_the_csrf_check(self):
+        """Django's test client skips CSRF checks, the real server doesn't: Microsoft sends no cookie."""
+        from django.test import Client
+
+        resp = Client(enforce_csrf_checks=True).post(URL, json.dumps({"type": "message"}),
+                                                     content_type="application/json")
+        self.assertEqual(resp.status_code, 401)  # refused for the missing signature, not for CSRF
+        self.assertEqual(resp.json(), {"detail": "Unauthorized."})
+
     def test_health_check_shows_no_secrets(self):
         resp = APIClient().get(URL)
         self.assertEqual(resp.status_code, 200)
