@@ -191,6 +191,15 @@ MS_BOT_MESSAGING_ENDPOINT = (
     os.getenv("MS_BOT_MESSAGING_ENDPOINT")
     or "https://aidl-backend.onrender.com/api/teams/bot/messages/"
 ).strip()
+# Private Teams messages from the AIDL bot (teams_bot.py). OFF by default. These do NOT fall
+# back to MS_CLIENT_ID / MS_CLIENT_SECRET: the bot is its own single-tenant Azure Bot app.
+TEAMS_BOT_ENABLED = os.getenv("TEAMS_BOT_ENABLED", "False").lower() in ("1", "true", "yes")
+TEAMS_BOT_APP_ID = os.getenv("TEAMS_BOT_APP_ID", "").strip()
+TEAMS_BOT_APP_PASSWORD = os.getenv("TEAMS_BOT_APP_PASSWORD", "").strip()
+TEAMS_BOT_TENANT_ID = os.getenv("TEAMS_BOT_TENANT_ID", "").strip()  # the bot app's own tenant
+# Only organizations from these Microsoft tenants get private messages (comma separated tenant ids).
+# Empty = nobody. This keeps a shared database's real customers out of a development test.
+TEAMS_BOT_ALLOWED_TENANTS = [t.strip().lower() for t in os.getenv("TEAMS_BOT_ALLOWED_TENANTS", "").split(",") if t.strip()]
 AIDL_ORG_DISPLAY_NAME = (
     os.getenv("AIDL_ORG_DISPLAY_NAME") or "Northwind Logistics"
 ).strip() or "Northwind Logistics"
@@ -228,7 +237,7 @@ EMAIL_BACKEND = os.getenv(
 EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in ("1", "true", "yes")
-# Port 465 servers (e.g. Namecheap mail for grcmentor.ai) use SSL instead of
+# Port 465 servers (e.g. Namecheap mail for aidrivinglicence.ai) use SSL instead of
 # STARTTLS — set EMAIL_USE_SSL=True and EMAIL_USE_TLS=False.
 EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "False").lower() in ("1", "true", "yes")
 if EMAIL_USE_SSL:
@@ -247,7 +256,7 @@ if not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD:
 SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "")
 if SENDGRID_API_KEY:
     EMAIL_BACKEND = "api.sendgrid_backend.SendGridBackend"
-    DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "AIDL <info@grcmentor.ai>")
+    DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "AIDL <info@aidrivinglicence.ai>")
 
 AIDL_INVITE_EXPIRY_DAYS = int(os.getenv("AIDL_INVITE_EXPIRY_DAYS", "14"))
 # Website sign-up / sign-in checks (auth_verification.py): picture captcha on

@@ -349,23 +349,35 @@ def ensure_home(org: Organization) -> None:
 
 def start_programme(org: Organization) -> tuple[int, int]:
     """Step 5: the Welcome post, every policy card due, and an email with the link."""
+    from . import teams_bot
+
     people = list(_people(org))
-    post_once(org, "welcome", f"Welcome to your AI Driving Licence, {org.name}",
-              "One short card at a time. About 10 minutes, and you get your AI Driving Licence at the end.",
-              button=("Let's go →", card_link(org, "me/")), mention=people)
+    private, channel = teams_bot.split_people(org, people)  # people who opened the AIDL bot get it privately
+    for member in private:
+        teams_bot.send_welcome(org, member)
+    if channel or not people:
+        post_once(org, "welcome", f"Welcome to your AI Driving Licence, {org.name}",
+                  "One short card at a time. About 10 minutes, and you get your AI Driving Licence at the end.",
+                  button=("Let's go →", card_link(org, "me/")), mention=channel)
     announce_policy(org, sorted(_due_policy(org)))
-    for member in people:
+    for member in channel:
         email(member, "Your AI Driving Licence",
               f"{org.name} has started its AI Driving Licence programme. It takes about 10 minutes.", "me/")
     return len(people), len(people)
 
 
 def remind_everyone(org: Organization) -> tuple[int, int]:
+    from . import teams_bot
+
     pending = [m for m in _people(org) if not m.licence_issued or not m.avatar_data]
-    if pending:
+    private, channel = teams_bot.split_people(org, pending)
+    for member in private:
+        teams_bot.send_reminder(org, member, f"remind:all:{timezone.now().date().isoformat()}",
+                                "Reminder: your AI Driving Licence", "You have cards waiting.")
+    if channel:
         post(org, "Reminder: your AI Driving Licence", "You have cards waiting.",
-             button=("Open AIDL →", card_link(org, "me/")), mention=pending)
-    for member in pending:
+             button=("Open AIDL →", card_link(org, "me/")), mention=channel)
+    for member in channel:
         email(member, "Reminder: your AI Driving Licence", "You still have cards to finish.", "me/")
     return len(pending), len(pending)
 
@@ -386,15 +398,23 @@ def announce_policy(org: Organization, ns: list[int]) -> int:
     from . import aup_store, card_image
     from .admin_setup import started
     from .image_cache import predraw
+    from . import teams_bot
     from .policy_cards import SHORT
 
     if not started(org):
         return 0
     due = _due_policy(org)
     count = 0
+    learners = list(_people(org))
+    private, channel = teams_bot.split_people(org, learners)
     for n in ns:
         c = due.get(n)
         if c is None:
+            continue
+        for member in private:  # opened the AIDL bot: their own card, once they pressed Let's go
+            if member.slack_onboarded_at and n in aup_store.pending_points(member, org):
+                count += teams_bot.send_policy_card(org, member, n, c["version"]) == "sent"
+        if learners and not channel:  # everyone has it privately: nothing for the channel
             continue
         kind = f"aup-{n}"
         predraw(card_image.png_for, kind, org)
@@ -481,9 +501,17 @@ def deliver_due(org: Organization, member: AIDLUser | None = None) -> int:
         rows = rows.filter(user_id=str(member.pk))
     rows = list(rows)
     PackageDelivery.objects.filter(pk__in=[r.pk for r in rows]).update(status=PackageDelivery.Status.SENT)
+    from . import teams_bot
+
     for no in sorted({r.card_no for r in rows}):
         card = card_by_no(no)
-        if card is not None:
+        if card is None:
+            continue
+        members = list(AIDLUser.objects.filter(pk__in=[r.user_id for r in rows if r.card_no == no]))
+        private, channel = teams_bot.split_people(org, members)
+        for member in private:
+            teams_bot.send_awareness_card(org, member, card)
+        if channel or not members:  # the rest, as before: one post in the channel
             _post_awareness(org, card)
     return len(rows)
 
@@ -495,9 +523,17 @@ def post_policy_awareness(org: Organization) -> int:
 
     if not _people(org).filter(licence_issued=True).exists():
         return 0
+    from . import teams_bot
+
     count = 0
+    holders = list(_people(org).filter(licence_issued=True))
+    private, channel = teams_bot.split_people(org, holders)
     for c in approved(org):
         kind = f"paw-{c['id']}"
+        for member in private:
+            count += teams_bot.send_policy_awareness_card(org, member, c) == "sent"
+        if not channel:
+            continue
         count += post_once(org, f"paw:{c['id']}", f"AI awareness: {c['title']}", image=card_image.image_url(kind, org),
                            alt=c["title"], button=("Got it →", card_link(org, "me/")))
     return count
@@ -516,9 +552,15 @@ def send_reminders(org: Organization, now=None) -> int:
         by_card.setdefault(row.card_no, []).append(row)
     sent = 0
     for no, rows in by_card.items():
+        from . import teams_bot
+
         people = list(AIDLUser.objects.filter(pk__in=[r.user_id for r in rows]))
-        if not post(org, f"Reminder: {card_title(no)}", "Have you read this one? It takes about 30 seconds.",
-                    button=("Got it →", card_link(org, f"me/cards/{no}/")), mention=people).get("ok"):
+        private, channel = teams_bot.split_people(org, people)
+        for member in private:
+            teams_bot.send_reminder(org, member, f"remind:{no}", f"Reminder: {card_title(no)}",
+                                    "Have you read this one? It takes about 30 seconds.", button=False)
+        if channel and not post(org, f"Reminder: {card_title(no)}", "Have you read this one? It takes about 30 seconds.",
+                                button=("Got it →", card_link(org, f"me/cards/{no}/")), mention=channel).get("ok"):
             continue
         PackageDelivery.objects.filter(pk__in=[r.pk for r in rows]).update(reminded_at=now)
         sent += len(rows)
@@ -537,8 +579,15 @@ def remind_person(org: Organization, admin: AIDLUser, user_id: str) -> bool:
     row.reminded_by = admin.full_name or admin.email
     row.save(update_fields=["reminded_by"])
     title = card_title(row.card_no)
-    ok = post(org, f"Reminder: {title}", f"{row.reminded_by} (your AIDL admin) asked you to take a look at this card.",
-              button=("Got it →", card_link(org, f"me/cards/{row.card_no}/")), mention=[member]).get("ok")
+    from . import teams_bot
+
+    note = f"{row.reminded_by} (your AIDL admin) asked you to take a look at this card."
+    if teams_bot.private_ready(org, member):
+        ok = teams_bot.send_reminder(org, member, f"remind:{row.card_no}:{timezone.now().date().isoformat()}",
+                                     f"Reminder: {title}", note, button=False) in ("sent", "duplicate")
+    else:
+        ok = post(org, f"Reminder: {title}", note, button=("Got it →", card_link(org, f"me/cards/{row.card_no}/")),
+                  mention=[member]).get("ok")
     email(member, f"Reminder: {title}", f"{row.reminded_by} (your AIDL admin) asked you to take a look at this card.",
           f"me/cards/{row.card_no}/")
     reminded = dict(state(org).get("ack_reminded") or {})
@@ -629,8 +678,13 @@ def join(org: Organization, person: dict, token: str = "") -> AIDLUser | None:
 
 def welcome_one(org: Organization, member: AIDLUser, note: str = "") -> None:
     """Their own Welcome post and email (someone who joins a running programme)."""
-    post(org, f"Welcome to your AI Driving Licence, {(member.full_name or 'there').split()[0]}",
-         "One short card at a time, about 10 minutes.", button=("Let's go →", card_link(org, "me/")), mention=[member])
+    from . import teams_bot
+
+    if teams_bot.private_ready(org, member):
+        teams_bot.send_welcome(org, member, note)
+    else:
+        post(org, f"Welcome to your AI Driving Licence, {(member.full_name or 'there').split()[0]}",
+             "One short card at a time, about 10 minutes.", button=("Let's go →", card_link(org, "me/")), mention=[member])
     email(member, "Your AI Driving Licence",
           f"{note}You've joined {org.name}'s AI Driving Licence programme. It takes about 10 minutes.", "me/")
 
@@ -758,6 +812,10 @@ def dispatch(org: Organization) -> dict:
     out["reminders"] = send_reminders(org)
     out["overdue"] = send_overdue_alerts(org)
     out["approval_reminders"] = remind(org)
+    from . import teams_bot
+
+    if teams_bot.enabled(org):
+        out["private"] = teams_bot.maintain(org)
     return out
 
 

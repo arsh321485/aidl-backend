@@ -1,7 +1,10 @@
 """Start every Slack organization from nothing. There's no undo and no backup.
 
-    python manage.py reset_slack_progress            # preview: shows the counts, changes nothing
-    python manage.py reset_slack_progress --confirm  # does it
+    python manage.py reset_slack_progress                       # preview of every Slack organization, changes nothing
+    python manage.py reset_slack_progress --team T0123          # preview of one workspace
+    python manage.py reset_slack_progress --team T0123 --confirm  # does it, for that workspace only
+    python manage.py reset_slack_progress --name Secureitlab --confirm   # the same, by organization name
+    python manage.py reset_slack_progress --all --confirm       # every Slack organization (be sure!)
 
 Removes messages waiting in Slack's schedule, agreements, licences, avatars, card
 approvals, policy answers and cards, uploads, app lists and requests, deliveries
@@ -12,7 +15,7 @@ Messages already posted stay in Slack: a bot can't reach into every chat.
 
 import time
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Q
 
 from api import slack_client
@@ -93,11 +96,23 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--confirm", action="store_true", help="really do it; without this it only shows the counts")
+        parser.add_argument("--team", default="", help="only this Slack workspace id")
+        parser.add_argument("--name", default="", help="only the organization with this exact name (any capitals)")
+        parser.add_argument("--all", action="store_true", help="every Slack organization (needed with --confirm when no --team / --name)")
 
     def handle(self, *args, **options):
         confirm = options["confirm"]
         problems = 0
-        for org in Organization.objects.exclude(slack_team_id=""):
+        orgs = Organization.objects.exclude(slack_team_id="")
+        if options["team"]:
+            orgs = orgs.filter(slack_team_id=options["team"].strip())
+        if options["name"]:
+            orgs = orgs.filter(name__iexact=options["name"].strip())
+        if confirm and not (options["team"] or options["name"] or options["all"]):
+            raise CommandError("This would reset EVERY Slack organization. Name one with --team or --name, or add --all.")
+        if (options["team"] or options["name"]) and not orgs.exists():
+            raise CommandError("No Slack organization matches --team / --name. Nothing was changed.")
+        for org in orgs:
             token = slack_client.bot_token(org)
             try:
                 waiting = scheduled_messages(token) if token else []

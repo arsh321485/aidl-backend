@@ -1,0 +1,71 @@
+AIDL - Teams private bot: hand-over for Arsh (Contabo = production)
+====================================================================
+Backend commit: 63795dc (on main). Slack, AIDL sign-in and the production Teams app are NOT touched.
+The bot is OFF unless TEAMS_BOT_ENABLED=True, and even then only the tenant listed in
+TEAMS_BOT_ALLOWED_TENANTS can get private messages. Real customers are not affected.
+
+------------------------------------------------------------
+1. ADD THESE LINES to the backend .env on Contabo (keep every other line as it is)
+------------------------------------------------------------
+TEAMS_BOT_ENABLED=True
+TEAMS_BOT_APP_ID=db310db0-3a0e-4c30-b097-ca12a458ab7e
+TEAMS_BOT_APP_PASSWORD=<the bot's client secret VALUE - get it privately from the person who created it; never in chat, git or a screenshot>
+TEAMS_BOT_TENANT_ID=d8d3c1d1-f608-4781-9aa2-3d85c0b3c24b
+TEAMS_BOT_ALLOWED_TENANTS=d8d3c1d1-f608-4781-9aa2-3d85c0b3c24b
+
+Notes
+- These are the Azure BOT's own values. Do NOT use the sign-in app's MS_CLIENT_ID / MS_CLIENT_SECRET here
+  and do NOT use any VaptFix value.
+- Leave MS_TEAMS_LEGACY_ENABLED=False. Do not change MS_*, SLACK_*, JWT_*, MONGO_* or DB_NAME.
+- BACKEND_URL: tell us what it is today. Card pictures in Teams load from BACKEND_URL, so it must be an address
+  that serves Contabo's data. If it already is https://api.aidrivinglicence.ai nothing to do. If it still points to
+  aidl-backend.onrender.com do NOT change it now (Slack uses it too) - tell us first.
+- To turn the bot off again: TEAMS_BOT_ENABLED=False and restart. Everyone is back to channel posts, the endpoint
+  answers 404.
+
+------------------------------------------------------------
+2. DEPLOY (backend only; the frontend is not involved)
+------------------------------------------------------------
+cd <the aidl-backend folder>
+cp .env .env.backup-before-teams-bot        # a copy to go back to
+git pull origin main
+source venv/bin/activate                    # or the usual way
+pip install -r requirements.txt             # no new packages, safe to run
+python manage.py migrate
+# expected in the list: api.0039_teams_bot (and api.0038_policy_request if not applied yet,
+# plus any others from commits pulled in)
+sudo systemctl restart <the gunicorn service>
+
+- The new migration only ADDS two tables (TeamsBotConversation, TeamsBotMessage). Nothing is changed or deleted.
+- The production Teams manifest/package (teams/manifest.json, aidl-app-package.zip) is not changed. Do not
+  re-upload it.
+
+------------------------------------------------------------
+3. CHECKS after the restart (from any computer)
+------------------------------------------------------------
+a) Bot answers (expect JSON with "ok": true):
+   curl https://api.aidrivinglicence.ai/api/teams/bot/messages/
+   -> {"ok":true,"endpoint":"aidl-teams-private-bot"}
+   (a 404 means TEAMS_BOT_ENABLED is not True or the app was not restarted)
+
+b) An unsigned request is refused (expect HTTP 401):
+   curl -i -X POST https://api.aidrivinglicence.ai/api/teams/bot/messages/ \
+        -H "Content-Type: application/json" -d '{"type":"message"}'
+
+c) The site and Slack/Teams sign-in still work: open https://www.aidrivinglicence.ai and sign in once.
+
+------------------------------------------------------------
+4. AZURE (Subeer / whoever has the Azure Bot)
+------------------------------------------------------------
+Azure portal -> the bot (aidl-azurebot) -> Settings -> Configuration:
+  Messaging endpoint = https://api.aidrivinglicence.ai/api/teams/bot/messages/        -> Apply
+Channels -> Microsoft Teams must show "Running".
+A bot has ONE endpoint: once this is saved the Render (development) copy stops receiving bot messages.
+Only change it AFTER step 2 and check 3a/3b pass.
+
+------------------------------------------------------------
+5. IF SOMETHING IS WRONG
+------------------------------------------------------------
+- 502 / nothing answers: check the gunicorn log: sudo journalctl -u <service> -n 50
+- Roll back the switch: TEAMS_BOT_ENABLED=False, restart, and (optional) point the Azure endpoint back.
+- Never paste the .env or the log with secrets into chat.

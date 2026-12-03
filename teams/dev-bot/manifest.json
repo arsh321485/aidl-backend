@@ -1,0 +1,42 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "0.1.0",
+  "id": "c2b68c07-c896-439a-9749-ebd4a0c8f0bc",
+  "developer": {
+    "name": "AIDL",
+    "websiteUrl": "https://aidl-backend.onrender.com",
+    "privacyUrl": "https://aidl-backend.onrender.com",
+    "termsOfUseUrl": "https://aidl-backend.onrender.com"
+  },
+  "name": {
+    "short": "AIDL (dev bot)",
+    "full": "AIDL — private messages (development test)"
+  },
+  "description": {
+    "short": "Development test of AIDL's private Teams messages.",
+    "full": "Development test only. Open the chat once so AIDL can send your AI Driving Licence cards to you privately."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#FFCC00",
+  "bots": [
+    {
+      "botId": "db310db0-3a0e-4c30-b097-ca12a458ab7e",
+      "scopes": [
+        "personal"
+      ],
+      "supportsFiles": false,
+      "isNotificationOnly": false
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "aidl-backend.onrender.com"
+  ]
+}
