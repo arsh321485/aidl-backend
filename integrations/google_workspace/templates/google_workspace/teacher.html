@@ -1,4 +1,4 @@
-{% extends "teams_app/base.html" %}
+{% extends "google_workspace/base.html" %}
 {% block title %}AIDL · Google Workspace{% endblock %}
 {% block body %}
 <section class="box">
@@ -11,13 +11,22 @@
   <p class="muted">Your team can't start until both cards are approved and you start the programme.</p>
   <div class="list">
     {% for c in onboarding %}
-    <div class="spread">
-      <div><b>{{ c.label }}</b><br><span class="muted">{% if c.status == "approved" %}✅ Approved{% if c.by %} by {{ c.by }}{% endif %}{% else %}Waiting for approval{% endif %}</span></div>
-      {% if c.status != "approved" %}
-      <form method="post" action="{% url 'google-workspace-setup' %}">
-        {% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="item" value="{{ c.item }}">
-        <button class="btn ok sm">Approve</button>
-      </form>
+    <div>
+      <div class="spread">
+        <div><b>{{ c.label }}</b><br><span class="muted">{% if c.status == "approved" %}✅ Approved{% if c.by %} by {{ c.by }}{% endif %}{% else %}Waiting for approval · this is the card your team will see{% endif %}</span></div>
+        {% if c.status != "approved" %}
+        <form method="post" action="{% url 'google-workspace-setup' %}">
+          {% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="item" value="{{ c.item }}">
+          <button class="btn ok sm">Approve</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if c.image %}
+      {% if c.status == "approved" %}
+      <details class="gw-card"><summary class="muted">See card</summary><img class="card" src="{{ c.image }}" alt="{{ c.label }}" loading="lazy"></details>
+      {% else %}
+      <div class="gw-card"><img class="card" src="{{ c.image }}" alt="{{ c.label }}"></div>
+      {% endif %}
       {% endif %}
     </div>
     {% endfor %}

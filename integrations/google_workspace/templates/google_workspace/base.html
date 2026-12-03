@@ -1,0 +1,14 @@
+{% extends "teams_app/base.html" %}{% load static %}
+{% comment %}
+Google Workspace pages: the shared base, with the website's header logo (transparent, the same
+image as the home page) instead of the shared logo.png, which has a white background.
+{% endcomment %}
+{% block script %}
+<style>
+header.top img { content:url("{% static 'google_workspace/aidl-logo.png' %}"); background:none; border-radius:0; width:42px; height:42px; object-fit:contain; }
+.gw-card { margin-top:10px; }
+.gw-card img { border:2px solid var(--ink); }
+</style>
+<script>document.querySelectorAll("header.top img").forEach(function (i) { i.src = "{% static 'google_workspace/aidl-logo.png' %}"; });</script>
+{% block page_script %}{% endblock %}
+{% endblock %}

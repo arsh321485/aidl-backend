@@ -58,6 +58,38 @@ def _backend(path: str) -> str:
     return f"{settings.BACKEND_URL.rstrip('/')}{path}"
 
 
+def _here(url: str) -> str:
+    """A card or licence picture's URL relative to this page, not BACKEND_URL: these pages are served by
+    the backend itself, and while testing BACKEND_URL is the ngrok address, whose free warning page
+    would stand in for a picture loaded from anywhere else (e.g. a page opened on localhost)."""
+    base = settings.BACKEND_URL.rstrip("/")
+    return url[len(base):] if base and url.startswith(base + "/") else url
+
+
+def _cards_here(learner: dict) -> dict:
+    """flow.learner_context with every picture made relative (_here)."""
+    for kind in ("traffic", "highway"):
+        if learner.get(kind):
+            learner[kind] = _here(learner[kind])
+    for key in ("policy", "awareness"):
+        for c in learner.get(key) or []:
+            c["image"] = _here(c["image"])
+    if learner.get("licence"):
+        learner["licence"] = {**learner["licence"], "image": _here(learner["licence"]["image"])}
+    return learner
+
+
+def _onboarding_cards(org) -> list[dict]:
+    """The two starter cards for the admin page, each with its picture, so the admin sees what they
+    approve (the same card their team gets)."""
+    from api import card_image
+
+    teacher = flow.teacher_context(org)
+    for c in teacher["onboarding"]:
+        c["image"] = _here(card_image.image_url(c["item"], org))
+    return teacher
+
+
 # ---------- sign in ----------
 
 @require_GET
@@ -161,7 +193,7 @@ def home(request):
         domain = user.email.rsplit("@", 1)[-1] if "@" in user.email else ""
         team = progress.rows(org)
         return render(request, "google_workspace/teacher.html", {
-            **ctx, **flow.teacher_context(org), "domain": domain, "join_url": _backend(reverse("google-workspace-join")),
+            **ctx, **_onboarding_cards(org), "domain": domain, "join_url": _backend(reverse("google-workspace-join")),
             "team": team, "team_summary": progress.summary(team)})
     from api import admin_setup
 
@@ -172,7 +204,7 @@ def home(request):
     learner = ops.one_step(flow.learner_context(user, org))
     if "blocked" in learner:
         return _message(request, *learner["blocked"], org=org)
-    return render(request, "google_workspace/learner.html", {**ctx, **learner})
+    return render(request, "google_workspace/learner.html", {**ctx, **_cards_here(learner)})
 
 
 def _back(notice: str, anchor: str = ""):
