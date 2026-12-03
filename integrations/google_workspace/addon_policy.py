@@ -188,10 +188,27 @@ def approve(user: AIDLUser, org: Organization, n: int, a: dict) -> str:
 
 # ---------- your own policy file ----------
 
+MESSAGE_SCOPE = "https://www.googleapis.com/auth/gmail.addons.current.message.readonly"
+
+
+def missing_message_scope(event: dict | None) -> bool:
+    """Google's granular consent: the person may have unticked "read the open email" when allowing AIDL.
+    Only when Google says which scopes were granted (authorizationEventObject.authorizedScopes)."""
+    granted = ((event or {}).get("authorizationEventObject") or {}).get("authorizedScopes")
+    return isinstance(granted, list) and bool(granted) and MESSAGE_SCOPE not in granted
+
+
 def upload_offer(event: dict, user: AIDLUser, org: Organization) -> list:
     """On an email with a policy file attached (admins on a paid plan): "Use this file"."""
     if user.role != AIDLUser.Role.ADMIN or not aup_upload.can_upload(org):
         return []
+    if missing_message_scope(event):
+        # We can't see the attachments, so offer to ask Google for the permission (a button, not on every
+        # email: opening an email shouldn't pop up a permission screen).
+        return [ui._section([
+            ui._muted("To use a policy file attached to an email, allow AIDL to read the email you have open."),
+            ui._buttons(ui._button("Allow AIDL to read this email", "allow_message")),
+        ], "Your own AI policy")]
     try:
         files = google_api.attachments(event)
     except google_api.GoogleApiError:

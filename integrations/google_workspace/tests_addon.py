@@ -525,6 +525,47 @@ class GmailAddonTests(TestCase):
             resp = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")
         self.assertFalse([b for b in _buttons_of(self._card(resp)) if "Use this file" in b["text"]])
 
+    def test_reading_an_attachment_not_allowed_asks_google_for_it(self, *_):
+        """Granular consent: the admin unticked "read the open email" when allowing AIDL."""
+        self._admin()
+        Organization.objects.update(plan="enterprise")
+        gmail = {"messageId": "m1", "accessToken": "msg-token"}
+        granted = ["https://www.googleapis.com/auth/gmail.addons.execute",
+                   "https://www.googleapis.com/auth/userinfo.email"]
+
+        def post(url, **params):
+            ev = event(url, gmail=gmail, params=params)
+            ev["authorizationEventObject"]["authorizedScopes"] = granted
+            return self.client.post(url, json.dumps(ev), content_type="application/json")
+
+        with mock.patch("integrations.google_workspace.google_api.requests.get") as get:
+            card = self._card(post(MESSAGE))
+        get.assert_not_called()  # no attempt to read the email
+        allow = next(b for b in _buttons_of(card) if "Allow AIDL to read this email" in b["text"])
+        self.assertEqual(allow["onClick"]["action"]["parameters"][0]["value"], "allow_message")
+        ask = {"requesting_google_scopes": {
+            "scopes": ["https://www.googleapis.com/auth/gmail.addons.current.message.readonly"]}}
+        self.assertEqual(post(ACTION, do="allow_message").json(), ask)
+        self.assertEqual(post(ACTION, do="policy_upload", att="a1", name="p.pdf").json(), ask)
+
+    def test_more_actions_menu_has_about_and_support(self, *_):
+        from pathlib import Path
+
+        manifest = json.loads((Path(__file__).parent / "addon_deployment.json").read_text())
+        actions = {a["label"]: a["runFunction"] for a in manifest["addOns"]["common"]["universalActions"]}
+        self.assertEqual(set(actions), {"About AIDL", "Support"})
+        for label, path in (("About AIDL", "about"), ("Support", "support")):
+            url = f"http://backend.test/api/google-workspace/addon/{path}/"
+            self.assertTrue(actions[label].endswith(f"/api/google-workspace/addon/{path}/"))
+            card = self._card(self.client.post(url, json.dumps(event(url)), content_type="application/json"))
+            self.assertTrue(_buttons_of(card))  # links to the website's pages
+            # works before the company has set AIDL up, and only for Google's calls
+            self.assertEqual(self.client.post(url, "{}", content_type="application/json").status_code, 403)
+        self.assertIn("third-party service", json.dumps(self._card(self.client.post(
+            "http://backend.test/api/google-workspace/addon/about/",
+            json.dumps(event("http://backend.test/api/google-workspace/addon/about/")),
+            content_type="application/json"))))
+
     def test_learners_cant_use_admin_buttons(self, *_):
         self._admin()
         ben = dict(email="ben@acme.com", sub="2")

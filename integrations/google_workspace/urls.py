@@ -19,4 +19,6 @@ urlpatterns = [
     path("addon/", addon.home, name="google-workspace-addon"),
     path("addon/action/", addon.action, name="google-workspace-addon-action"),
     path("addon/message/", addon.message, name="google-workspace-addon-message"),
+    path("addon/about/", addon.about, name="google-workspace-addon-about"),
+    path("addon/support/", addon.support, name="google-workspace-addon-support"),
 ]

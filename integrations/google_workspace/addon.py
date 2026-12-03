@@ -622,6 +622,37 @@ def home_card(user: AIDLUser, org: Organization, notice: str = "", event: dict |
     return learner_card(user, org, notice)
 
 
+def _site(path: str) -> str:
+    return f"{settings.FRONTEND_URL.rstrip('/')}{path}"
+
+
+def about_card() -> dict:
+    """The ⋮ menu's "About AIDL" (a universal action: works on every card, set up or not)."""
+    return _card("About AIDL", "AI Driving Licence", [
+        _section([
+            _text("AIDL is a third-party service by AI Driving Licence, not part of Google Workspace."),
+            _text("It helps your company use AI safely: your AIDL admin approves short policy and training cards, "
+                  "each person in the team goes through them right here in Gmail, and everyone who finishes "
+                  "gets an AI Driving Licence."),
+            _muted("AIDL only uses your Google account to know who you are, and (for AIDL admins) to read your "
+                   "company directory or an email attachment when you ask it to."),
+            _buttons(_button("Privacy policy", url=_site("/privacy")), _button("Terms", url=_site("/terms"))),
+        ]),
+    ])
+
+
+def support_card() -> dict:
+    """The ⋮ menu's "Support"."""
+    return _card("AIDL support", "AI Driving Licence", [
+        _section([
+            _text("Questions about AIDL, your licence or your company's plan? Our support page has answers "
+                  "and a way to reach the AIDL team."),
+            _muted("Your AIDL admin can also help with your company's cards and invites."),
+            _buttons(_button("Open AIDL support", url=_site("/support"), filled=True)),
+        ]),
+    ])
+
+
 # ---------- who is it ----------
 
 def _person(who: AddonUser, event: dict | None = None) -> tuple[AIDLUser | None, Organization | None, dict | None]:
@@ -711,6 +742,22 @@ def home(request):
 
 @csrf_exempt
 @require_POST
+def about(request):
+    """Universal action "About AIDL" (addOns.common.universalActions in addon_deployment.json)."""
+    event, who, error = _verified(request, reverse("google-workspace-addon-about"))
+    return error or _push(about_card())
+
+
+@csrf_exempt
+@require_POST
+def support(request):
+    """Universal action "Support"."""
+    event, who, error = _verified(request, reverse("google-workspace-addon-support"))
+    return error or _push(support_card())
+
+
+@csrf_exempt
+@require_POST
 def message(request):
     """An email is open in Gmail (contextual trigger): the same AIDL, plus, for admins on a paid plan,
     "Use this file as our AI policy" when the email has a policy file attached."""
@@ -723,7 +770,7 @@ def message(request):
 
 WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "weekly_skip", "weekly_unskip",
                 "weekly_approve_month", "weekly_approve_all"}
-ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_publish",
+ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_publish", "allow_message",
               "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside"}
 
 
@@ -773,6 +820,11 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
             return _navigate({"updateCard": addon_policy.topic_card(org, n, a, problem)}, notice=problem)
         done = f"✅ “{addon_policy.pc.SHORT[n]}” is in your policy."
         return _navigate(root, {"updateCard": home_card(user, org, done, event)}, notice=done)
+    if do in ("allow_message", "policy_upload") and addon_policy.missing_message_scope(event):
+        # Google's granular consent: Google shows its own "Allow" screen, then repeats this action.
+        return JsonResponse({"requesting_google_scopes": {"scopes": [addon_policy.MESSAGE_SCOPE]}})
+    if do == "allow_message":  # allowed now (Google repeated the click): show the attachments
+        return _update(home_card(user, org, event=event))
     if do == "policy_upload":
         notice = addon_policy.upload(event, user, org, p.get("att", ""), p.get("name", "policy"))
         return _update(home_card(user, org, notice, event), notice)

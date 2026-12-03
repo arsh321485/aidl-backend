@@ -12,7 +12,17 @@
       "logoUrl": "https://aidl-backend.onrender.com/static/google_workspace/aidl-icon.png",
       "homepageTrigger": {
         "runFunction": "https://BACKEND_URL/api/google-workspace/addon/"
-      }
+      },
+      "universalActions": [
+        {
+          "label": "About AIDL",
+          "runFunction": "https://BACKEND_URL/api/google-workspace/addon/about/"
+        },
+        {
+          "label": "Support",
+          "runFunction": "https://BACKEND_URL/api/google-workspace/addon/support/"
+        }
+      ]
     },
     "gmail": {
       "contextualTriggers": [
