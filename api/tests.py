@@ -5441,7 +5441,7 @@ class ResetSlackProgressTests(TestCase):
         self.assertFalse(any(c.args[0] == "chat.deleteScheduledMessage" for c in slack.call_args_list))
 
     def test_confirm_clears_progress_and_keeps_plan_logo_and_admins(self):
-        out, slack = self._run("--confirm")
+        out, slack = self._run("--confirm", "--all")
         self.assertEqual(self._progress(), [0, 0, 0])
         self.assertTrue(any(c.args[0] == "chat.deleteScheduledMessage" for c in slack.call_args_list))
         member = AIDLUser.objects.get(pk=self.member.pk)
@@ -5454,10 +5454,48 @@ class ResetSlackProgressTests(TestCase):
         self.assertEqual((self.org.plan, self.org.logo_data, self.org.billing), ("enterprise", "LOGO", '{"history": []}'))
         self.assertEqual((self.org.setup_state, self.org.aup_data, self.org.policy_answers), ("", "", ""))
 
+    def _second_workspace(self):
+        other = make_org(name="Other Co", slack_team_id="T2", slack_bot_token="y")
+        person = make_user(other, role=AIDLUser.Role.LEARNER, licence_issued=True, licence_number="AIDL-9", avatar_data="Z")
+        from .models import Acknowledgement
+
+        Acknowledgement.objects.create(organization_id=str(other.pk), user_id=str(person.pk), item="traffic_light")
+        return other, person
+
+    def test_one_workspace_by_team_id_leaves_every_other_organization_alone(self):
+        other, person = self._second_workspace()
+        out, _slack = self._run("--team", "T1", "--confirm")
+        self.assertEqual(self._progress(), [0, 0, 0])
+        self.assertNotIn("Other Co", out)
+        self.assertTrue(AIDLUser.objects.get(pk=person.pk).licence_issued)
+        from .models import Acknowledgement
+
+        self.assertEqual(Acknowledgement.objects.filter(organization_id=str(other.pk)).count(), 1)
+
+    def test_one_organization_by_name(self):
+        other, person = self._second_workspace()
+        self._run("--name", "other co", "--confirm")
+        self.assertFalse(AIDLUser.objects.get(pk=person.pk).licence_issued)
+        self.assertEqual(self._progress(), [1, 1, 1])  # the first workspace is untouched
+
+    def test_confirming_without_saying_which_organization_is_refused(self):
+        from django.core.management import CommandError
+
+        with self.assertRaises(CommandError):
+            self._run("--confirm")
+        self.assertEqual(self._progress(), [1, 1, 1])
+
+    def test_a_name_that_matches_nothing_changes_nothing(self):
+        from django.core.management import CommandError
+
+        with self.assertRaises(CommandError):
+            self._run("--team", "T-NOPE", "--confirm")
+        self.assertEqual(self._progress(), [1, 1, 1])
+
     def test_teams_organizations_are_not_touched(self):
         from .models import Acknowledgement, RegisteredApp
 
-        self._run("--confirm")
+        self._run("--confirm", "--all")
         self.teams.refresh_from_db()
         self.assertEqual(self.teams.setup_state, '{"keep": 1}')
         self.assertTrue(AIDLUser.objects.get(pk=self.teams_member.pk).licence_issued)
@@ -5465,12 +5503,12 @@ class ResetSlackProgressTests(TestCase):
         self.assertEqual(RegisteredApp.objects.filter(organization_id=str(self.teams.pk)).count(), 1)
 
     def test_nothing_is_deleted_if_slack_will_not_list_its_messages(self):
-        out, _slack = self._run("--confirm", api=lambda method, token, **kw: {"ok": False, "error": "internal_error"})
+        out, _slack = self._run("--confirm", "--all", api=lambda method, token, **kw: {"ok": False, "error": "internal_error"})
         self.assertIn("SKIPPED", out)
         self.assertEqual(self._progress(), [1, 1, 1])
 
     def test_a_workspace_without_the_bot_is_still_reset(self):
-        self._run("--confirm", api=lambda method, token, **kw: {"ok": False, "error": "account_inactive"})
+        self._run("--confirm", "--all", api=lambda method, token, **kw: {"ok": False, "error": "account_inactive"})
         self.assertEqual(self._progress(), [0, 0, 0])
 
 
