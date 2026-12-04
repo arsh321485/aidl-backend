@@ -111,6 +111,31 @@ class GoogleWorkspaceTests(TestCase):
         self.assertEqual((boss.role, org.owner_user_id, org.plan), ("admin", str(boss.pk), "enterprise"))
         self.assertEqual(WorkspaceDomain.objects.get(domain="aidl.test").start_plan, "")
 
+    def test_split_runs_once_on_first_request_where_migrate_did_not_run(self, *_):
+        from . import split
+
+        WorkspaceDomain.objects.filter(domain=split.SPLIT_DONE).delete()  # as if migration 0005 never ran
+        shared = Organization.objects.create(name="aidl.test", slug="aidl-test", plan="enterprise")
+        ClassroomDomain.objects.create(key="domain:aidl.test", name="aidl.test", domain="aidl.test",
+                                       organization_id=str(shared.pk))
+        AIDLUser.objects.create(microsoft_id="google:5", email="boss@aidl.test", full_name="Boss", role="admin",
+                                organization_id=str(shared.pk), provider="google_classroom",
+                                enroll_as="organization", is_active=True)
+        WorkspaceMember.objects.create(user_id="someone", organization_id=str(shared.pk))
+        with mock.patch.object(split, "_done", False):
+            self._callback(person(sub="5", email="boss@aidl.test", hd="aidl.test"))
+            self.assertTrue(WorkspaceDomain.objects.filter(domain=split.SPLIT_DONE).exists())
+            self.assertFalse(WorkspaceMember.objects.filter(organization_id=str(shared.pk)).exists())
+            boss = AIDLUser.objects.get(microsoft_id="gworkspace:5")
+            org = Organization.objects.get(pk=boss.organization_id)
+            self.assertEqual((boss.role, org.plan), ("admin", "enterprise"))
+            self.assertNotEqual(org.pk, shared.pk)
+            # never again: a later split would find nothing, but it isn't even tried
+            with mock.patch.object(split._migration, "split") as again:
+                split._done = False
+                split.ensure()
+            again.assert_not_called()
+
     @mock.patch.dict("os.environ", {"GOOGLE_WORKSPACE_REDIRECT_URI": ""})  # a local .env may set it
     def test_login_gives_googles_url_with_our_callback(self, *_):
         with mock.patch("integrations.google_classroom.google_oauth.client_id", return_value="cid"):

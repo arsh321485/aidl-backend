@@ -60,6 +60,10 @@ def split(apps, schema_editor):
 
     WorkspaceMember.objects.filter(organization_id__in=classroom).delete()
     WorkspaceInvite.objects.filter(organization_id__in=classroom).delete()
+    WorkspaceDomain.objects.get_or_create(domain=SPLIT_DONE)  # split.ensure() won't run it again
+
+
+SPLIT_DONE = "#split-from-classroom"  # marker row: not a real domain, never looked up by sign-in
 
 
 class Migration(migrations.Migration):

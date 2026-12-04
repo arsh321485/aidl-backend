@@ -171,8 +171,13 @@ def _message(request, title: str, text: str, status: int = 200, org=None):
 
 def _signed_in(request):
     """(user, org), or (None, response) to return."""
+    from . import split
+    from .accounts import CLASSROOM_ID_PREFIX
+
+    split.ensure()
     user = session.signed_in(request)
-    if user is None:
+    if user is None or user.microsoft_id.startswith(CLASSROOM_ID_PREFIX):
+        # Google Classroom accounts (e.g. an old cookie or email link from before the split) sign in again
         return None, HttpResponseRedirect(reverse("google-workspace-join"))
     org = get_organization_for_user(user)
     if org is None:

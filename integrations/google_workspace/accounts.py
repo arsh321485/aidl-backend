@@ -30,6 +30,7 @@ from django.utils import timezone
 
 from api.models import AIDLUser, Organization
 
+from . import split
 from .google_auth import GoogleError, GoogleProfile
 from .models import WorkspaceDomain
 
@@ -43,6 +44,7 @@ def google_id(profile: GoogleProfile) -> str:
 
 def sign_in(profile: GoogleProfile) -> tuple[AIDLUser, Organization]:
     """Find or create the person and their company's organization."""
+    split.ensure()
     invited = _invited_org(profile)  # an admin added this exact address from outside their domain
     if not profile.hd and invited is None:
         raise GoogleError("not_workspace", "Please sign in with your work Google Workspace account. Personal Gmail "
@@ -101,6 +103,7 @@ def _invited_org(profile: GoogleProfile) -> Organization | None:
 
 
 def organization_for_domain(domain: str) -> Organization | None:
+    split.ensure()
     link = WorkspaceDomain.objects.filter(domain=domain).exclude(organization_id="").first()
     return Organization.objects.filter(pk=link.organization_id, is_active=True).first() if link else None
 
@@ -108,6 +111,7 @@ def organization_for_domain(domain: str) -> Organization | None:
 # --- people ---
 
 def find_user(profile: GoogleProfile) -> AIDLUser | None:
+    split.ensure()
     user = AIDLUser.objects.filter(microsoft_id=google_id(profile)).first()
     if user is None and profile.email and profile.email_verified:
         user = (AIDLUser.objects.filter(email__iexact=profile.email)
