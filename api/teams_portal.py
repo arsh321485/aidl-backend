@@ -350,6 +350,9 @@ def me(request, user, org):
     if ctx["welcome"]:
         ctx["policy_count"] = len(aup_store.required_points(org))
         return _render(request, user, org, "me.html", **ctx)
+    from . import learner_progress
+
+    ctx["progress"] = learner_progress.summary(user, org)
     versions = aup_store.required_points(org)
     ctx["policy"] = [{"n": n, "title": SHORT.get(n, ""), "icon": ICONS.get(n, ""), "version": versions[n],
                       "image": card_image.image_url(f"aup-{n}", org)} for n in aup_store.pending_points(user, org)]
