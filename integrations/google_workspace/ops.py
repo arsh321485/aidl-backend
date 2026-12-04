@@ -127,7 +127,10 @@ def invite(user: AIDLUser, org: Organization, text: str, outside: bool = False) 
 
 
 def _in_another_org(email: str, org: Organization) -> bool:
-    other = AIDLUser.objects.filter(email__iexact=email).exclude(organization_id="").first()
+    from .accounts import CLASSROOM_ID_PREFIX  # Google Classroom is a separate space: its accounts don't count
+
+    other = (AIDLUser.objects.filter(email__iexact=email).exclude(organization_id="")
+             .exclude(microsoft_id__startswith=CLASSROOM_ID_PREFIX).first())
     return other is not None and other.organization_id != str(org.pk)
 
 

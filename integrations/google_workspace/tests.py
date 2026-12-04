@@ -11,10 +11,11 @@ from django.test import TestCase, override_settings
 
 from api.microsoft_auth import create_oauth_state
 from api.models import AIDLUser, Organization
-from integrations.google_classroom.models import GoogleWorkspace
+from integrations.google_classroom.models import GoogleWorkspace as ClassroomDomain
 
 from . import links
 from .google_auth import GoogleProfile
+from .models import WorkspaceDomain, WorkspaceMember
 from .views import JOIN, MODE
 
 GMAIL = "https://mail.google.com/mail/u/?authuser="
@@ -46,6 +47,70 @@ class GoogleWorkspaceTests(TestCase):
 
     # ---------- sign-in ----------
 
+    def test_workspace_and_classroom_are_separate_companies(self, *_):
+        # acme.com already uses AIDL through Google Classroom (Asha is its admin there) ...
+        school = Organization.objects.create(name="Acme school", slug="acme-school")
+        ClassroomDomain.objects.create(key="domain:acme.com", name="acme.com", domain="acme.com",
+                                       organization_id=str(school.pk))
+        classroom = AIDLUser.objects.create(microsoft_id="google:1", email="asha@acme.com", full_name="Asha",
+                                            role="admin", organization_id=str(school.pk), provider="google_classroom",
+                                            enroll_as="organization", is_active=True)
+        # ... Workspace still starts its own company, with Asha as a new, separate AIDL person
+        self._callback(person())
+        mine = AIDLUser.objects.get(microsoft_id="gworkspace:1")
+        self.assertNotEqual(mine.pk, classroom.pk)
+        self.assertNotEqual(mine.organization_id, str(school.pk))
+        self.assertEqual(mine.role, "admin")
+        self.assertEqual(WorkspaceDomain.objects.get(domain="acme.com").organization_id, mine.organization_id)
+        classroom.refresh_from_db()
+        self.assertEqual((classroom.organization_id, classroom.role), (str(school.pk), "admin"))
+        self.assertEqual(ClassroomDomain.objects.get(key="domain:acme.com").organization_id, str(school.pk))
+
+    def test_split_migration_gives_workspace_a_fresh_start_on_a_shared_domain(self, *_):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        from api.models import Acknowledgement
+        from integrations.google_classroom.models import AidlClass
+
+        split = import_module("integrations.google_workspace.migrations.0005_split_from_classroom").split
+        shared = Organization.objects.create(name="aidl.test", slug="aidl-test",  # used by both, before the split
+                                             plan="enterprise")
+        AidlClass.objects.create(organization_id=str(shared.pk))
+        ClassroomDomain.objects.create(key="domain:aidl.test", name="aidl.test", domain="aidl.test",
+                                       organization_id=str(shared.pk))
+        ben = AIDLUser.objects.create(microsoft_id="google:2", email="ben@aidl.test", full_name="Ben", role="learner",
+                                      organization_id=str(shared.pk), provider="google_workspace",
+                                      enroll_as="organization", licence_issued=True, is_active=True)
+        Acknowledgement.objects.create(organization_id=str(shared.pk), user_id=str(ben.pk), item="highway_code",
+                                       version="1")
+        WorkspaceMember.objects.create(user_id=str(ben.pk), organization_id=str(shared.pk))
+        own = Organization.objects.create(name="solo.test", slug="solo-test")  # Workspace only
+        ClassroomDomain.objects.create(key="domain:solo.test", name="solo.test", domain="solo.test",
+                                       organization_id=str(own.pk))
+
+        split(apps, None)
+
+        ben.refresh_from_db()
+        self.assertEqual((ben.microsoft_id, ben.organization_id, ben.licence_issued), ("gworkspace:2", "", False))
+        self.assertFalse(Acknowledgement.objects.filter(user_id=str(ben.pk)).exists())
+        self.assertFalse(WorkspaceMember.objects.exists())
+        self.assertTrue(ClassroomDomain.objects.filter(key="domain:aidl.test").exists())  # Classroom keeps its own
+        self.assertFalse(ClassroomDomain.objects.filter(key="domain:solo.test").exists())  # moved to Workspace
+        self.assertEqual(WorkspaceDomain.objects.get(domain="solo.test").organization_id, str(own.pk))
+
+        # aidl.test has no Workspace company yet: the Gmail panel still sends people to sign up ...
+        self.assertIsNone(__import__("integrations.google_workspace.accounts", fromlist=["x"])
+                          .organization_for_domain("aidl.test"))
+        # ... and whoever signs up first becomes the admin of a NEW company, on the shared company's plan
+        self._callback(person(sub="9", email="sir@aidl.test", hd="aidl.test"))
+        boss = AIDLUser.objects.get(microsoft_id="gworkspace:9")
+        org = Organization.objects.get(pk=boss.organization_id)
+        self.assertNotEqual(org.pk, shared.pk)
+        self.assertEqual((boss.role, org.owner_user_id, org.plan), ("admin", str(boss.pk), "enterprise"))
+        self.assertEqual(WorkspaceDomain.objects.get(domain="aidl.test").start_plan, "")
+
     @mock.patch.dict("os.environ", {"GOOGLE_WORKSPACE_REDIRECT_URI": ""})  # a local .env may set it
     def test_login_gives_googles_url_with_our_callback(self, *_):
         with mock.patch("integrations.google_classroom.google_oauth.client_id", return_value="cid"):
@@ -63,7 +128,7 @@ class GoogleWorkspaceTests(TestCase):
         user = AIDLUser.objects.get(email="asha@acme.com")
         org = Organization.objects.get(pk=user.organization_id)
         self.assertEqual((org.name, org.owner_user_id, user.provider), ("acme.com", str(user.pk), "google_workspace"))
-        self.assertEqual(GoogleWorkspace.objects.get(key="domain:acme.com").organization_id, str(org.pk))
+        self.assertEqual(WorkspaceDomain.objects.get(domain="acme.com").organization_id, str(org.pk))
         page = self.client.get("/api/google-workspace/")  # the cookie opens the admin page
         self.assertContains(page, "you're an AIDL admin")
         self.assertContains(page, "Send invites")
@@ -91,7 +156,7 @@ class GoogleWorkspaceTests(TestCase):
         AIDLUser.objects.create(email="asha@acme.com", full_name="Asha", role="admin", organization_id=str(org.pk),
                                 organization_name="Acme", enroll_as="organization", provider="slack", is_active=True)
         self._callback(person())
-        self.assertEqual(GoogleWorkspace.objects.get(key="domain:acme.com").organization_id, str(org.pk))
+        self.assertEqual(WorkspaceDomain.objects.get(domain="acme.com").organization_id, str(org.pk))
         self._callback(person(sub="2", email="ben@acme.com"), payload=JOIN)
         self.assertEqual(AIDLUser.objects.get(email="ben@acme.com").organization_id, str(org.pk))
         self.assertEqual(Organization.objects.count(), 1)
@@ -164,7 +229,7 @@ class GoogleWorkspaceTests(TestCase):
             u = AIDLUser.objects.get(email=email)
             self.assertEqual((u.role, u.organization_id), ("learner", str(org.pk)))
         # ... but their domain isn't linked: a colleague of Sam's who wasn't invited starts their own company
-        self.assertFalse(GoogleWorkspace.objects.filter(key="domain:contractor.com").exists())
+        self.assertFalse(WorkspaceDomain.objects.filter(domain="contractor.com").exists())
         self._callback(person(sub="7", email="tom@contractor.com", hd="contractor.com"), payload=JOIN)
         self.assertNotEqual(AIDLUser.objects.get(email="tom@contractor.com").organization_id, str(org.pk))
         # and an uninvited personal Gmail is still refused

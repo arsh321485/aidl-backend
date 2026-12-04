@@ -72,7 +72,9 @@ def sign_in(profile: GoogleProfile, enroll_as: str) -> tuple[AIDLUser, Organizat
 def find_user(profile: GoogleProfile) -> AIDLUser | None:
     user = AIDLUser.objects.filter(microsoft_id=google_id(profile)).first()
     if user is None and profile.email and profile.email_verified:
-        user = AIDLUser.objects.filter(email__iexact=profile.email).order_by("created_at").first()
+        # Google Workspace ("gworkspace:") is a separate AIDL space: never reuse its accounts here.
+        user = (AIDLUser.objects.filter(email__iexact=profile.email)
+                .exclude(microsoft_id__startswith="gworkspace:").order_by("created_at").first())
     return user
 
 

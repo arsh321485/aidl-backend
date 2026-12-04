@@ -2,9 +2,9 @@
 
 Rules (same spirit as Slack, Teams and Google Classroom):
   - One Google Workspace domain (company.com, Google's verified "hd" claim) =
-    one AIDL organization. The domain → organization link is the same
-    GoogleWorkspace row Google Classroom uses, so a company that uses both
-    is one organization.
+    one AIDL organization. Google Workspace and Google Classroom are separate
+    spaces: Workspace's domain link is its own (WorkspaceDomain), so a domain
+    that uses both has two AIDL organizations.
   - Only Google Workspace accounts: a personal Gmail account (no domain) is
     refused, since there's no company to join.
   - Except people an admin invited from outside the company's domain
@@ -14,10 +14,11 @@ Rules (same spirit as Slack, Teams and Google Classroom):
   - The first person of a domain to add AIDL creates the organization and
     becomes its owner admin. Everyone after them joins as a learner (an admin
     can promote them later).
-  - Google people are AIDLUser.microsoft_id "google:<google user id>", the
-    same id Google Classroom uses, so one Google account is one AIDL person.
-  - An existing AIDL account with the same email is reused only when Google
-    says the email is verified.
+  - Workspace people are AIDLUser.microsoft_id "gworkspace:<google user id>",
+    not Google Classroom's "google:<id>", so the same Google account is a
+    separate AIDL person in each.
+  - An existing AIDL account with the same email (Slack, Teams, website; never
+    a Google Classroom one) is reused only when Google says the email is verified.
 """
 
 from __future__ import annotations
@@ -28,19 +29,16 @@ from django.conf import settings
 from django.utils import timezone
 
 from api.models import AIDLUser, Organization
-from integrations.google_classroom.models import GoogleWorkspace
 
 from .google_auth import GoogleError, GoogleProfile
+from .models import WorkspaceDomain
 
 PROVIDER = "google_workspace"
+CLASSROOM_ID_PREFIX = "google:"  # Google Classroom's people: never reused here
 
 
 def google_id(profile: GoogleProfile) -> str:
-    return f"google:{profile.sub}"
-
-
-def domain_key(domain: str) -> str:
-    return f"domain:{domain}"
+    return f"gworkspace:{profile.sub}"
 
 
 def sign_in(profile: GoogleProfile) -> tuple[AIDLUser, Organization]:
@@ -103,8 +101,8 @@ def _invited_org(profile: GoogleProfile) -> Organization | None:
 
 
 def organization_for_domain(domain: str) -> Organization | None:
-    ws = GoogleWorkspace.objects.filter(key=domain_key(domain)).first()
-    return Organization.objects.filter(pk=ws.organization_id, is_active=True).first() if ws else None
+    link = WorkspaceDomain.objects.filter(domain=domain).exclude(organization_id="").first()
+    return Organization.objects.filter(pk=link.organization_id, is_active=True).first() if link else None
 
 
 # --- people ---
@@ -112,7 +110,8 @@ def organization_for_domain(domain: str) -> Organization | None:
 def find_user(profile: GoogleProfile) -> AIDLUser | None:
     user = AIDLUser.objects.filter(microsoft_id=google_id(profile)).first()
     if user is None and profile.email and profile.email_verified:
-        user = AIDLUser.objects.filter(email__iexact=profile.email).order_by("created_at").first()
+        user = (AIDLUser.objects.filter(email__iexact=profile.email)
+                .exclude(microsoft_id__startswith=CLASSROOM_ID_PREFIX).order_by("created_at").first())
     return user
 
 
@@ -179,13 +178,16 @@ def _company(profile: GoogleProfile) -> tuple[Organization, bool]:
     if org is not None:
         return org, False
     org = _new_organization(profile.hd)
+    pending = WorkspaceDomain.objects.filter(domain=profile.hd, organization_id="").exclude(start_plan="").first()
+    if pending is not None:  # the plan this domain had before Workspace and Classroom were split
+        org.plan = pending.start_plan
+        org.save(update_fields=["plan", "updated_at"])
     _link_domain(profile.hd, org)
     return org, True
 
 
 def _link_domain(domain: str, org: Organization) -> None:
-    GoogleWorkspace.objects.update_or_create(
-        key=domain_key(domain), defaults={"name": org.name, "domain": domain, "organization_id": str(org.pk)})
+    WorkspaceDomain.objects.update_or_create(domain=domain, defaults={"organization_id": str(org.pk), "start_plan": ""})
 
 
 def _new_organization(domain: str) -> Organization:

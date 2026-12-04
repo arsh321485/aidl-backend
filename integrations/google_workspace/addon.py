@@ -669,7 +669,9 @@ def _person(who: AddonUser, event: dict | None = None) -> tuple[AIDLUser | None,
     first, _, last = (name or "").partition(" ")
     profile = GoogleProfile(sub=who.sub, email=who.email, email_verified=who.email_verified, hd=who.hd,
                             first_name=first, last_name=last, full_name=name, picture="")
-    if (accounts.find_user(profile) is None and (not who.hd or accounts.organization_for_domain(who.hd) is None)
+    known_user = accounts.find_user(profile)
+    if ((known_user is None or not known_user.organization_id)  # e.g. left a Classroom company in the split
+            and (not who.hd or accounts.organization_for_domain(who.hd) is None)
             and progress.outside_invite(who.email) is None):  # an admin's outside invite lets them join
         # Nobody from this company is in AIDL yet. Admins often install add-ons for the whole
         # company, so the first person to open the panel must not silently become the AIDL admin:

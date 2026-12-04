@@ -33,3 +33,19 @@ class WorkspaceInvite(models.Model):
 
     def __str__(self):
         return f"{self.organization_id}: {self.email}"
+
+
+class WorkspaceDomain(models.Model):
+    """A Google Workspace domain -> its AIDL company. Google Workspace's own link, apart from
+    Google Classroom's (google_classroom.GoogleWorkspace), so a domain using both gets two
+    separate AIDL organizations."""
+
+    domain = models.CharField(max_length=255, unique=True)
+    organization_id = models.CharField(max_length=64, blank=True, default="", db_index=True)  # "" = none yet
+    # While organization_id is "": the plan the company gets when its first person signs up
+    # (kept from the company it shared with Google Classroom before the split).
+    start_plan = models.CharField(max_length=16, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.domain} -> {self.organization_id}"
