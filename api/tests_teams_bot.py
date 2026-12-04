@@ -542,6 +542,105 @@ class CardActionTests(_BotCase):
         self.assertEqual(self.titles(self.a).count("The Highway Code"), 1)
 
 
+class LearnerProgressTests(_BotCase):
+    """The learner's own progress bar: cards acknowledged / cards they have been sent."""
+
+    def setUp(self):
+        super().setUp()
+        self.chat(self.a)
+        self.start_programme()  # 3 policy cards + Traffic Light + Highway Code
+
+    def sent_card(self, user, no, acked=False):
+        return PackageDelivery.objects.create(
+            organization_id=str(self.org.pk), user_id=str(user.pk), package="basic", card_no=no, post_order=int(no),
+            post_at=timezone.now(), status="sent", acked_at=timezone.now() if acked else None)
+
+    def test_counts_what_has_been_sent_and_what_is_acknowledged(self):
+        from . import learner_progress
+
+        p = learner_progress.summary(self.a, self.org)
+        self.assertEqual((p["done"], p["total"], p["pending"], p["percent"]), (0, 5, 5, 0))  # 2 onboarding + 3 policy
+        self.press(self.a, "start")
+        self.press(self.a, "onboard", item="traffic_light")
+        self.sent_card(self.a, "001", acked=True)
+        self.sent_card(self.a, "002")
+        p = learner_progress.summary(self.a, self.org)
+        self.assertEqual((p["done"], p["total"], p["pending"], p["percent"]), (2, 7, 5, 29))
+        self.assertFalse(p["complete"])
+
+    def test_cards_to_come_later_and_other_peoples_cards_are_not_counted(self):
+        from . import learner_progress
+
+        self.sent_card(self.b, "001", acked=True)
+        PackageDelivery.objects.create(organization_id=str(self.org.pk), user_id=str(self.a.pk), package="basic",
+                                       card_no="009", post_order=9, post_at=timezone.now() + timedelta(days=30),
+                                       status="scheduled")
+        self.assertEqual(learner_progress.summary(self.a, self.org)["total"], 5)
+
+    def test_everything_acknowledged_is_complete(self):
+        from . import learner_progress
+        from .licensing import acknowledge
+
+        for item in ("traffic_light", "highway_code"):
+            acknowledge(self.a, item)
+        for n, version in aup_store.required_points(self.org).items():
+            acknowledge(self.a, aup_store.point_item(n), version)
+        p = learner_progress.summary(self.a, self.org)
+        self.assertEqual((p["percent"], p["pending"], p["complete"]), (100, 0, True))
+
+    def test_the_text_bar_and_line(self):
+        from . import learner_progress
+
+        self.assertEqual(learner_progress.bar(0), "░" * 10)
+        self.assertEqual(learner_progress.bar(100), "█" * 10)
+        self.assertEqual(learner_progress.bar(50), "█" * 5 + "░" * 5)
+        self.assertEqual(learner_progress.line({"done": 7, "total": 9, "pending": 2, "percent": 78}),
+                         "7 of 9 cards acknowledged · 2 pending · 78%")
+        self.assertEqual(learner_progress.line({"done": 9, "total": 9, "pending": 0, "percent": 100}),
+                         "9 of 9 cards acknowledged · 100%")
+
+    def test_an_accepted_card_in_the_teams_chat_shows_the_bar(self):
+        self.press(self.a, "start")
+        out = self.press(self.a, "onboard", item="traffic_light")
+        body = out["value"]["body"]
+        bar = [b for b in body if b["type"] == "ColumnSet"][0]
+        self.assertEqual([c["width"] for c in bar["columns"]], [20, 80])  # 1 of 5
+        self.assertIn("Your progress: 1 of 5 cards acknowledged · 4 pending · 20%", json.dumps(body, ensure_ascii=False))
+
+    def test_the_bar_has_no_empty_column_at_the_ends(self):
+        for pct, widths in ((0, [100]), (100, [100])):
+            cols = teams_bot.progress_elements({"done": 0, "total": 5, "pending": 5, "percent": pct})[0]["columns"]
+            self.assertEqual([c["width"] for c in cols], widths)
+
+    def test_a_refused_press_shows_no_bar(self):
+        self.press(self.a, "start")
+        stale = self.press(self.a, "agree", n=sorted(aup_store.required_points(self.org))[0], version="P0-old")
+        self.assertNotIn("ColumnSet", json.dumps(stale))
+
+    def test_the_teams_page_shows_the_bar(self):
+        from .teams_portal import COOKIE, _session_token
+
+        self.press(self.a, "start")
+        self.press(self.a, "onboard", item="traffic_light")
+        client = APIClient()
+        client.cookies[COOKIE] = _session_token(self.a)
+        resp = client.get("/api/teams/app/me/")
+        self.assertContains(resp, 'id="my-progress"')
+        self.assertContains(resp, "20%")
+        self.assertContains(resp, "1 of 5 cards acknowledged · 4 pending")
+
+    def test_the_slack_home_tab_shows_the_bar_once_the_programme_started(self):
+        from . import admin_home
+
+        text = json.dumps(admin_home.employee_home_blocks(self.a, self.org), ensure_ascii=False)
+        self.assertIn("0 of 5 cards acknowledged · 5 pending · 0%", text)
+        self.assertIn("░░░░░░░░░░", text)
+        admin_setup.update(self.org, flow_started="")
+        self.org.refresh_from_db()
+        self.assertNotIn("cards acknowledged", json.dumps(admin_home.employee_home_blocks(self.a, self.org),
+                                                          ensure_ascii=False))
+
+
 class AdminCenterNoticeTests(_BotCase):
     def test_coverage_lists_who_has_the_bot_and_who_does_not(self):
         self.chat(self.a)

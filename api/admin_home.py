@@ -470,6 +470,13 @@ def employee_home_blocks(member: AIDLUser, org: Organization) -> list:
                    _context("The trial has ended, so licences are on hold. Your AIDL admin can upgrade to continue."
                             if trial.expired(org) else
                             "Your cards are in the *Messages* tab. Press the button on each one.")]
+    if admin_setup.started(org):
+        from . import learner_progress
+
+        p = learner_progress.summary(member, org)
+        if p["total"]:
+            blocks.append(_section(f"*{'🎉 All caught up' if p['complete'] else 'Your progress'}*\n"
+                                   f"`{learner_progress.bar(p['percent'])}`  {learner_progress.line(p)}"))
     blocks.append(_actions("aidl_home_employee", _button("☰ Menu", "aidl_employee_menu", "menu")))
     blocks.append(_updated())
     return blocks

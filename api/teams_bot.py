@@ -257,10 +257,25 @@ def _activity(card: dict, title: str) -> dict:
             "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "content": card}]}
 
 
-def done_card(title: str, note: str, image: str = "", alt: str = "") -> dict:
+def progress_elements(p: dict) -> list[dict]:
+    """The learner's progress as a bar (two coloured columns) with the numbers written under it."""
+    cells = [{"type": "Column", "width": w, "style": style, "items": [{"type": "TextBlock", "text": " ", "size": "Small"}]}
+             for w, style in ((p["percent"], "good"), (100 - p["percent"], "emphasis")) if w > 0]
+    from .learner_progress import line
+
+    return [{"type": "ColumnSet", "columns": cells, "spacing": "Medium"},
+            {"type": "TextBlock", "text": f"Your progress: {line(p)}", "size": "Small", "isSubtle": True, "wrap": True,
+             "spacing": "Small"}]
+
+
+def done_card(title: str, note: str, image: str = "", alt: str = "", progress: dict | None = None) -> dict:
     """What a card turns into once its button was pressed (Teams replaces the card in place). A card that was
-    accepted keeps its picture, so the chat stays a place to look it up again (as Slack's cards do)."""
-    return _card(title, f"✅ {note}", image=image, alt=alt)
+    accepted keeps its picture, so the chat stays a place to look it up again (as Slack's cards do), and shows
+    how far along the learner is."""
+    card = _card(title, f"✅ {note}", image=image, alt=alt)
+    if progress and progress.get("total"):
+        card["body"] += progress_elements(progress)
+    return card
 
 
 # ---------- sending one card to one person ----------
@@ -406,10 +421,15 @@ def _licence_card(org: Organization, user: AIDLUser, sleep: bool) -> str:
         return send_private(org, user, "avatar", "One last step: create your avatar",
                             "Your licence shows your avatar. It takes a minute.",
                             actions=[open_url("Create my avatar", start_url(user))], sleep=sleep)
+    from . import learner_progress
+
     version = licence_image.url_version(user, org)
+    well_done = (f"Well done, {_first(user)}. Valid until {user.licence_expires_at:%d %b %Y}."
+                 if user.licence_expires_at else f"Well done, {_first(user)}.")
+    p = learner_progress.summary(user, org)
     return send_private(org, user, f"licence:{user.licence_number}", "🪪 Your AI Driving Licence is ready",
-                        f"Well done, {_first(user)}. Valid until {user.licence_expires_at:%d %b %Y}."
-                        if user.licence_expires_at else f"Well done, {_first(user)}.",
+                        f"{well_done}\n\n{learner_progress.bar(p['percent'])} {learner_progress.line(p)}"
+                        if p["total"] else well_done,
                         image=licence_image.image_url(user.licence_number, version=version), alt="AI Driving Licence",
                         actions=[open_url("Download", licence_image.image_url(user.licence_number, download=True,
                                                                               version=version)),
@@ -560,9 +580,10 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
     if then:
         in_background(advance, org, user)  # the next card goes out right after this answer
     if kind:
-        from . import card_image
+        from . import card_image, learner_progress
 
-        return done_card(title, note, image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org))
+        return done_card(title, note, image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org),
+                         progress=learner_progress.summary(user, org))
     return done_card(title, note)
 
 

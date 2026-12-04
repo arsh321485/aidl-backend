@@ -26,6 +26,15 @@
 </section>
 {% else %}
 
+{% if progress.total %}
+<section class="box flat" id="my-progress">
+  <h2>{% if progress.complete %}🎉 All caught up{% else %}Your progress{% endif %}</h2>
+  <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.percent }}" aria-label="Cards acknowledged"
+       style="height:16px;border:2px solid var(--ink);background:#fff"><div style="height:100%;width:{{ progress.percent }}%;background:var(--green)"></div></div>
+  <p style="margin:6px 0 0"><b>{{ progress.percent }}%</b> · {{ progress.done }} of {{ progress.total }} cards acknowledged{% if progress.pending %} · {{ progress.pending }} pending{% endif %}</p>
+</section>
+{% endif %}
+
 {% if licence %}
 <section class="box done">
   <h1>🎉 You're road-ready, {{ first }}!</h1>
