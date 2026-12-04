@@ -544,7 +544,10 @@ def _install_banner(org: Organization) -> str:
 def admin_home(request, user, org):
     st = admin_setup.summary(org)
     team = licensing.team_progress(org)
+    from . import teams_bot
+
     return _render(request, user, org, "admin.html", st=st, plan=usage(org), team=team, acks=card_ack.admin_stats(org),
+                   bot=teams_bot.coverage(org),
                    can=_can(user), master=admin_perms.is_master(org, user), bar=range(st["done_count"]),
                    rest=range(5 - st["done_count"]), lost=admin_setup.state(org).get("teams_login_lost"),
                    no_team=not org.teams_team_id,

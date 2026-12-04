@@ -409,6 +409,28 @@ class CardActionTests(_BotCase):
         self.assertEqual(len([t for t in titles if t.startswith("Policy card")]), len(aup_store.required_points(self.org)))
         self.assertEqual(self.sent_to(self.b), [])
 
+    @staticmethod
+    def images(out):
+        return [b for b in out["value"]["body"] if b["type"] == "Image"]
+
+    def test_an_accepted_card_keeps_its_picture_so_it_can_be_looked_up_again(self):
+        self.press(self.a, "start")
+        tl = self.press(self.a, "onboard", item="traffic_light")
+        self.assertIn("Got it", json.dumps(tl, ensure_ascii=False))
+        self.assertEqual(len(self.images(tl)), 1)
+        self.assertIn("traffic_light", self.images(tl)[0]["url"])
+        self.assertNotIn("actions", tl["value"])  # no button left to press again
+        n = sorted(aup_store.required_points(self.org))[0]
+        agreed = self.press(self.a, "agree", n=n, version=aup_store.required_points(self.org)[n])
+        self.assertIn(f"aup-{n}", self.images(agreed)[0]["url"])
+
+    def test_a_card_that_was_not_accepted_gets_no_picture(self):
+        self.press(self.a, "start")
+        stale = self.press(self.a, "agree", n=sorted(aup_store.required_points(self.org))[0], version="P0-old")
+        self.assertEqual(self.images(stale), [])
+        self.assertEqual(self.images(self.press(self.a, "start")), [])
+        self.assertEqual(self.images(self.press(self.admin, "start")), [])
+
     def test_a_buttons_data_cannot_make_it_act_for_someone_else(self):
         self.press(self.a, "start")
         n = sorted(aup_store.required_points(self.org))[0]
@@ -518,6 +540,42 @@ class CardActionTests(_BotCase):
         self.assertIn("The Highway Code", self.titles(self.a))
         teams_bot.maintain(self.org)
         self.assertEqual(self.titles(self.a).count("The Highway Code"), 1)
+
+
+class AdminCenterNoticeTests(_BotCase):
+    def test_coverage_lists_who_has_the_bot_and_who_does_not(self):
+        self.chat(self.a)
+        cov = teams_bot.coverage(self.org)
+        self.assertEqual(cov["with"], ["Ravi Member"])
+        self.assertEqual(cov["without"], ["Bina Member"])
+        self.assertEqual(cov["total"], 2)  # the admin is not a learner
+
+    def test_a_removed_bot_counts_as_not_having_it(self):
+        self.chat(self.a)
+        teams_bot.forget(self.a)
+        self.assertEqual(teams_bot.coverage(self.org)["without"], ["Ravi Member", "Bina Member"])
+
+    def test_nothing_to_show_when_the_bot_is_off_or_the_company_is_not_allowed(self):
+        with override_settings(TEAMS_BOT_ENABLED=False):
+            self.assertIsNone(teams_bot.coverage(self.org))
+        with override_settings(TEAMS_BOT_ALLOWED_TENANTS=[]):
+            self.assertIsNone(teams_bot.coverage(self.org))
+
+    def test_the_admin_center_shows_the_notice(self):
+        from .teams_portal import COOKIE, _session_token
+
+        self.start_programme()
+        self.chat(self.a)
+        client = APIClient()
+        client.cookies[COOKIE] = _session_token(self.admin)
+        resp = client.get("/api/teams/app/admin/")
+        self.assertContains(resp, "Private cards")
+        self.assertContains(resp, "1</b> of 2 people have the AIDL bot")
+        self.assertContains(resp, "Ravi Member")
+        self.assertContains(resp, "Still get their cards in the channel: Bina Member")
+        with override_settings(TEAMS_BOT_ENABLED=False):
+            resp = client.get("/api/teams/app/admin/")
+        self.assertNotContains(resp, "Private cards")
 
 
 class DevPackageTests(TestCase):

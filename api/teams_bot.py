@@ -174,6 +174,18 @@ def split_people(org: Organization, people) -> tuple[list[AIDLUser], list[AIDLUs
     return [p for p in people if str(p.pk) in chats], [p for p in people if str(p.pk) not in chats]
 
 
+def coverage(org: Organization) -> dict | None:
+    """For the Admin Center: which learners have opened the AIDL bot (cards come privately) and which haven't (their
+    cards stay in the channel). None when the private bot isn't switched on for this organization."""
+    if not enabled(org):
+        return None
+    from .licensing import learners
+
+    has, lacks = split_people(org, learners(org).order_by("created_at"))
+    name = lambda p: p.full_name or p.email  # noqa: E731
+    return {"with": [name(p) for p in has], "without": [name(p) for p in lacks], "total": len(has) + len(lacks)}
+
+
 def _learner(activity: dict) -> tuple[AIDLUser | None, Organization | None]:
     """The learner this verified activity is from, in a tenant that may use the bot. Never from card data."""
     from .org_service import get_organization_for_user
@@ -245,9 +257,10 @@ def _activity(card: dict, title: str) -> dict:
             "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "content": card}]}
 
 
-def done_card(title: str, note: str) -> dict:
-    """What a card turns into once its button was pressed (Teams replaces the card in place)."""
-    return _card(title, f"✅ {note}")
+def done_card(title: str, note: str, image: str = "", alt: str = "") -> dict:
+    """What a card turns into once its button was pressed (Teams replaces the card in place). A card that was
+    accepted keeps its picture, so the chat stays a place to look it up again (as Slack's cards do)."""
+    return _card(title, f"✅ {note}", image=image, alt=alt)
 
 
 # ---------- sending one card to one person ----------
@@ -498,6 +511,7 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
     if user.slack_left_at:
         return done_card("AI Driving Licence", "You're no longer in this programme. Ask your AIDL admin.")
     title, note, then = "AI Driving Licence", "Done", True
+    kind = ""  # the card's picture, kept on the card once it was accepted
 
     if verb == "start":
         if not user.slack_onboarded_at:
@@ -506,12 +520,15 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
         title, note = "Welcome to your AI Driving Licence", "Let's go. Your first cards are on their way."
     elif verb == "agree":
         title, note = _agree(org, user, data)
+        if note.startswith("Agreed"):
+            kind = f"aup-{data.get('n')}"
     elif verb == "onboard":
         item = str(data.get("item"))
         if item in ("traffic_light", "highway_code") and card_approval.is_approved(org, item):
             acknowledge(user, item)
             title = {"traffic_light": "Traffic Light Check", "highway_code": "The Highway Code"}[item]
             note = f"Got it · {timezone.now():%d %b %Y}"
+            kind = item
         else:
             then, note = False, "Not available yet."
     elif verb == "ack":
@@ -526,7 +543,7 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
                 row.save(update_fields=["acked_at"])
                 in_background(teams_channel.after_ack, org, user, card_title(no))
             title, note = card["title"], f"Acknowledged · {row.acked_at:%d %b %Y}"
-            then = False
+            then, kind = False, f"pkg-{no}"
     elif verb == "paw":
         c = policy_awareness.by_id(str(data.get("id", "")))
         if c is None:
@@ -534,6 +551,7 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
         else:
             policy_awareness.acknowledge(org, user, c["id"], "", "")
             title, note, then = f"AI awareness: {c['title']}", f"Acknowledged · {timezone.now():%d %b %Y}", False
+            kind = f"paw-{c['id']}"
     elif verb == "resend":
         note = "Here is what's next."
     else:
@@ -541,6 +559,10 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
 
     if then:
         in_background(advance, org, user)  # the next card goes out right after this answer
+    if kind:
+        from . import card_image
+
+        return done_card(title, note, image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org))
     return done_card(title, note)
 
 

@@ -107,6 +107,18 @@
   </div>
   {% endif %}
 </section>
+
+{% if bot and bot.total %}
+<section class="box" id="private-cards">
+  <h2>🔒 Private cards</h2>
+  <p><b>{{ bot.with|length }}</b> of {{ bot.total }} people have the AIDL bot, so their cards come to them privately.</p>
+  <div class="list">
+    {% if bot.with %}<div>✅ Private: {{ bot.with|join:", " }}</div>{% endif %}
+    {% if bot.without %}<div>⏳ Still get their cards in the channel: {{ bot.without|join:", " }}</div>{% endif %}
+  </div>
+  {% if bot.without %}<p class="muted" style="margin-top:8px">To get theirs privately, they open the AIDL bot once: Apps → Built for your org → AIDL → Add → Open.</p>{% endif %}
+</section>
+{% endif %}
 {% endblock %}
 {% block script %}
 {% if not tz_known %}{% csrf_token %}
