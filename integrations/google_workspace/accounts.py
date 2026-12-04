@@ -114,9 +114,25 @@ def find_user(profile: GoogleProfile) -> AIDLUser | None:
     split.ensure()
     user = AIDLUser.objects.filter(microsoft_id=google_id(profile)).first()
     if user is None and profile.email and profile.email_verified:
-        user = (AIDLUser.objects.filter(email__iexact=profile.email)
-                .exclude(microsoft_id__startswith=CLASSROOM_ID_PREFIX).order_by("created_at").first())
+        same_email = (AIDLUser.objects.filter(email__iexact=profile.email)
+                      .exclude(microsoft_id__startswith=CLASSROOM_ID_PREFIX).order_by("created_at"))
+        # Never one inside a Google Classroom company (e.g. a website account there): Workspace is separate.
+        user = next((u for u in same_email if not is_classroom_org(u.organization_id)), None)
     return user
+
+
+def is_classroom_org(organization_id: str) -> bool:
+    """Is this organization Google Classroom's (its domain link, classes, school setup or Classroom accounts)?"""
+    if not organization_id:
+        return False
+    from integrations.google_classroom.models import AidlClass, GoogleCourse, GoogleWorkspace, SchoolSetup
+
+    oid = str(organization_id)
+    return (GoogleWorkspace.objects.filter(organization_id=oid).exists()
+            or AidlClass.objects.filter(organization_id=oid).exists()
+            or GoogleCourse.objects.filter(organization_id=oid).exists()
+            or SchoolSetup.objects.filter(organization_id=oid).exists()
+            or AIDLUser.objects.filter(organization_id=oid, provider="google_classroom").exists())
 
 
 def _new_user(profile: GoogleProfile, org: Organization, admin: bool) -> AIDLUser:

@@ -66,6 +66,20 @@ class GoogleWorkspaceTests(TestCase):
         self.assertEqual((classroom.organization_id, classroom.role), (str(school.pk), "admin"))
         self.assertEqual(ClassroomDomain.objects.get(key="domain:acme.com").organization_id, str(school.pk))
 
+    def test_a_website_account_inside_a_classroom_company_is_not_reused(self, *_):
+        school = Organization.objects.create(name="Acme school", slug="acme-school", plan="enterprise")
+        ClassroomDomain.objects.create(key="domain:acme.com", name="acme.com", domain="acme.com",
+                                       organization_id=str(school.pk))
+        site = AIDLUser.objects.create(microsoft_id="local:asha", email="asha@acme.com", full_name="Asha", role="admin",
+                                       organization_id=str(school.pk), provider="website",
+                                       enroll_as="organization", is_active=True)
+        self._callback(person())
+        mine = AIDLUser.objects.get(microsoft_id="gworkspace:1")
+        self.assertNotEqual(mine.pk, site.pk)
+        self.assertNotEqual(mine.organization_id, str(school.pk))  # a new Workspace company
+        self.assertEqual(WorkspaceDomain.objects.get(domain="acme.com").organization_id, mine.organization_id)
+        self.assertEqual(ClassroomDomain.objects.get(key="domain:acme.com").organization_id, str(school.pk))
+
     def test_split_migration_gives_workspace_a_fresh_start_on_a_shared_domain(self, *_):
         from importlib import import_module
 
