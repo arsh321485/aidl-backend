@@ -1805,6 +1805,9 @@ class AdminProgressViewTests(TestCase):
         csv_text = coverage_csv(coverage_data(self.org)["rows"])
         header = csv_text.splitlines()[0]
         self.assertIn("status,highway_code_accepted,traffic_light_accepted", header)
+        self.assertIn("ai_policy_cards_acknowledged,ai_policy_cards_sent,awareness_cards_acknowledged,"
+                      "awareness_cards_received", header)
+        self.assertNotIn("cards_received", header.split(","))  # the old, misleading column
         self.assertIn("Licensed (before acknowledgement rule)", csv_text)
 
 

@@ -124,5 +124,19 @@
   </form>
 </section>
 {% endfor %}
+
+{% if history %}
+<section class="box flat" id="my-cards">
+  <details>
+    <summary><b>Cards you've done ({{ history|length }})</b> · look one up again</summary>
+    <div class="list">
+      {% for h in history %}
+      <div><p class="muted" style="margin:0 0 6px"><b>{{ h.title }}</b> · ✅ {{ h.at|date:"j M Y" }}</p>
+        <img class="card" loading="lazy" src="{{ h.image }}" alt="{{ h.title }}"></div>
+      {% endfor %}
+    </div>
+  </details>
+</section>
+{% endif %}
 {% endif %}
 {% endblock %}

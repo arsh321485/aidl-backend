@@ -23,7 +23,7 @@
     <div class="msg-col">
       <div class="app-line"><span class="bot-name">AIDL</span><span class="bot-tag">APP</span> <span class="org-tag">for {{ org_name }}</span></div>
       <div class="header-block">⬇ Coverage report</div>
-      <div class="section-text">Every team member with their license class, AUP signature and the reference cards they've received.</div>
+      <div class="section-text">Every team member with their licence, AUP signature and the cards they've acknowledged.</div>
       <div class="cov-stats">
         <div class="cov-stat"><div class="k">Members</div><div class="v">{{ rows|length }}</div></div>
         <div class="cov-stat"><div class="k">Licensed</div><div class="v">{{ licensed }}</div></div>
@@ -34,7 +34,7 @@
       </div>
       <div class="cov-table-wrap">
         <table class="cov-table">
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Highway Code</th><th>Traffic Light</th><th>License</th><th>AUP signed</th><th>Cards received</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Highway Code</th><th>Traffic Light</th><th>License</th><th>AUP signed</th><th>AI-policy cards</th><th>Awareness cards</th></tr></thead>
           <tbody>
           {% for r in rows %}
             <tr>
@@ -42,10 +42,11 @@
               <td>{{ r.status }}</td><td>{{ r.highway_code_accepted|default:"—" }}</td><td>{{ r.traffic_light_accepted|default:"—" }}</td>
               <td>{% if r.license_number %}{{ r.license_number }}{% else %}—{% endif %}</td>
               <td class="{% if r.aup_signed == 'yes' %}cov-yes{% else %}cov-no{% endif %}">{{ r.aup_signed|title }}</td>
-              <td>{{ r.cards_received }}</td>
+              <td>{{ r.ai_policy_cards_acknowledged }} of {{ r.ai_policy_cards_sent }}</td>
+              <td>{{ r.awareness_cards_acknowledged }} of {{ r.awareness_cards_received }}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="9">No team members yet.</td></tr>
+            <tr><td colspan="10">No team members yet.</td></tr>
           {% endfor %}
           </tbody>
         </table>
