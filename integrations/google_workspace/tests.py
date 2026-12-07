@@ -159,9 +159,10 @@ class GoogleWorkspaceTests(TestCase):
         self.assertEqual(q["redirect_uri"], "http://backend.test/api/google-workspace/callback/")
         self.assertEqual(q["scope"], "openid email profile")
 
+    @override_settings(FRONTEND_URL="https://site.test")
     def test_first_person_of_a_domain_is_owner_admin_and_gets_the_admin_center_email(self, *_):
         resp = self._callback(person())
-        self.assertEqual(resp["Location"], GMAIL + "asha@acme.com")  # AIDL lives in Gmail
+        self.assertTrue(resp["Location"].startswith("https://site.test/avatar?token="))  # avatar first, like Slack
         self.assertEqual(self._subjects("asha@acme.com"), ["AIDL Admin Center · acme.com"])
         self.assertIn("/api/google-workspace/go/?t=", outbox.outbox[0].alternatives[0][0])
         user = AIDLUser.objects.get(email="asha@acme.com")
@@ -206,8 +207,27 @@ class GoogleWorkspaceTests(TestCase):
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend")
     def test_without_a_mail_service_the_aidl_page_opens(self, *_):
+        self._callback(person())
+        AIDLUser.objects.filter(email="asha@acme.com").update(avatar_data="png")
         resp = self._callback(person())
         self.assertEqual(resp["Location"], "/api/google-workspace/")
+
+    @override_settings(FRONTEND_URL="https://site.test")
+    def test_admin_picks_an_avatar_first_then_goes_back_to_gmail(self, *_):
+        from urllib.parse import parse_qs, urlparse
+
+        resp = self._callback(person())
+        token = parse_qs(urlparse(resp["Location"]).query)["token"][0]
+        info = self.client.get("/api/avatar/", {"token": token}).json()
+        self.assertFalse(info["has_avatar"])
+        self.assertEqual(info["return_url"], GMAIL + "asha@acme.com")  # "Back to Gmail" opens the Admin Center
+        AIDLUser.objects.filter(email="asha@acme.com").update(avatar_data="png")
+        self.assertEqual(self._callback(person())["Location"], GMAIL + "asha@acme.com")  # once picked, straight in
+
+    def test_a_team_member_is_not_sent_to_the_avatar_page_at_sign_in(self, *_):
+        self._callback(person())
+        resp = self._callback(person(sub="2", email="ben@acme.com"), payload=JOIN)
+        self.assertNotIn("/avatar", resp["Location"])
 
     # ---------- the admin ----------
 

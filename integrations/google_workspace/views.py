@@ -138,7 +138,21 @@ def callback(request):
     # AIDL lives in Gmail: open it, where the email is waiting. Without a real mail
     # service (local testing, emails only in the console), open the AIDL page instead.
     to = mail.gmail_url(user.email) if sent and _emails_delivered() else reverse("google-workspace-home")
+    if user.role == AIDLUser.Role.ADMIN and not user.avatar_data:
+        to = _admin_avatar_first(user, org) or to
     return session.set_session(request, redirect(to), user)
+
+
+def _admin_avatar_first(user: AIDLUser, org) -> str:
+    """Like Slack and Teams, an admin picks their avatar before the platform opens:
+    the website's avatar page first, whose "Back to Gmail" then opens the Admin Center.
+    The member row is what tells that page to send a Workspace person back to Gmail."""
+    from integrations.google_workspace.models import WorkspaceMember
+
+    from .addon import _avatar_link
+
+    WorkspaceMember.objects.get_or_create(user_id=str(user.pk), defaults={"organization_id": str(org.pk)})
+    return _avatar_link(user)
 
 
 def _emails_delivered() -> bool:
