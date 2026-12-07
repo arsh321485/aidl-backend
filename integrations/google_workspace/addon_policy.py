@@ -7,7 +7,8 @@ Slack, Teams and Classroom Admin Centers; only the cards are ours.
                                a preview of the card, "Add to our policy"
     upload_offer(event, ...)   on an email with a policy file attached: "Use this file"
 
-The admin chooses which topics go in (Trial: 3 topics, paid plans: all 14). Paid plans can also
+The admin chooses which topics go in (Trial: 2 topics, paid plans: all 14). Workspace's Trial has
+one topic fewer than Slack/Teams/Classroom (TRIAL_TOPICS, without Data Classification). Paid plans can also
 use their own policy file: Gmail cards can't pick a file, so the admin opens the email that has it
 attached and AIDL reads it from there (google_api.attachment) and turns it into the 14 cards
 (api/aup_upload.py, the same as the other platforms).
@@ -31,6 +32,29 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 GREEN, AMBER = ui.GREEN, ui.AMBER
 
+# The Trial's topics in Google Workspace: the shared Trial topics without Data Classification (6).
+DATA_CLASSIFICATION = 6
+TRIAL_TOPICS = tuple(n for n in pc.FREE_TOPICS if n != DATA_CLASSIFICATION)
+
+
+def is_locked(org: Organization | None, n: int) -> bool:
+    """pc.is_locked, with Data Classification also paid on Workspace's Trial. A topic the company
+    already added stays editable (nothing that was sent is taken away)."""
+    from api import trial
+
+    if pc.is_locked(org, n):
+        return True
+    return n not in TRIAL_TOPICS and trial.is_trial(org) and aup_store.card(org, n) is None
+
+
+def ordered(org: Organization | None) -> list[int]:
+    """On the Trial: its topics first, then the rest; else 1-14."""
+    from api import trial
+
+    if not trial.is_trial(org):
+        return pc.ordered(org)
+    return list(TRIAL_TOPICS) + [n for n in pc.TOPICS if n not in TRIAL_TOPICS]
+
 
 def _topic(n: int, status: str, color: str, button: dict) -> dict:
     """One topic: its name, a coloured status line under it, and Add / Edit."""
@@ -39,8 +63,8 @@ def _topic(n: int, status: str, color: str, button: dict) -> dict:
 
 def section(user: AIDLUser, org: Organization) -> list:
     states = pc.statuses(org)
-    open_topics = [n for n in pc.ordered(org) if not pc.is_locked(org, n)]
-    locked = [n for n in pc.ordered(org) if pc.is_locked(org, n)]
+    open_topics = [n for n in ordered(org) if not is_locked(org, n)]
+    locked = [n for n in ordered(org) if is_locked(org, n)]
     chosen = [n for n in open_topics if n in states]
     rows = [
         ui._text(f"{ui._bar(len(chosen), len(open_topics))}<br><b>{len(chosen)} of {len(open_topics)}</b> "
@@ -64,7 +88,7 @@ def section(user: AIDLUser, org: Organization) -> list:
         names = " · ".join(f"{pc.ICONS[n]} {ui._esc(pc.SHORT[n])}" for n in locked)
         rows += [
             ui._divider(),
-            ui._text(f"🔒 <b>{len(locked)} more topics</b> with Basic and Enterprise"),
+            ui._text(f"🔒 <b>{len(locked)} more topics</b> with Basic and Advanced"),
             ui._muted(names),
             ui._muted("Paid plans also turn your own policy file into cards."),
             ui._buttons(ui._button("⭐ See plans", url=ui._plans_link(user))),

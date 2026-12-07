@@ -59,14 +59,32 @@ def _price(plan: str) -> str:
 
 # ---------- what the plans page shows ----------
 
+def _is_google_workspace(org: Organization) -> bool:
+    from django.apps import apps
+
+    try:
+        WorkspaceDomain = apps.get_model("google_workspace", "WorkspaceDomain")
+    except LookupError:
+        return False
+    return WorkspaceDomain.objects.filter(organization_id=str(org.pk)).exists()
+
+
+def plan_label(org: Organization, plan: str) -> str:
+    """The plan's name for this company. Google Workspace companies call Enterprise "Advanced"."""
+    if plan == "enterprise" and _is_google_workspace(org):
+        return "Advanced"
+    return plans.PLANS[plan]["label"]
+
+
 def catalog(org: Organization) -> dict:
     current = plans.plan_key(org)
     data = _load(org)
     items = []
+    workspace = _is_google_workspace(org)
     for key in plans.ORDER:
         p = plans.PLANS[key]
         items.append({
-            "key": key, "label": p["label"], "price": _price(key),
+            "key": key, "label": "Advanced" if workspace and key == "enterprise" else p["label"], "price": _price(key),
             "cards": plans.total_cards(key),
             "cadence": p["cadence"], "users": p["max_users"] or "As many as you buy",
             "picks_topics": p["picks_topics"], "all_topics": p["all_topics"],
@@ -354,7 +372,7 @@ def checkout(org: Organization, by: AIDLUser, plan: str, topics: list[str], sche
         activate(org, plan, topics, schedule, seats, by, how="complimentary")
         refresh_slack(org, by)
         return {"status": "activated",
-                "message": f"Your {plans.PLANS[plan]['label']} plan is active — no payment needed for this account."}
+                "message": f"Your {plan_label(org, plan)} plan is active — no payment needed for this account."}
     if settings.BILLING_PROVIDER:
         try:
             return {"status": "redirect", "url": create_checkout(org, request_data, by)}
@@ -364,7 +382,7 @@ def checkout(org: Organization, by: AIDLUser, plan: str, topics: list[str], sche
         activate(org, plan, topics, schedule, seats, by, how="test_mode")
         refresh_slack(org, by)
         return {"status": "activated",
-                "message": f"Test mode: your {plans.PLANS[plan]['label']} plan is active — no payment was taken."}
+                "message": f"Test mode: your {plan_label(org, plan)} plan is active — no payment was taken."}
     data = _load(org)
     data["pending"] = {**request_data, "by": by.email, "at": timezone.now().isoformat()}
     _save(org, data)

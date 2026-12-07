@@ -393,16 +393,26 @@ def _first_name(user: AIDLUser) -> str:
     return (user.first_name or user.full_name or "there").split()[0]
 
 
+# Plan names shown in Google Workspace. The plan code stays "enterprise"; Workspace calls it Advanced.
+PLAN_NAMES = {"enterprise": "Advanced"}
+
+
+def plan_label(org: Organization) -> str:
+    from api.plans import plan_key, plan_of
+
+    return PLAN_NAMES.get(plan_key(org), plan_of(org)["label"])
+
+
 def _plan_rows(user: AIDLUser, org: Organization) -> list:
     """The plan and its licence seats. Paying happens on AIDL's plans page (not possible inside Gmail)."""
     from api import trial
     from api.licensing import seats_left
-    from api.plans import plan_of, user_limit
+    from api.plans import user_limit
 
     limit = user_limit(org)
     used = max(limit - seats_left(org), 0)
     unlimited = limit >= 100_000
-    rows = [_item(f"⭐ {_esc(plan_of(org)['label'])}", _esc(trial.line(org) or "Active"),
+    rows = [_item(f"⭐ {_esc(plan_label(org))}", _esc(trial.line(org) or "Active"),
                   AMBER if trial.is_trial(org) else GREEN, top="CURRENT PLAN")]
     if unlimited:
         rows.append(_item("🪪 Unlimited licences", "No seat limit", GREEN, top="LICENCES"))
@@ -805,8 +815,8 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
     if do == "policy_open" or do == "policy_preview":
         n = int(p.get("n") or 0)
-        if n not in addon_policy.pc.TOPICS or addon_policy.pc.is_locked(org, n):
-            return _update(home_card(user, org, event=event), "That topic is part of the Basic and Enterprise plans.")
+        if n not in addon_policy.pc.TOPICS or addon_policy.is_locked(org, n):
+            return _update(home_card(user, org, event=event), "That topic is part of the Basic and Advanced plans.")
         if do == "policy_open":
             return _navigate({"pushCard": addon_policy.topic_card(org, n, addon_policy.answers(org))})
         a = addon_policy.read_form(org, n, _form(event), p)
@@ -814,8 +824,8 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         return _navigate({"updateCard": addon_policy.topic_card(org, n, a)})
     if do == "policy_approve":
         n = int(p.get("n") or 0)
-        if n not in addon_policy.pc.TOPICS or addon_policy.pc.is_locked(org, n):
-            return _update(home_card(user, org, event=event), "That topic is part of the Basic and Enterprise plans.")
+        if n not in addon_policy.pc.TOPICS or addon_policy.is_locked(org, n):
+            return _update(home_card(user, org, event=event), "That topic is part of the Basic and Advanced plans.")
         a = addon_policy.read_form(org, n, _form(event), p)
         problem = addon_policy.approve(user, org, n, a)
         if problem:

@@ -21,11 +21,11 @@ SHOW_PENDING = 2  # cards with their picture in the employee's panel at once
 
 def _plan_line(org: Organization) -> str:
     from api import trial
-    from api.plans import cadence, plan_of
+    from api.plans import cadence
 
     if trial.is_trial(org):
-        return f"<b>{plan_of(org)['label']}</b> · {len(card_approval.sequence(org))} cards during the Trial"
-    return f"<b>{plan_of(org)['label']}</b> · {cadence(org)} UTC"
+        return f"<b>{ui.plan_label(org)}</b> · {len(card_approval.sequence(org))} cards during the Trial"
+    return f"<b>{ui.plan_label(org)}</b> · {cadence(org)} UTC"
 
 
 def section(org: Organization) -> list:

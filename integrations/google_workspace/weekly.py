@@ -2,7 +2,7 @@
 
 Slack and Teams post these on the plan's schedule (api/package_delivery.py, api/teams_channel.py).
 Gmail has no scheduler, so a card becomes "due" when its slot has passed: the first one right after
-the licence, then one per slot on the plan's days (Trial and Basic Mon + Thu, Enterprise 4 a week or
+the licence, then one per slot on the plan's days (Trial and Basic Mon + Thu, Advanced (plan code enterprise) 4 a week or
 the admin's own days) at the plan's hour, UTC. Each due card is one PackageDelivery row (status SENT),
 the same rows Slack and Teams use, so progress, exports and acknowledgement numbers count it too.
 

@@ -424,3 +424,23 @@ class GoogleWorkspaceTests(TestCase):
         for key in ("u:nope", "i:nope", "u:", "x:1", ""):
             resp = self.client.post("/api/google-workspace/remind/", {"who": key})
             self.assertEqual(resp.status_code, 302)
+
+
+class PlansPageNameTests(TestCase):
+    """The website plans page calls Enterprise "Advanced" for Google Workspace companies only."""
+
+    def test_workspace_company_sees_advanced_others_enterprise(self):
+        from api import billing
+
+        from .models import WorkspaceDomain
+
+        ws = Organization.objects.create(name="ws.test", slug="ws-test", plan="trial")
+        other = Organization.objects.create(name="Slack co", slug="slack-co", plan="trial")
+        WorkspaceDomain.objects.create(domain="ws.test", organization_id=str(ws.pk))
+
+        def labels(org):
+            return {p["key"]: p["label"] for p in billing.catalog(org)["plans"]}
+
+        self.assertEqual(labels(ws)["enterprise"], "Advanced")
+        self.assertEqual(labels(other)["enterprise"], "Enterprise")
+        self.assertEqual((billing.plan_label(ws, "enterprise"), billing.plan_label(ws, "basic")), ("Advanced", "Basic"))

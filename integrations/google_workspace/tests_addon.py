@@ -405,11 +405,12 @@ class GmailAddonTests(TestCase):
         from api import policy_cards as pc
 
         self._admin()
-        org = Organization.objects.get()  # on the Trial: 3 topics
+        org = Organization.objects.get()  # on the Trial: 2 topics (no Data Classification)
         text = json.dumps(self._card(self._home()), ensure_ascii=False)
         self.assertIn("Not added yet", text)
-        self.assertIn("0 of 3</b> topics in your policy", text)
-        self.assertIn("11 more topics</b> with Basic and Enterprise", text)  # locked ones in one short block
+        self.assertIn("0 of 2</b> topics in your policy", text)
+        self.assertIn("12 more topics</b> with Basic and Advanced", text)  # locked ones in one short block
+        self.assertNotIn("Enterprise", text)
         self.assertIn("See plans", text)
 
         nav = self._raw("policy_open", n=5)["renderActions"]["action"]["navigations"]
@@ -436,8 +437,12 @@ class GmailAddonTests(TestCase):
         self.assertEqual(sorted(aup_store.required_points(org)), [5])  # only what the admin chose
 
         nav = self._raw("policy_open", n=1)["renderActions"]["action"]  # a paid topic on the Trial
-        self.assertIn("Basic and Enterprise", nav["notification"]["text"])
+        self.assertIn("Basic and Advanced", nav["notification"]["text"])
         self.assertIsNone(aup_store.card(org, 1))
+        for do in ("policy_open", "policy_approve"):  # Data Classification is paid on Workspace's Trial
+            nav = self._raw(do, n=6)["renderActions"]["action"]
+            self.assertIn("Basic and Advanced", nav["notification"]["text"])
+        self.assertIsNone(aup_store.card(org, 6))
 
         ben = dict(email="ben@acme.com", sub="2")
         self._home(**ben)
@@ -495,6 +500,17 @@ class GmailAddonTests(TestCase):
             resp = self._raw("dir_open")
         self.assertEqual(resp, {"requesting_google_scopes": {
             "scopes": ["https://www.googleapis.com/auth/admin.directory.user.readonly"]}})  # Google asks to allow
+
+    def test_plan_is_called_advanced_and_paid_plans_open_all_topics(self, *_):
+        from . import addon_policy
+
+        self._admin()
+        Organization.objects.update(plan="enterprise")
+        org = Organization.objects.get()
+        text = json.dumps(self._card(self._home()), ensure_ascii=False)
+        self.assertIn("⭐ Advanced", text)
+        self.assertNotIn("Enterprise", text)
+        self.assertFalse([n for n in addon_policy.pc.TOPICS if addon_policy.is_locked(org, n)])
 
     def test_admin_turns_a_policy_file_attached_to_an_email_into_cards(self, *_):
         self._admin()
