@@ -99,7 +99,7 @@ def admin_action(user: AIDLUser, org: Organization, do: str, p: dict):
     if do == "weekly_list":  # from the Admin Center: on top of it; Earlier / Later: in place
         return [{"updateCard" if p.get("nav") else "pushCard": list_card(org, month)}], ""
     if do == "weekly_back":  # a card → its month's list, with fresh statuses
-        return [{"popCard": True}, {"updateCard": list_card(org, month)}], ""
+        return [{"pop": True}, {"updateCard": list_card(org, month)}], ""
     if do == "weekly_card":
         return [{"pushCard": card_view(org, no)}], ""
     if do == "weekly_approve_all":
@@ -122,7 +122,7 @@ def admin_action(user: AIDLUser, org: Organization, do: str, p: dict):
         card_approval.unskip(org, no, user)
         notice = f"↩ “{c['title']}” is waiting for approval again."
     month = card_approval.month_of(org, c["position"])
-    return [{"popCard": True}, {"updateCard": list_card(org, month, notice)}], notice
+    return [{"pop": True}, {"updateCard": list_card(org, month, notice)}], notice
 
 
 # ---------- employees ----------

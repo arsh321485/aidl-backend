@@ -80,9 +80,12 @@ class WeeklyCardTests(TestCase):
         self.assertTrue(any("image" in w for s in view["sections"] for w in s["widgets"]))
         self.assertIn('"weekly_approve"', json.dumps(view))
         self.assertIn('"weekly_skip"', json.dumps(view))
+        back = self._post("weekly_back", month=1)["navigations"]  # "← Back": Google's field is "pop"
+        self.assertEqual(back[0], {"pop": True})
+        self.assertIn("Month 1 of 12", json.dumps(back[1]["updateCard"], ensure_ascii=False))
 
         action = self._post("weekly_approve", no=first["no"])
-        self.assertEqual(action["navigations"][0], {"popCard": True})  # back to the list
+        self.assertEqual(action["navigations"][0], {"pop": True})  # back to the list
         self.assertIn("approved", action["notification"]["text"])
         self.assertEqual(card_approval.sequence(org)[0]["approval"], card_approval.APPROVED)
 
