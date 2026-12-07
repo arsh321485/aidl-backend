@@ -10,7 +10,7 @@ whole library (design: E:\\AIDL Card Design System.html), drawn with Pillow:
     action   whatever the card asks people to do is the same sign
     footer   AIDL's own cards: the AIDL logo + aidrivinglicence.ai, then the button
              to press. A company's policy cards: only the button to press.
-    mark     behind everything: the company's own logo (Basic and Enterprise,
+    mark     behind everything: the company's own logo (Basic and Advanced,
              Organization.logo_data via licence_image.brand_logo), else its name;
              Trial cards show a faint AIDL logo (static/aidl/logo-transparent.png)
              and no company; Trial policy cards show nothing, as they carry no AIDL logo.

@@ -42,7 +42,7 @@ def _payload(upload: AupUpload | None) -> dict | None:
             "cards": cards, "warnings": aup_upload.warnings(cards) if cards else {}}
 
 
-@extend_schema(summary="Upload the organization's AUP; the NVIDIA model writes the 14 cards (Enterprise)",
+@extend_schema(summary="Upload the organization's AUP; the NVIDIA model writes the 14 cards (Advanced)",
                request={"multipart/form-data": OpenApiTypes.OBJECT},
                responses={202: OpenApiResponse(OpenApiTypes.OBJECT), 200: OpenApiResponse(OpenApiTypes.OBJECT),
                           400: OpenApiResponse(OpenApiTypes.OBJECT, description='{"file": ["..."]}')})

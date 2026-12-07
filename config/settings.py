@@ -280,7 +280,7 @@ BILLING_SALES_EMAIL = os.getenv("BILLING_SALES_EMAIL", "")
 BILLING_UNLIMITED_ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("BILLING_UNLIMITED_ADMIN_EMAILS", "").split(",")
                                   if e.strip()}
 # Internal testing access: only these Slack workspaces (ours) may use the internal promo code (billing.redeem)
-# and be switched between Trial and Enterprise in Django Admin.
+# and be switched between Trial and Advanced in Django Admin.
 INTERNAL_SLACK_TEAMS = {t.strip() for t in os.getenv("INTERNAL_SLACK_TEAMS", "T0BS9K6MT6G").split(",") if t.strip()}
 # The one internal promo code: no database entry. On the plans page, for an admin who may manage the plan, of an
 # organization on Trial in one of INTERNAL_SLACK_TEAMS. INTERNAL_PROMO_ENABLED=False (or an empty code) switches it off.

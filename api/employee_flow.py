@@ -124,7 +124,7 @@ def _route(org: Organization) -> str:
 
 def _card_image(kind: str, org: Organization) -> dict:
     """The designed card as an image (card_image.py) — with the company
-    logo and watermark on Basic and Enterprise."""
+    logo and watermark on Basic and Advanced."""
     from . import card_image
 
     from .image_cache import predraw

@@ -282,7 +282,7 @@ def other_classes(user: AIDLUser) -> list[dict]:
 
 
 def bulk_invite_allowed(org: Organization) -> bool:
-    """Inviting many students at once (by email or from other classes) is an Enterprise feature."""
+    """Inviting many students at once (by email or from other classes) is an Advanced feature."""
     from api.plans import plan_key
 
     return plan_key(org) == "enterprise"
@@ -295,7 +295,7 @@ def _invite_access(teacher: AIDLUser) -> tuple[Organization, str, str]:
     if org is None or not aidl:
         raise GoogleError("no_aidl_class", "Your AIDL class isn't set up yet.")
     if not bulk_invite_allowed(org):
-        raise GoogleError("enterprise_only", "Inviting many students at once is part of the Enterprise plan. "
+        raise GoogleError("enterprise_only", "Inviting many students at once is part of the Advanced plan. "
                                              "Upgrade your plan to use it.")
     cred = GoogleCredential.objects.filter(user_id=str(teacher.pk)).first()
     refresh = open_refresh_token(cred.refresh_token) if cred else ""

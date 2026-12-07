@@ -15,13 +15,13 @@
     </div>
     <div>
       {% if s.invited.invited %}📨 <b>{{ s.invited.invited }} student{{ s.invited.invited|pluralize }} invited</b> <span class="muted">from your other classes. Each one presses Join in Google Classroom.</span>
-      {% elif s.invited.skipped == "plan" %}👥 <b>Students:</b> <span class="muted">share the AIDL class code in Google Classroom (People → Invite students). Inviting everyone automatically is part of Enterprise.</span>
+      {% elif s.invited.skipped == "plan" %}👥 <b>Students:</b> <span class="muted">share the AIDL class code in Google Classroom (People → Invite students). Inviting everyone automatically is part of Advanced.</span>
       {% elif s.invited.skipped == "error" %}⚠️ <b>Students weren't invited:</b> <span class="muted">{{ s.invited.message }}</span>
       {% else %}👥 <b>Students:</b> <span class="muted">invite them to the AIDL class in Google Classroom, or add more any time from <a href="{% url 'google-classroom-classes' %}">Students</a>.</span>{% endif %}
     </div>
   </div>
   {% if s.hint %}
-  <div class="notice" style="margin-top:12px">⭐ You expect {{ s.hint.estimate|lower }} students. Your {{ s.hint.plan }} plan {% if s.hint.limit %}covers {{ s.hint.limit }}{% else %}is for teachers only{% endif %}. Enterprise covers your whole school with no limit.
+  <div class="notice" style="margin-top:12px">⭐ You expect {{ s.hint.estimate|lower }} students. Your {{ s.hint.plan }} plan {% if s.hint.limit %}covers {{ s.hint.limit }}{% else %}is for teachers only{% endif %}. Advanced covers your whole school with no limit.
     <a class="btn sm go" href="{% url 'google-classroom-admin-plans' %}" style="margin-left:6px">⬆️ See plans</a></div>
   {% endif %}
   <p style="margin-top:14px"><b>👩‍🏫 Teachers:</b> nothing to set up. Just tell your students about AIDL.</p>

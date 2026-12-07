@@ -1,6 +1,6 @@
 """Slack screens for an uploaded AUP (aup_upload.py).
 
-    Admin Center step 1 → "Upload your own AUP" (Basic and Enterprise) → popup with a
+    Admin Center step 1 → "Upload your own AUP" (Basic and Advanced) → popup with a
     file field (callback aidl_aup_upload) → "AIDL is writing your 14 cards"
     → when the model is done, that popup turns into the review (if it's still
     open) and the admin gets a DM with "Review cards" either way.
@@ -152,7 +152,7 @@ def submit_upload(admin: AIDLUser, org: Organization, view: dict) -> dict:
         return {"response_action": "errors", "errors": {"file": "Choose your policy file."}}
     if not aup_upload.can_upload(org):
         return {"response_action": "errors", "errors": {"file": "Uploading your own AUP is part of the "
-                                                                "Basic and Enterprise plans."}}
+                                                                "Basic and Advanced plans."}}
     name = files[0].get("name") or files[0].get("title") or "policy"
     if aup_upload.file_type(name) not in aup_upload.TYPES:
         return {"response_action": "errors", "errors": {"file": "Upload a PDF, Word (.docx) or text file."}}

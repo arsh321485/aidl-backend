@@ -3072,7 +3072,7 @@ class SetPlanCommandTests(TestCase):
 
 
 class PlanUpgradeTests(TestCase):
-    """Trial → Basic → Enterprise: topic-picked cards, schedules and the
+    """Trial → Basic → Advanced: topic-picked cards, schedules and the
     website upgrade (billing.py)."""
 
     def setUp(self):
@@ -3140,7 +3140,7 @@ class PlanUpgradeTests(TestCase):
         bad = self.client.post("/api/billing/checkout/", {"plan": "enterprise",
                                                           "schedule": {"days": [0, 1], "hour": 10}}, format="json")
         self.assertIn("schedule", bad.json())
-        self.assertNotIn("topics", bad.json())                                    # Enterprise covers all topics
+        self.assertNotIn("topics", bad.json())                                    # Advanced covers all topics
         ok = self.client.post("/api/billing/checkout/", {"plan": "enterprise",
                                                          "schedule": {"days": [0, 1, 3, 4], "hour": 10}}, format="json")
         self.assertEqual(ok.json()["status"], "activated", ok.content)
@@ -3554,7 +3554,7 @@ class EmployeeFlowTests(TestCase):
             return json.dumps(admin_card_blocks(build_admin_cards_context(self.owner), "home"), ensure_ascii=False)
 
         self.assertNotIn("aidl_logo_open", home())                                # Trial: no company logo
-        self.assertIn("available on the Basic and Enterprise plans", home())
+        self.assertIn("available on the Basic and Advanced plans", home())
         self.org.plan = "basic"
         self.org.save()
         self.assertIn("aidl_logo_open", home())
@@ -4739,7 +4739,7 @@ class NvidiaClientTests(SimpleTestCase):
 @override_settings(NVIDIA_API_KEY="nvapi-test", NVIDIA_MODEL="test/model", NVIDIA_EXTRA_BODY={},
                    AUP_UPLOAD_PLANS={"basic", "enterprise"}, SLACK_REPLY_SYNC=True, CARD_IMAGE_PREDRAW=False)
 class AupUploadTests(TestCase):
-    """Upload your own AUP (Enterprise): read the file, the model writes 14
+    """Upload your own AUP (Advanced): read the file, the model writes 14
     checked cards, the admin reviews and publishes, approval gates delivery."""
 
     SECRET = "shh"
@@ -4798,7 +4798,7 @@ class AupUploadTests(TestCase):
         self.org.save()
         with self.assertRaises(UploadError) as err:
             start(self.org, self.owner, "p.txt", _POLICY.encode())
-        self.assertIn("Basic and Enterprise", err.exception.message)
+        self.assertIn("Basic and Advanced", err.exception.message)
         self.org.plan = "basic"
         self.org.save()
         with self.settings(NVIDIA_API_KEY=""), self.assertRaises(UploadError) as err:
@@ -4949,7 +4949,7 @@ class AupUploadTests(TestCase):
         from .slack_cards import build_admin_cards_context
 
         home = json.dumps(admin_card_blocks(build_admin_cards_context(self.owner), "home"))
-        self.assertIn("aidl_aup_upload_open", home)                     # Enterprise
+        self.assertIn("aidl_aup_upload_open", home)                     # Advanced
         self.org.plan = "basic"
         self.org.save()
         self.assertIn("aidl_aup_upload_open", json.dumps(admin_card_blocks(build_admin_cards_context(self.owner), "home")))

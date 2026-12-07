@@ -1,4 +1,4 @@
-"""Enterprise "whole school": every student of the school in the AIDL class, without invitations.
+"""Advanced "whole school": every student of the school in the AIDL class, without invitations.
 
 A teacher's Google access only reaches their own classes, so the school's Google
 Workspace (IT) admin connects AIDL once:
@@ -69,7 +69,7 @@ def _pause() -> float:
 # --- who may use it ---
 
 def allowed(org: Organization) -> bool:
-    return classes.bulk_invite_allowed(org)  # Enterprise
+    return classes.bulk_invite_allowed(org)  # Advanced
 
 
 def school_domain(org: Organization) -> str:
@@ -107,7 +107,7 @@ def read_link_token(token: str) -> tuple[Organization, str]:
 def connect(org: Organization, domain: str, profile: GoogleProfile, tokens: dict) -> AIDLUser:
     """After the IT admin allowed the whole-school permissions. Returns their AIDL user."""
     if not allowed(org):
-        raise GoogleError("enterprise_only", "Adding the whole school is part of the Enterprise plan.")
+        raise GoogleError("enterprise_only", "Adding the whole school is part of the Advanced plan.")
     if (profile.hd or "").lower() != domain.lower():
         raise GoogleError("wrong_school", f"Sign in with your school's Google account (@{domain}).")
     if not google_oauth.has_school_scopes(tokens.get("scope", "")):
@@ -222,7 +222,7 @@ def run(org: Organization) -> dict:
     counts = {"total": 0, "in_class": 0, "added": 0, "invited": 0, "failed": 0, "class_full": 0}
     try:
         if not allowed(org):
-            raise GoogleError("enterprise_only", "Adding the whole school is part of the Enterprise plan.")
+            raise GoogleError("enterprise_only", "Adding the whole school is part of the Advanced plan.")
         aidl = classes.aidl_course_id(str(org.pk))
         if not aidl:
             raise GoogleError("no_aidl_class", "Your AIDL class isn't set up in Google Classroom yet.")

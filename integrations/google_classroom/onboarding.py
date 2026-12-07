@@ -6,7 +6,7 @@
                         click uses it; editing topic by topic stays optional.
     3. Done             automatic: the two starter cards (Traffic Light Check,
                         Highway Code) are approved, the programme starts, and on
-                        Enterprise the students of the admin's other classes are
+                        Advanced the students of the admin's other classes are
                         invited to the AIDL class.
 
 No admins step, no card approvals, no "Start the programme" button: the admin
@@ -45,7 +45,6 @@ _STUDENT_BOUND = {k: bound for k, _l, bound in STUDENT_RANGES}
 # The answers a school's policy needs that AIDL's question bank leaves open, pre-filled
 # for a school on Google Workspace. The admin can change each one on the policy screen.
 SCHOOL_DEFAULTS = {
-    "speaker": "the Principal",  # 8.5: who may speak publicly for the school
     "storage": "Google Drive",  # 6.2.b: the approved cloud storage
     "tools": "Google Gemini",  # 7: the approved AI tools (comma separated)
 }
@@ -107,7 +106,7 @@ def save_details(org: Organization, by: AIDLUser, name: str, students: str, teac
 
 def plan_hint(org: Organization) -> dict | None:
     """When the plan has fewer student seats than the school's estimate: what to tell the
-    admin. None when the plan already covers it (Enterprise has no limit)."""
+    admin. None when the plan already covers it (Advanced has no limit)."""
     from api.plans import PLANS, plan_key
 
     from .plan_limits import limits
@@ -127,7 +126,7 @@ def plan_hint(org: Organization) -> dict | None:
 # --- 2. the school's AI policy, on one screen ---
 
 def topics(org: Organization) -> list[int]:
-    """The policy topics this school's plan includes (the Trial: 3 of 14)."""
+    """The policy topics this school's plan includes (the Trial: the free ones, see policy_cards.FREE_TOPICS)."""
     return [n for n in pc.ordered(org) if not pc.is_locked(org, n)]
 
 
@@ -137,7 +136,6 @@ def school_answers(org: Organization, admin: AIDLUser) -> dict:
     a = aup_store.answers(org, with_tools=False)
     answers, fills = dict(a["answers"]), dict(a["fills"])
     answers.setdefault("5.4", NO_PASSWORD_STANDARD)
-    answers.setdefault("8.5", SCHOOL_DEFAULTS["speaker"])
     if STORAGE_OPTION in (answers.get("6.2") or []):
         fills.setdefault(STORAGE_OPTION, SCHOOL_DEFAULTS["storage"])
     if REPORT_OPTION in (answers.get("9.2") or []):
@@ -148,14 +146,13 @@ def school_answers(org: Organization, admin: AIDLUser) -> dict:
 
 def fields(a: dict) -> dict:
     """The few things the admin may change on the policy screen."""
-    return {"speaker": a["answers"].get("8.5", ""), "storage": a["fills"].get(STORAGE_OPTION, ""),
+    return {"storage": a["fills"].get(STORAGE_OPTION, ""),
             "report": a["fills"].get(REPORT_OPTION, ""), "tools": ", ".join(a["tools"])}
 
 
 def with_fields(org: Organization, a: dict, post) -> dict:
     """The answers with the policy screen's fields applied."""
     answers, fills = dict(a["answers"]), dict(a["fills"])
-    answers["8.5"] = (post.get("speaker") or "").strip()[:200]
     if STORAGE_OPTION in (answers.get("6.2") or []):
         fills[STORAGE_OPTION] = (post.get("storage") or "").strip()[:200]
     if REPORT_OPTION in (answers.get("9.2") or []):
@@ -218,7 +215,7 @@ def auto_start(org: Organization, admin: AIDLUser) -> bool:
 
 def invite_everyone(org: Organization, admin: AIDLUser) -> dict:
     """On finishing: invite the students of all the admin's other Google Classroom classes
-    to the AIDL class (the "Select all students" button, done for them). Enterprise only;
+    to the AIDL class (the "Select all students" button, done for them). Advanced only;
     otherwise the reason is saved and shown. Never raises."""
     from . import classes
     from .google_oauth import GoogleError

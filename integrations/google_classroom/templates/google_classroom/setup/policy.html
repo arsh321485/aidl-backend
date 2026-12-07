@@ -8,9 +8,7 @@
   {% if done %}<p class="notice" style="margin-top:10px">✅ Your policy is in use. Change anything below and press Use this policy again to update it.</p>{% endif %}
   {% if problems %}<div class="error" role="alert" style="margin-top:10px">Please fix these first:<ul style="margin:6px 0 0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
   <form method="post" style="margin-top:12px">{% csrf_token %}
-    <div class="field"><label for="speaker">Who may speak publicly for the school?</label>
-      <input type="text" id="speaker" name="speaker" value="{{ fields.speaker }}" maxlength="200"></div>
-    {% if asks_storage %}<div class="field" style="margin-top:10px"><label for="storage">Where may school files be stored?</label>
+    {% if asks_storage %}<div class="field"><label for="storage">Where may school files be stored?</label>
       <input type="text" id="storage" name="storage" value="{{ fields.storage }}" maxlength="200"></div>{% endif %}
     {% if asks_report %}<div class="field" style="margin-top:10px"><label for="report">Report problems to (email)</label>
       <input type="text" id="report" name="report" value="{{ fields.report }}" maxlength="200"></div>{% endif %}

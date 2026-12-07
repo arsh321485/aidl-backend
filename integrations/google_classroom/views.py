@@ -35,7 +35,7 @@ GET  /api/google-classroom/learn/             the link a teacher shares in Googl
                                               Google, then the learner flow (cards -> licence)
 POST /api/google-classroom/learn/action/      a learner's button
 
-Enterprise "whole school" (the IT admin adds every student): school_views.py
+Advanced "whole school" (the IT admin adds every student): school_views.py
 """
 
 from __future__ import annotations

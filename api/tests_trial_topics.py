@@ -1,4 +1,4 @@
-"""The Trial includes 3 policy topics (Passwords & Sign-in, Email, Chat & Social Media, Data Classification); the
+"""The Trial includes 2 policy topics (Passwords & Sign-in, Email, Chat & Social Media); the
 other 11 are shown after them, marked as paid, and open an upgrade screen."""
 
 import json
@@ -21,13 +21,13 @@ class TrialTopicTests(TestCase):
 
     def test_names(self):
         self.assertEqual([pc.SHORT[n] for n in pc.FREE_TOPICS],
-                         ["Passwords & Sign-in", "Data Classification", "Email, Chat & Social Media"])
+                         ["Passwords & Sign-in", "Email, Chat & Social Media"])
 
     def test_order_free_first_then_paid(self):
         order = pc.ordered(self.org)
-        self.assertEqual(order[:3], [5, 6, 8])
+        self.assertEqual(order[:2], [5, 8])
         self.assertEqual(sorted(order), list(pc.TOPICS))
-        self.assertEqual(order[3:], [n for n in pc.TOPICS if n not in pc.FREE_TOPICS])
+        self.assertEqual(order[2:], [n for n in pc.TOPICS if n not in pc.FREE_TOPICS])
         self.assertEqual(pc.ordered(self.paid), list(pc.TOPICS))
 
     def test_locking(self):
@@ -45,8 +45,8 @@ class TrialTopicTests(TestCase):
         text = _text(pcs.topics_view(self.org, {}))
         self.assertIn("Included in your Trial", text)
         self.assertIn("Unlock with a paid plan", text)
-        self.assertEqual(text.count("aidl_pc_locked"), 11)
-        self.assertEqual(text.count('"action_id": "aidl_pc_pick"'), 3)
+        self.assertEqual(text.count("aidl_pc_locked"), 12)
+        self.assertEqual(text.count('"action_id": "aidl_pc_pick"'), 2)
         self.assertLess(text.index("Passwords & Sign-in"), text.index("Personal devices"))
         self.assertNotIn("aidl_pc_locked", _text(pcs.topics_view(self.paid, {})))
 
@@ -129,15 +129,15 @@ class StripAndPaidPlanTests(TestCase):
         banner = pcs._banner(org, "x", at=n)
         return parse_qs(urlparse(banner["image_url"]).query)
 
-    def test_trial_strip_has_three_positions(self):
+    def test_trial_strip_has_two_positions(self):
         a = aup_store.answers(self.trial)
-        pc.approve(self.trial, None, 6, a, deliver=False)
+        pc.approve(self.trial, None, 5, a, deliver=False)
         q = self._strip(self.trial, 8)
-        self.assertEqual((q["n"], q["d"], q["at"], q["r"]), (["3"], ["2"], ["2"], ["1 of 3 sent"]))
+        self.assertEqual((q["n"], q["d"], q["at"], q["r"]), (["2"], ["1"], ["1"], ["1 of 2 sent"]))  # 2 positions, #1 done, on #2
 
     def test_trial_wording_has_no_point_numbers(self):
         text = _text(pcs.topics_view(self.trial, {}))
-        self.assertIn("Your Trial includes 3 policy topics. Choose the ones relevant to your organisation", text)
+        self.assertIn("Your Trial includes 2 policy topics. Choose the ones relevant to your organisation", text)
         self.assertNotIn("point 5", text)
         self.assertNotIn("Send as many as you like", text)
 

@@ -3,7 +3,7 @@
 When a learner earns their licence, card 1 of their plan's package is sent
 to their DM straight away and the rest are scheduled with
 chat.scheduleMessage at the plan's cadence (plans.py: Trial and Basic Mon +
-Thu, Enterprise 4 a week on the admin's days), in the learner's time zone.
+Thu, Advanced 4 a week on the admin's days), in the learner's time zone.
 Slack posts them. On Trial nothing is sent or scheduled after the Trial ends
 (within_trial; trial.close_trial cancels what is left). Slack only accepts
 messages up to 120 days ahead, so later cards are saved and handed to Slack

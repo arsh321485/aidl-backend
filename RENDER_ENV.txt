@@ -110,7 +110,7 @@ AUTH_EMAIL_OTP=True
 DEFAULT_FROM_EMAIL=AIDL <info@aidrivinglicence.ai>
 # Website waitlist sign-ups are emailed here (empty = BILLING_SALES_EMAIL).
 WAITLIST_NOTIFY_EMAIL=
-# Uploaded AUP → 14 cards (Basic + Enterprise) with an NVIDIA hosted model.
+# Uploaded AUP → 14 cards (Basic + Advanced) with an NVIDIA hosted model.
 # NVIDIA_API_KEY=         (secret — set in Render only; "nvapi-…" from build.nvidia.com)
 NVIDIA_MODEL=
 # Optional (defaults shown): NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1

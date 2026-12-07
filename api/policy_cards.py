@@ -37,8 +37,9 @@ SHORT = {1: "Personal devices (BYOD)", 2: "Monitoring", 3: "Privacy on company d
          13: "If rules are broken", 14: "Agreeing & reviews"}
 ICONS = {1: "📱", 2: "👀", 3: "🗂", 4: "💻", 5: "🔑", 6: "🏷️", 7: "🤖", 8: "💬", 9: "🚨", 10: "🏠", 11: "©️",
          12: "🚪", 13: "⚖️", 14: "✍️"}
-# The Trial includes these three topics only (shown first, in this order); the other eleven come with a paid plan.
-FREE_TOPICS = (5, 6, 8)
+# The Trial includes these two topics only (shown first, in this order); the other twelve come with a paid plan.
+# Data Classification (6) was taken out of the Trial in Dec 2026 (manager).
+FREE_TOPICS = (5, 8)
 SEND_HOUR = 10
 MAX_DAYS_AHEAD = 110  # Slack schedules messages up to 120 days ahead
 POPULAR_AI_TOOLS = ["ChatGPT (Free / Plus)", "ChatGPT Team", "ChatGPT Enterprise", "Microsoft 365 Copilot",
@@ -68,8 +69,13 @@ def ordered(org: Organization | None) -> list[int]:
     return free + [n for n in TOPICS if is_locked(org, n)]
 
 
+def trial_summary() -> dict:
+    """What the Trial includes, for the pages that describe it (so no page hard-codes a number)."""
+    return {"free": len(FREE_TOPICS), "paid": len(TOPICS) - len(FREE_TOPICS), "names": [SHORT[n] for n in FREE_TOPICS]}
+
+
 def available(org: Organization | None) -> list[int]:
-    """The topics this organization can use, in the order shown: 3 on the Trial, all 14 on a paid plan."""
+    """The topics this organization can use, in the order shown: the free ones on the Trial, all 14 on a paid plan."""
     return [n for n in ordered(org) if not is_locked(org, n)]
 
 

@@ -110,7 +110,7 @@ def _sync(org: Organization) -> dict:
     counts = {"cards_published": 0, "answers": 0, "licences": 0}
     from .plan_limits import unlimited_seats
 
-    unlimited_seats(org)  # Enterprise: no student limit, also for the shared licence code
+    unlimited_seats(org)  # Advanced: no student limit, also for the shared licence code
     try:
         token = google_oauth.refresh_access_token(refresh)
         from .aidl_class import plan_changed, refresh

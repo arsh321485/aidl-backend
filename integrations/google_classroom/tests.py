@@ -835,8 +835,8 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         Organization.objects.update(plan="enterprise", seats_purchased=50)
         self._sync()
         (plan,) = [m for m in self.fake.materials.values() if m["title"].startswith("⭐")]
-        self.assertEqual(plan["title"], "⭐ Plan: Enterprise · 1/∞ teachers · 1 students · unlimited")
-        self.assertIn("👉 Enterprise", plan["description"])
+        self.assertEqual(plan["title"], "⭐ Plan: Advanced · 1/∞ teachers · 1 students · unlimited")
+        self.assertIn("👉 Advanced", plan["description"])
 
     def test_a_requested_upgrade_shows_as_waiting(self):
         from api import billing
@@ -1246,12 +1246,12 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.fake.students["c1"] = [{"userId": "s1", "profile": {"name": {"fullName": "Ravi Kumar"}}}]
         self.client.post("/api/google-classroom/classes/sync/")
         page = self.client.get("/api/google-classroom/classes/")
-        self.assertContains(page, "Enterprise feature")
+        self.assertContains(page, "Advanced feature")
         self.assertNotContains(page, "Invite these students")
         for url, data in (("/api/google-classroom/classes/invite-emails/", {"emails": "aman@school.edu"}),
                           ("/api/google-classroom/classes/invite/", {"course_ids": ["c1"]})):
             resp = self.client.post(url, data, follow=True)
-            self.assertContains(resp, "part of the Enterprise plan")
+            self.assertContains(resp, "part of the Advanced plan")
         self.assertFalse(getattr(self.fake, "invitations", []))
         self.assertFalse([m for m in self.fake.materials.values() if m["title"] == "👥 Add students"])
 
@@ -1544,7 +1544,7 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
         self.assertContains(page, "👑 Master admin")
         self.assertContains(page, "<b>2</b> learners in AIDL", html=False)
         self.assertContains(page, "expected about 50–200")
-        self.assertContains(page, "Enterprise covers your whole school")  # Trial: 5 students, ~200 expected
+        self.assertContains(page, "Advanced covers your whole school")  # Trial: 5 students, ~200 expected
         for gone in ("Card approval", "Start the programme", "Admins (optional)", "🧑‍💼 Admins"):
             self.assertNotContains(page, gone)
 
@@ -1703,7 +1703,7 @@ class GoogleClassroomPolicy(GoogleClassroomAdminCenter):
         self._school()
         resp = self._company()
         self.assertContains(resp, "Add a policy card")
-        self.assertContains(resp, "0 of 3 approved")  # the Trial: 3 topics
+        self.assertContains(resp, "0 of 2 approved")  # the Trial: 2 topics
         self.assertEqual(self.client.get("/api/google-classroom/admin/regulators/").status_code, 200)
 
     def test_policy_card_page_and_incomplete_answers(self):
@@ -1735,16 +1735,16 @@ class GoogleClassroomPolicy(GoogleClassroomAdminCenter):
         ravi = AIDLUser.objects.get(microsoft_id="google:s1")
         self.assertEqual(aup_store.pending_points(ravi, org), [])
 
-    def test_trial_has_3_free_topics_like_slack_and_teams(self):
+    def test_trial_has_2_free_topics_like_slack_and_teams(self):
         from api import policy_cards as pc
         self._school()
         page = self._company()
-        self.assertContains(page, "Your Trial includes 3 policy topics")
-        self.assertContains(page, "🆓 Free in your Trial", count=3)
-        self.assertContains(page, "⭐ Paid plan", count=11)
+        self.assertContains(page, "Your Trial includes 2 policy topics")
+        self.assertContains(page, "🆓 Free in your Trial", count=2)
+        self.assertContains(page, "⭐ Paid plan", count=12)
         self.assertContains(page, "See plans &amp; upgrade")
         titles = [t["title"] for t in page.context["topics"]]
-        self.assertEqual(titles[:3], [pc.SHORT[n] for n in pc.FREE_TOPICS])  # free ones first
+        self.assertEqual(titles[:2], [pc.SHORT[n] for n in pc.FREE_TOPICS])  # free ones first
         self.assertNotContains(page, "· point")
 
     def test_a_paid_topic_on_the_trial_shows_the_upgrade_page_and_cant_be_approved(self):
@@ -1753,7 +1753,7 @@ class GoogleClassroomPolicy(GoogleClassroomAdminCenter):
         self._company()
         page = self.client.get("/api/google-classroom/admin/policy/1/")
         self.assertContains(page, "is on the paid plans")
-        self.assertContains(page, "11 extra policy topics")
+        self.assertContains(page, "12 extra policy topics")
         self.client.post("/api/google-classroom/admin/policy/1/", {"action": "approve", "when": "today"})
         self.assertIsNone(aup_store.card(Organization.objects.get(pk=teacher.organization_id), 1))
 
@@ -1838,7 +1838,7 @@ class GoogleClassroomSetup(GoogleClassroomAidlClass):
         self.assertContains(page, "Back to Google Classroom")
         self.client.post("/api/google-classroom/admin/setup/", {"name": "Green Valley School", "students": "200"})
         self.client.post("/api/google-classroom/admin/setup/policy/", {
-            "action": "use", "speaker": "the Principal", "storage": "Google Drive", "report": "it@school.edu",
+            "action": "use", "storage": "Google Drive", "report": "it@school.edu",
             "tools": "Google Gemini"})
         saved = self.client.get("/api/google-classroom/admin/setup/policy/?saved=1")
         self.assertContains(saved, 'class="btn go back-to-classroom" href="https://classroom.google.com/c/aidl2"')
@@ -1874,32 +1874,32 @@ class GoogleClassroomSetup(GoogleClassroomAidlClass):
         self._sign_in(granted=ALL_SCOPES)
         self.client.post("/api/google-classroom/admin/setup/", {"name": "Green Valley School", "students": "200"})
         page = self.client.get("/api/google-classroom/admin/setup/policy/")
-        self.assertContains(page, 'value="the Principal"')
+        self.assertNotContains(page, 'name="speaker"')  # that question was cut
         self.assertContains(page, 'value="Google Drive"')
         self.assertContains(page, 'value="asha@school.edu"')
-        self.assertEqual(len(page.context["cards"]), 3)  # the Trial's 3 topics
+        self.assertEqual(len(page.context["cards"]), 2)  # the Trial's 2 topics
         self.assertFalse([c for c in page.context["cards"] if c["problems"]])
         org = self._org()
         self.assertFalse(admin_setup.started(org))
 
         resp = self.client.post("/api/google-classroom/admin/setup/policy/", {
-            "action": "use", "speaker": "the Head Teacher", "storage": "Google Drive",
+            "action": "use", "storage": "Google Drive",
             "report": "it@school.edu", "tools": "Google Gemini, NotebookLM"})
         self.assertEqual(resp["Location"], "/api/google-classroom/admin/setup/policy/?saved=1")
         org.refresh_from_db()
-        self.assertEqual(len(aup_store.cards(org)), 3)
+        self.assertEqual(len(aup_store.cards(org)), 2)
         self.assertTrue(card_approval.onboarding_ready(org))  # no approving by hand
         self.assertTrue(admin_setup.started(org))  # no Start button
         saved = self.client.get(resp["Location"])
         self.assertContains(saved, "Your AI policy is in use")
         self.assertContains(saved, "The programme has started")
-        self.assertContains(saved, "Enterprise covers your whole school")
+        self.assertContains(saved, "Advanced covers your whole school")
         self.assertNotContains(saved, "About how many students")  # this step only
         done = self.client.get("/api/google-classroom/admin/setup/done/")
         self.assertContains(done, "AIDL is ready for Green Valley School")
         self.assertContains(done, "Programme started")
-        self.assertContains(done, "Enterprise covers your whole school")  # ~200 students on a 5-student Trial
-        self.assertContains(done, "Inviting everyone automatically is part of Enterprise")
+        self.assertContains(done, "Advanced covers your whole school")  # ~200 students on a 5-student Trial
+        self.assertContains(done, "Inviting everyone automatically is part of Advanced")
         # Classroom's setup summary says it's done.
         self.assertIn("🎉 Setup done · 2 of 2", [m["title"] for m in self.fake.materials.values()])
 
@@ -1908,8 +1908,9 @@ class GoogleClassroomSetup(GoogleClassroomAidlClass):
 
         self._sign_in(granted=ALL_SCOPES)
         self.client.post("/api/google-classroom/admin/setup/", {"name": "Green Valley School", "students": "50"})
+        Organization.objects.update(plan="basic", seats_purchased=50)  # the storage answer belongs to a paid topic
         resp = self.client.post("/api/google-classroom/admin/setup/policy/", {
-            "action": "use", "speaker": "", "storage": "Google Drive", "report": "it@school.edu", "tools": "Gemini"})
+            "action": "use", "storage": "", "report": "it@school.edu", "tools": "Gemini"})
         self.assertContains(resp, "Please fix these first")
         self.assertEqual(aup_store.cards(self._org()), {})
         self.assertFalse(admin_setup.started(self._org()))
@@ -1922,14 +1923,14 @@ class GoogleClassroomSetup(GoogleClassroomAidlClass):
         GoogleCredential.objects.update(scopes=f"{ALL_SCOPES} https://www.googleapis.com/auth/classroom.rosters")
         self.client.post("/api/google-classroom/admin/setup/", {"name": "Green Valley School", "students": "1000+"})
         self.client.post("/api/google-classroom/admin/setup/policy/", {
-            "action": "use", "speaker": "the Principal", "storage": "Google Drive", "report": "it@school.edu",
+            "action": "use", "storage": "Google Drive", "report": "it@school.edu",
             "tools": "Google Gemini"})
         invited = sorted(i["userId"] for i in self.fake.invitations if i["courseId"] == "aidl2")
         self.assertTrue(invited)
         self.assertEqual(SchoolSetup.objects.get().invited["invited"], len(invited))
         done = self.client.get("/api/google-classroom/admin/setup/done/")
         self.assertContains(done, f"{len(invited)} student")
-        self.assertNotContains(done, "Enterprise covers")  # no limit: no upsell
+        self.assertNotContains(done, "Advanced covers")  # no limit: no upsell
 
     def test_without_an_aidl_class_the_steps_follow_each_other(self):
         self._sign_in()  # no Classroom permissions: no AIDL class to go back to

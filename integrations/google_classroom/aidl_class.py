@@ -631,7 +631,7 @@ def plan_text(org: Organization) -> str:
     current = plan_key(org)
     lines = ["Plans:"] + [f"{'👉 ' if key == current else '• '}{label}: {who(key)}"
                           for key, label in (("trial", "Trial (free)"), ("basic", "Basic"),
-                                             ("enterprise", "Enterprise"))]
+                                             ("enterprise", "Advanced"))]
     from .learners import removed_students
 
     row = AidlClass.objects.filter(organization_id=str(org.pk)).first()

@@ -427,9 +427,9 @@ class GoogleWorkspaceTests(TestCase):
 
 
 class PlansPageNameTests(TestCase):
-    """The website plans page calls Enterprise "Advanced" for Google Workspace companies only."""
+    """The top plan is called Advanced for every company (the stored plan code stays "enterprise")."""
 
-    def test_workspace_company_sees_advanced_others_enterprise(self):
+    def test_every_company_sees_advanced(self):
         from api import billing
 
         from .models import WorkspaceDomain
@@ -442,5 +442,5 @@ class PlansPageNameTests(TestCase):
             return {p["key"]: p["label"] for p in billing.catalog(org)["plans"]}
 
         self.assertEqual(labels(ws)["enterprise"], "Advanced")
-        self.assertEqual(labels(other)["enterprise"], "Enterprise")
+        self.assertEqual(labels(other)["enterprise"], "Advanced")
         self.assertEqual((billing.plan_label(ws, "enterprise"), billing.plan_label(ws, "basic")), ("Advanced", "Basic"))

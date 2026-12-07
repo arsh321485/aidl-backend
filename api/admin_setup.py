@@ -141,7 +141,7 @@ def accepted_count(org: Organization, item: str) -> int:
 
 
 def _upload_summary(org: Organization) -> dict:
-    """Uploaded AUP (Enterprise, aup_upload.py): allowed? and the newest
+    """Uploaded AUP (Advanced, aup_upload.py): allowed? and the newest
     upload that isn't in use yet."""
     from .aup_upload import can_upload, latest
 

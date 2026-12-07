@@ -1,4 +1,4 @@
-"""Enterprise "whole school" pages (school_directory.py).
+"""Advanced "whole school" pages (school_directory.py).
 
 GET  /api/google-classroom/admin/school/           the page: connect · which folders are students ·
                                                    count · "Send AIDL to all students" · progress

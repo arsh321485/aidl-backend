@@ -11,12 +11,12 @@ the Default package (12), the Basic package (24) and the full library
                 Default 12 + 92 from topics the admin
                 picks (no picks: the manager's Basic 24
                 first)
-    Enterprise  4 a week for a year = 208 cards:         4 a week, on days and
+    Advanced  4 a week for a year = 208 cards:         4 a week, on days and
                 Default 12 + 196 from all 15 topics      at a time the admin picks
 
 When the picked topics run out of cards, the rest come from all topics.
 
-Topic picks and the Enterprise schedule live in Organization.billing
+Topic picks and the Advanced schedule live in Organization.billing
 (billing.py), set when the admin upgrades on the website.
 
 User limit rules:
@@ -47,11 +47,11 @@ PLANS = {
               "cadence": "2 cards a week (Mon, Thu)", "picks_topics": False, "all_topics": False},
     "basic": {"label": "Basic", "max_users": None, "schedule": {"days": (0, 3), "hour": 10},
               "cadence": "2 cards a week (Mon, Thu)", "picks_topics": True, "all_topics": False},
-    "enterprise": {"label": "Enterprise", "max_users": None, "schedule": {"days": (0, 1, 3, 4), "hour": 10},
+    "enterprise": {"label": "Advanced", "max_users": None, "schedule": {"days": (0, 1, 3, 4), "hour": 10},
                    "cadence": "4 cards a week, on your schedule", "picks_topics": False, "all_topics": True,
                    "custom_schedule": True},
 }
-PACKAGE_LABELS = {"trial": "Default package", "basic": "Basic package", "enterprise": "Enterprise package"}
+PACKAGE_LABELS = {"trial": "Default package", "basic": "Basic package", "enterprise": "Advanced package"}
 _PACKAGES_FILE = Path(__file__).resolve().parent / "data" / "awareness_packages.json"
 
 
@@ -170,7 +170,7 @@ def package_cards(org: Organization) -> list[dict]:
 
 
 def schedule_of(org: Organization) -> dict:
-    """{"days": (Mon=0 …), "hour"} — Enterprise may have its own days and time."""
+    """{"days": (Mon=0 …), "hour"} — Advanced may have its own days and time."""
     base = dict(plan_of(org)["schedule"])
     custom = _billing(org).get("schedule") or {}
     if plan_of(org).get("custom_schedule") and custom.get("days"):

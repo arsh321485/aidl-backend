@@ -58,7 +58,7 @@ class Organization(models.Model):
     # The AUP built from the question bank (aup_store.py): draft + published.
     aup_data = models.TextField(blank=True, default="")
     # Plan choices (plans.py / billing.py), JSON: topics picked per plan,
-    # Enterprise delivery schedule, a pending upgrade and the history.
+    # Advanced delivery schedule, a pending upgrade and the history.
     billing = models.TextField(blank=True, default="")
     # Company logo (PNG, base64) uploaded in the Slack Admin Center — shown on
     # the licence image as the header logo and a faint watermark.
@@ -550,7 +550,7 @@ class OAuthState(models.Model):
 
 
 class InternalTestOrganization(Organization):
-    """Django Admin's view of our own Slack test organizations (switch Trial / Enterprise)."""
+    """Django Admin's view of our own Slack test organizations (switch Trial / Advanced)."""
 
     class Meta:
         proxy = True

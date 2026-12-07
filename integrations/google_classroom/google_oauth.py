@@ -169,7 +169,7 @@ DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
 ROSTERS_SCOPE = "https://www.googleapis.com/auth/classroom.rosters"
 OPTIONAL_SCOPES = {DRIVE_SCOPE, ROSTERS_SCOPE}  # sign-ins from before AIDL asked for these still work
 
-# Enterprise "whole school" (school_directory.py), asked only of the school's Google Workspace admin:
+# Advanced "whole school" (school_directory.py), asked only of the school's Google Workspace admin:
 # read the school's accounts and folders (organisational units) to find every student, and add
 # them straight into the AIDL class (an admin adds without an invitation).
 SCHOOL_SCOPES = (

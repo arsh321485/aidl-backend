@@ -3,7 +3,7 @@
     Plan        Teachers (AIDL admins)      Students (learners)
     Trial       2                           5
     Basic       10                          none: a teachers-only plan
-    Enterprise  no limit                    no limit: the whole school, any number
+    Advanced  no limit                    no limit: the whole school, any number
 
 - Teachers = AIDL admins. A teacher takes the course by joining the AIDL class
   as a student with their own account (learners.py lets admins answer cards).
@@ -28,8 +28,8 @@ LIMITS = {
     "enterprise": {"teachers": None, "students": None},  # None = no limit
 }
 
-# Enterprise has no student limit, but the shared licence code (api.licensing.seats_left,
-# api.plans.can_join) counts seats bought. An Enterprise school's seats are kept at least this
+# Advanced has no student limit, but the shared licence code (api.licensing.seats_left,
+# api.plans.can_join) counts seats bought. An Advanced school's seats are kept at least this
 # high (unlimited_seats), so those never run out; Classroom shows "unlimited".
 UNLIMITED_SEATS = 1_000_000
 
@@ -54,7 +54,7 @@ def can_add_teacher(org: Organization) -> bool:
 
 
 def student_room(org: Organization) -> int:
-    """How many more students the plan has seats for (Enterprise: the seats bought)."""
+    """How many more students the plan has seats for (Advanced: the seats bought)."""
     if plan_key(org) == "enterprise":
         return UNLIMITED_SEATS
     limit = limits(org)["students"]
@@ -121,7 +121,7 @@ def summary(org: Organization) -> dict:
     lim = limits(org)
     students_limit = lim["students"]
     if students_limit is None and plan_key(org) != "enterprise":
-        students_limit = user_limit(org)  # None = unlimited (Enterprise)
+        students_limit = user_limit(org)  # None = unlimited (Advanced)
     return {
         "label": PLANS[plan_key(org)]["label"],
         "teachers_used": teachers_used(org), "teachers_limit": lim["teachers"],

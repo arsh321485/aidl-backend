@@ -342,7 +342,7 @@ def _plan_line(d: dict) -> dict | None:
         return None
     a = st["approvals"]
     logo = ("on your cards and licences" if d.get("has_logo") else "not added yet") if p.get("plan") != "trial" \
-        else "Basic and Enterprise plans"
+        else "Basic and Advanced plans"
     if p.get("trial"):  # a few cards fit in the Trial's days
         return _context(f"Awareness cards: *{p['cards']} during your Trial*, {a['approved']} approved  ·  "
                         f"{p['cadence']}  ·  Company logo: {logo}")

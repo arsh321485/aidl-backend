@@ -1,5 +1,5 @@
 """Hand Slack the awareness cards that are now within its 120-day
-scheduling window (a year of Basic / Enterprise cards can't be scheduled at once),
+scheduling window (a year of Basic / Advanced cards can't be scheduled at once),
 close finished Trials (trial.py), and remind admins about cards waiting for approval
 (card_approval.remind). Run daily, e.g. a Render cron job:
 

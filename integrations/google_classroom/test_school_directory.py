@@ -1,4 +1,4 @@
-"""Enterprise "whole school": the IT admin connects, AIDL finds every student and adds them
+"""Advanced "whole school": the IT admin connects, AIDL finds every student and adds them
 straight into the AIDL class. Google is faked.
 
     python manage.py test integrations.google_classroom.test_school_directory
@@ -162,7 +162,7 @@ class WholeSchool(TestCase):
         Organization.objects.update(plan="basic")
         self._sign_in(self.teacher)
         page = self.client.get("/api/google-classroom/admin/school/")
-        self.assertContains(page, "part of the <b>Enterprise</b> plan")
+        self.assertContains(page, "part of the <b>Advanced</b> plan")
         self.assertNotIn("it_admin_link", page.context)
 
     def test_teacher_gets_a_link_for_the_it_admin(self):
@@ -299,7 +299,7 @@ class WholeSchool(TestCase):
         self.fake.users["/Students"].append(self.fake.user("s5", "New Kid"))
         school_directory.sync_due()
         self.assertNotIn("s5", self.fake.added)
-        self.assertIn("Enterprise", SchoolDirectory.objects.get().error)
+        self.assertIn("Advanced", SchoolDirectory.objects.get().error)
 
     def test_disconnect(self):
         self._connect()

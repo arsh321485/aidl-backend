@@ -12,7 +12,7 @@ GoogleStudent     a student of one of those classes (Google's roster). When the 
                   in the AIDL programme (step 3), aidl_user_id links the AIDL learner.
 SchoolSetup       the admin's short setup after sign-up: approximate student / teacher
                   numbers, and when the school's AI policy was confirmed (onboarding.py).
-SchoolDirectory   Enterprise "whole school": the school's Google Workspace admin let AIDL read
+SchoolDirectory   Advanced "whole school": the school's Google Workspace admin let AIDL read
                   the school's accounts, so every student is added straight into the AIDL class
                   (school_directory.py).
 """

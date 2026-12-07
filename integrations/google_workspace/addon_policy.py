@@ -7,8 +7,8 @@ Slack, Teams and Classroom Admin Centers; only the cards are ours.
                                a preview of the card, "Add to our policy"
     upload_offer(event, ...)   on an email with a policy file attached: "Use this file"
 
-The admin chooses which topics go in (Trial: 2 topics, paid plans: all 14). Workspace's Trial has
-one topic fewer than Slack/Teams/Classroom (TRIAL_TOPICS, without Data Classification). Paid plans can also
+The admin chooses which topics go in (Trial: 2 topics, paid plans: all 14: the same two as Slack, Teams and
+Classroom, api.policy_cards.FREE_TOPICS, since Data Classification left the Trial in Dec 2026). Paid plans can also
 use their own policy file: Gmail cards can't pick a file, so the admin opens the email that has it
 attached and AIDL reads it from there (google_api.attachment) and turns it into the 14 cards
 (api/aup_upload.py, the same as the other platforms).

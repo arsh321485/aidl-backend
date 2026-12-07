@@ -34,9 +34,9 @@ class OAuthStateAdmin(admin.ModelAdmin):
 
 @admin.register(InternalTestOrganization)
 class InternalTestOrganizationAdmin(admin.ModelAdmin):
-    """Switch our own Slack test organizations between Trial and Enterprise (no payment)."""
+    """Switch our own Slack test organizations between Trial and Advanced (no payment)."""
 
-    PLANS = [("trial", "Trial"), ("enterprise", "Enterprise")]
+    PLANS = [("trial", "Trial"), ("enterprise", "Advanced")]
     list_display = ("name", "slack_team_id", "plan")
     list_editable = ("plan",)
     fields = ("name", "slack_team_id", "plan")

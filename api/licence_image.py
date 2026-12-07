@@ -2,7 +2,7 @@
 Pillow so Slack can show it in an image block. The website draws the same
 design as SVG (aidl-frontend/src/lib/licenceSvg.ts): change both together.
 
-On Basic and Enterprise with a logo uploaded (Organization.logo_data) the
+On Basic and Advanced with a logo uploaded (Organization.logo_data) the
 company name is a large, faint watermark behind the details, so the licence
 can't be passed off as anyone else's. Trial licences carry no watermark.
 
@@ -148,7 +148,7 @@ def _logo(org) -> Image.Image | None:
 
 
 def brand_logo(org) -> Image.Image | None:
-    """The company logo on licences and cards — Basic and Enterprise only
+    """The company logo on licences and cards — Basic and Advanced only
     (Trial shows the AIDL mark)."""
     if org is None or getattr(org, "plan", "trial") not in ("basic", "enterprise"):
         return None

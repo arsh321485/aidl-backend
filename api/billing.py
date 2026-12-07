@@ -1,8 +1,8 @@
 """Plan upgrades from the website (plans.py has the plans themselves).
 
 The admin opens the plans page from Slack (Admin Center → Upgrade plan),
-picks the next plan, the topics its cards come from (Basic; Enterprise
-covers all topics) and — for Enterprise — the delivery days and time,
+picks the next plan, the topics its cards come from (Basic; Advanced
+covers all topics) and — for Advanced — the delivery days and time,
 previews the first cards (blurred) and goes to checkout.
 
 Checkout:
@@ -59,20 +59,8 @@ def _price(plan: str) -> str:
 
 # ---------- what the plans page shows ----------
 
-def _is_google_workspace(org: Organization) -> bool:
-    from django.apps import apps
-
-    try:
-        WorkspaceDomain = apps.get_model("google_workspace", "WorkspaceDomain")
-    except LookupError:
-        return False
-    return WorkspaceDomain.objects.filter(organization_id=str(org.pk)).exists()
-
-
 def plan_label(org: Organization, plan: str) -> str:
-    """The plan's name for this company. Google Workspace companies call Enterprise "Advanced"."""
-    if plan == "enterprise" and _is_google_workspace(org):
-        return "Advanced"
+    """The plan's name. The stored plan code stays "enterprise"; people see Advanced, everywhere (Dec 2026)."""
     return plans.PLANS[plan]["label"]
 
 
@@ -80,11 +68,10 @@ def catalog(org: Organization) -> dict:
     current = plans.plan_key(org)
     data = _load(org)
     items = []
-    workspace = _is_google_workspace(org)
     for key in plans.ORDER:
         p = plans.PLANS[key]
         items.append({
-            "key": key, "label": "Advanced" if workspace and key == "enterprise" else p["label"], "price": _price(key),
+            "key": key, "label": p["label"], "price": _price(key),
             "cards": plans.total_cards(key),
             "cadence": p["cadence"], "users": p["max_users"] or "As many as you buy",
             "picks_topics": p["picks_topics"], "all_topics": p["all_topics"],
@@ -262,7 +249,7 @@ def promo_available(org: Organization, user: AIDLUser) -> bool:
 
 
 def redeem(org: Organization, by: AIDLUser, code: str) -> None:
-    """Turn on Enterprise for internal testing. Raises UpgradeError; never reaches Stripe. Everything is judged
+    """Turn on Advanced for internal testing. Raises UpgradeError; never reaches Stripe. Everything is judged
     on the organization the caller's own account belongs to (the caller checks billing permission)."""
     if not org.slack_team_id:
         raise UpgradeError({"promo_code": "Promo codes only work for organizations using Slack."})
@@ -281,9 +268,9 @@ def redeem(org: Organization, by: AIDLUser, code: str) -> None:
 
 def set_internal_plan(org: Organization, plan: str, by_name: str) -> None:
     """Django Admin: switch one of our own test organizations between Trial and
-    Enterprise. The same activation as a code; no payment."""
+    Advanced. The same activation as a code; no payment."""
     if not internal_workspace(org) or plan not in ("trial", "enterprise"):
-        raise UpgradeError({"plan": "Only our own test workspaces can be switched, to Trial or Enterprise."})
+        raise UpgradeError({"plan": "Only our own test workspaces can be switched, to Trial or Advanced."})
     if plan == "trial":
         from . import trial
 

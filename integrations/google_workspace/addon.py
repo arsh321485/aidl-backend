@@ -393,7 +393,7 @@ def _first_name(user: AIDLUser) -> str:
     return (user.first_name or user.full_name or "there").split()[0]
 
 
-# Plan names shown in Google Workspace. The plan code stays "enterprise"; Workspace calls it Advanced.
+# Plan names shown in Google Workspace. The plan code stays "enterprise"; people see Advanced (same as everywhere).
 PLAN_NAMES = {"enterprise": "Advanced"}
 
 

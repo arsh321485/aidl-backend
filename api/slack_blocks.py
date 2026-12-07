@@ -95,7 +95,7 @@ def _locked(n: int, title: str, after: str) -> dict:
 
 
 def _upload_line(st: dict) -> dict | None:
-    """Where an uploaded AUP (Enterprise) stands, if one isn't in use yet."""
+    """Where an uploaded AUP (Advanced) stands, if one isn't in use yet."""
     up = st.get("aup_upload") or {}
     if up.get("status") == "processing":
         return _context(f"⏳ AIDL is writing your 14 cards from _{up['file_name']}_ — you'll get a message when "
@@ -368,7 +368,7 @@ def _plan_line(d: dict) -> list:
         block["accessory"] = _button("⬆️ Upgrade plan" if p.get("can_upgrade", True) else "⚙️ Change schedule",
                                      "aidl_upgrade", value="upgrade", style="primary" if p.get("can_upgrade") else "")
     if d.get("can_admins") and p.get("plan") == "trial":
-        return [block, _section("🖼️  *Company logo on cards & licences:* _available on the Basic and Enterprise "
+        return [block, _section("🖼️  *Company logo on cards & licences:* _available on the Basic and Advanced "
                                 "plans_")]
     if d.get("can_admins"):
         logo = _section("🖼️  *Company logo on cards & licences:* " + ("✅ set" if d.get("has_logo") else

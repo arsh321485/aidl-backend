@@ -96,7 +96,7 @@ def topics_view(org: Organization, meta: dict, notice: str = "") -> dict:
     from .aup_upload import can_upload
 
     blocks = [_banner(org, "Pick one topic · about 1 minute"),
-              _ctx("Your Trial includes 3 policy topics. Choose the ones relevant to your organisation and send them to your team for acknowledgement."
+              _ctx(f"Your Trial includes {len(pc.FREE_TOPICS)} policy topics. Choose the ones relevant to your organisation and send them to your team for acknowledgement."
                    if _trial(org) else
                    "Each topic is one short card your team agrees to. Send as many as you like, in any order.")]
     if notice:
@@ -159,7 +159,7 @@ def _day(iso: str) -> str:
 
 # ---------- paid topics (Trial) ----------
 
-PERKS = ("All 14 policy topics, not just 3",
+PERKS = (f"All {len(pc.TOPICS)} policy topics, not just {len(pc.FREE_TOPICS)}",
          "Upload your own AUP and let AIDL turn it into cards",
          "Your company logo on every card and licence",
          "Up to 208 awareness cards a year, on a schedule you choose",
@@ -169,9 +169,9 @@ PERKS = ("All 14 policy topics, not just 3",
 def locked_view(org: Organization, n: int, meta: dict, url: str = "") -> dict:
     """The popup a Trial admin gets from a paid topic: what it is, what a paid plan adds, one button."""
     blocks = [{"type": "header", "text": _text(f"🔒 {pc.SHORT[n]} is on the paid plans")},
-              _md_section(f"{pc.ICONS[n]} *{pc.SHORT[n]}* is one of the *11 extra policy topics* that come with Basic and "
-                          "Enterprise. Your Trial includes *Passwords & Sign-in*, *Email, Chat & Social Media* and "
-                          "*Data Classification*."),
+              _md_section(f"{pc.ICONS[n]} *{pc.SHORT[n]}* is one of the *{pc.trial_summary()['paid']} extra policy topics* that "
+                          "come with Basic and Advanced. Your Trial includes "
+                          + " and ".join(f"*{t}*" for t in pc.trial_summary()["names"]) + "."),
               {"type": "divider"},
               _md_section("*⭐ What you unlock*\n" + "\n".join(f"•  {p}" for p in PERKS))]
     if url:

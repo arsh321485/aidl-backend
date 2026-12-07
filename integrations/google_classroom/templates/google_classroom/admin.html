@@ -41,7 +41,7 @@
     🎓 Students {% if limits.teachers_only %}not included (teachers-only plan){% else %}{{ limits.students_used }} / {% if limits.students_limit is None %}unlimited{% else %}{{ limits.students_limit }}{% endif %}{% endif %}{% if setup.students %} · expected about {{ setup.students|lower }}{% endif %}</p>
   {% if limits.teachers_only %}<div class="error" role="alert" style="margin-top:8px">⛔ Your {{ limits.label }} plan is for teachers only. Don't invite students to the AIDL class in Google Classroom: AIDL cancels their invitations automatically. Upgrade your plan to add students.</div>{% endif %}
   {% if plan.full %}<div class="error" role="alert" style="margin-top:8px">Your plan is full ({{ plan.used }} of {{ plan.limit }} seats). New students can't join until you upgrade or remove someone.</div>{% endif %}
-  {% if setup.hint and not limits.teachers_only %}<p class="notice" style="margin-top:8px">⭐ You expect {{ setup.hint.estimate|lower }} students; your {{ setup.hint.plan }} plan covers {{ setup.hint.limit }}. Enterprise covers your whole school with no limit.</p>{% endif %}
+  {% if setup.hint and not limits.teachers_only %}<p class="notice" style="margin-top:8px">⭐ You expect {{ setup.hint.estimate|lower }} students; your {{ setup.hint.plan }} plan covers {{ setup.hint.limit }}. Advanced covers your whole school with no limit.</p>{% endif %}
 </section>
 {% endif %}
 
@@ -62,7 +62,7 @@
 
 <section class="box flat">
   <h2>👥 Add students</h2>
-  <p class="muted">Invite students to the AIDL class: from your other classes in one click, by pasting their emails, or the whole school at once (Enterprise). You can add more any time.</p>
+  <p class="muted">Invite students to the AIDL class: from your other classes in one click, by pasting their emails, or the whole school at once (Advanced). You can add more any time.</p>
   <div class="row">
     <a class="btn go" href="{% url 'google-classroom-classes' %}">📨 Invite students</a>
     <a class="btn" href="{% url 'google-classroom-admin-school' %}">🌐 Whole school</a>

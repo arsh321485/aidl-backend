@@ -244,7 +244,7 @@ def _tell_admins(org: Organization) -> None:
         return
     text = (f"⏰ *{org.name}'s {trial_days()}-day AIDL Trial has ended.* Awareness cards have stopped and new people "
             "can't earn a licence until you upgrade. Everything your team has done is kept, and upgrading to "
-            "Enterprise or Basic extends their licences. Open *Upgrade plan* in the Admin Center.")
+            "Advanced or Basic extends their licences. Open *Upgrade plan* in the Admin Center.")
     slack_client.send_dm(token, org, admin.microsoft_id.split(":")[-1], text="Your AIDL Trial has ended",
                          blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}])
 

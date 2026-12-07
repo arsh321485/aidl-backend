@@ -887,13 +887,13 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
                                    view.get("id", ""), view.get("private_metadata") or "{}")
         return HttpResponse(status=200)
 
-    # Upload your own AUP (Enterprise): the file popup, and the cards' review.
+    # Upload your own AUP (Advanced): the file popup, and the cards' review.
     if org is not None and d["can_policy"] and action_id in ("aidl_aup_upload_open", "aidl_aup_upload_review"):
         in_modal = bool((payload.get("view") or {}).get("id"))
         meta = {"channel_id": (payload.get("channel") or {}).get("id") or org.slack_channel_id}
         if action_id == "aidl_aup_upload_open":
             view = aup_upload_slack.upload_view(org, meta) if aup_upload.can_upload(org) else \
-                aup_upload_slack.review_view(org, None, notice="Uploading your own AUP is part of the Basic and Enterprise plans.")
+                aup_upload_slack.review_view(org, None, notice="Uploading your own AUP is part of the Basic and Advanced plans.")
         else:
             view = aup_upload_slack.review_view(org, aup_upload.latest(org))
         _open_modal(org, payload.get("trigger_id", ""), view, push=in_modal)
@@ -964,7 +964,7 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
         return HttpResponse(status=200)
 
     if org is not None and action_id == "aidl_logo_open" and d["can_admins"] and org.plan == "trial":
-        _reply(response_url, text="🖼️ The company logo on cards and licences comes with the Basic and Enterprise "
+        _reply(response_url, text="🖼️ The company logo on cards and licences comes with the Basic and Advanced "
                                   "plans — use ⬆️ Upgrade plan.")
         return HttpResponse(status=200)
 

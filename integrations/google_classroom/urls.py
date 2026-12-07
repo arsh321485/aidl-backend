@@ -37,7 +37,7 @@ urlpatterns = [
     path("admin/upgrade/", admin_views.upgrade, name="google-classroom-admin-upgrade"),
     path("admin/plans/", admin_views.plans, name="google-classroom-admin-plans"),
     path("admin/coverage.csv", admin_views.coverage, name="google-classroom-admin-coverage"),
-    # Enterprise: the whole school (the IT admin adds every student)
+    # Advanced: the whole school (the IT admin adds every student)
     path("admin/school/", school_views.page, name="google-classroom-admin-school"),
     path("admin/school/action/", school_views.action, name="google-classroom-admin-school-action"),
     path("admin/school/connect/", school_views.connect, name="google-classroom-admin-school-connect"),

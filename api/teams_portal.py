@@ -660,7 +660,7 @@ def policy(request, user, org):
                        "locked": pc.is_locked(org, n), "free": n in pc.FREE_TOPICS})
     on_trial = any(t["locked"] for t in topics)
     return _render(request, user, org, "policy.html", topics=topics, done=len(states), upload_allowed=can_upload(org),
-                   on_trial=on_trial, perks=policy_cards_slack.PERKS, can_upgrade=_can(user)["can_billing"])
+                   on_trial=on_trial, trial=pc.trial_summary(), perks=policy_cards_slack.PERKS, can_upgrade=_can(user)["can_billing"])
 
 
 def _options(q: dict, value) -> list[dict]:
@@ -720,7 +720,8 @@ def policy_card(request, user, org, n: int):
         return redirect("teams-app-policy")
     if pc.is_locked(org, n):  # a paid topic on the Trial
         return _render(request, user, org, "policy_locked.html", title=pc.SHORT[n], icon=pc.ICONS[n],
-                       perks=policy_cards_slack.PERKS, can_upgrade=_can(user)["can_billing"])
+                       perks=policy_cards_slack.PERKS, can_upgrade=_can(user)["can_billing"],
+                       trial=pc.trial_summary())
     a, when, day, errors = aup_store.answers(org), "today", "", {}
     if request.method == "POST":
         post = request.POST.copy()
@@ -766,7 +767,7 @@ def upload_page(request, user, org):
     if not _can(user)["can_policy"]:
         return _denied(request, user, org)
     if not aup_upload.can_upload(org):
-        return _message(request, "A paid feature", "Uploading your own AUP is part of the Basic and Enterprise plans.",
+        return _message(request, "A paid feature", "Uploading your own AUP is part of the Basic and Advanced plans.",
                         user=user, org=org)
     if request.method == "POST":
         upfile = request.FILES.get("file")
@@ -820,7 +821,7 @@ def logo(request, user, org):
     back = reverse("teams-app-admin")
     if org.plan not in ("basic", "enterprise"):
         return _message(request, "A paid feature", "Your company logo on cards and licences is part of the Basic and "
-                        "Enterprise plans.", user=user, org=org)
+                        "Advanced plans.", user=user, org=org)
     if request.method != "POST":
         return _render(request, user, org, "logo.html")
     upfile = request.FILES.get("file")

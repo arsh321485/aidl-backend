@@ -80,7 +80,7 @@ def policy(request, user, org):
     answers = aup_store.answers(org, with_tools=False)["answers"]
     states = pc.statuses(org)
     topics = []
-    # Like Slack and Teams: the Trial includes 3 topics (shown first); the other 11 are paid (api.policy_cards).
+    # Like Slack and Teams: the Trial includes the free topics (shown first); the rest are paid (api.policy_cards).
     for n in pc.ordered(org):
         st = states.get(n) or {"state": "new"}
         qs = len(pc.questions(n, answers)) + (1 if n == 7 else 0)
@@ -97,7 +97,7 @@ def _upsell(org, user) -> dict:
 
     from .admin_center import can
 
-    return {"perks": PERKS, "can_upgrade": can(org, user)["billing"]}
+    return {"perks": PERKS, "can_upgrade": can(org, user)["billing"], "trial": pc.trial_summary()}
 
 
 def _url(name, *args):
@@ -157,7 +157,7 @@ def upload(request, user, org):
     if not _can(org, user)["policy"]:
         return _denied(request)
     if not aup_upload.can_upload(org):
-        return _message(request, "A paid feature", "Uploading your own AUP is part of the Basic and Enterprise plans.")
+        return _message(request, "A paid feature", "Uploading your own AUP is part of the Basic and Advanced plans.")
     if request.method == "POST":
         upfile = request.FILES.get("file")
         if upfile is None:
@@ -211,7 +211,7 @@ def logo(request, user, org):
         return _denied(request)
     if org.plan not in PAID:
         return _message(request, "A paid feature", "Your school's logo on cards and licences is part of the Basic "
-                        "and Enterprise plans.")
+                        "and Advanced plans.")
     if request.method != "POST":
         return _render(request, user, org, "policy/logo.html", tab="home")
     upfile = request.FILES.get("file")
