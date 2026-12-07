@@ -1,0 +1,55 @@
+{
+  "display_information": {
+    "name": "AIDL (dev)",
+    "description": "Development copy of AIDL, the AI Driving Licence. For testing only: it talks to the Render dev backend.",
+    "background_color": "#14140F",
+    "long_description": "Development test of AIDL's Slack programme: the Admin Center, policy cards, awareness cards and the AI Driving Licence. This app is connected to AIDL's development backend, never to production."
+  },
+  "features": {
+    "app_home": {
+      "home_tab_enabled": true,
+      "messages_tab_enabled": true,
+      "messages_tab_read_only_enabled": false
+    },
+    "bot_user": {
+      "display_name": "AIDL (dev)",
+      "always_online": false
+    }
+  },
+  "oauth_config": {
+    "redirect_urls": [
+      "https://aidl-backend.onrender.com/api/auth/slack/callback/"
+    ],
+    "scopes": {
+      "user": ["email", "openid", "profile"],
+      "bot": [
+        "channels:manage",
+        "channels:join",
+        "channels:read",
+        "groups:read",
+        "groups:write",
+        "chat:write",
+        "users:read",
+        "users:read.email",
+        "im:write",
+        "im:history",
+        "files:write",
+        "files:read"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://aidl-backend.onrender.com/api/slack/events/",
+      "bot_events": ["app_home_opened", "member_joined_channel", "member_left_channel"]
+    },
+    "interactivity": {
+      "is_enabled": true,
+      "request_url": "https://aidl-backend.onrender.com/api/slack/interactions/",
+      "message_menu_options_url": "https://aidl-backend.onrender.com/api/slack/interactions/"
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}
