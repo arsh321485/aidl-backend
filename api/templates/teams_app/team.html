@@ -24,13 +24,14 @@
   <h2>Team progress</h2>
   <p class="muted">{{ progress.members }} member{{ progress.members|pluralize }} · 🪪 {{ progress.licensed }} licensed · 📖 {{ progress.highway_code }} Highway Code · 🚦 {{ progress.traffic_light }} Traffic Light · 📄 {{ progress.aup }} policy{% if progress.waiting_seat %} · ⏳ {{ progress.waiting_seat }} waiting for a seat{% endif %}</p>
   <div class="scroll"><table>
-    <thead><tr><th>Name</th><th>Status</th><th>Policy cards</th><th>Cards acknowledged</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Status</th><th>Policy cards</th><th>AI-policy cards</th><th>Awareness cards</th><th></th></tr></thead>
     <tbody>
     {% for r in progress.rows %}
       <tr><td><b>{{ r.name }}</b><br><span class="muted">{{ r.email }}</span></td><td>{{ r.label }}</td><td>{{ r.aup_points }}</td>
+        <td>{% if r.ai.ai_total %}{{ r.ai.ai_done }} of {{ r.ai.ai_total }}{% else %}—{% endif %}</td>
         <td>{% if r.acks %}{{ r.acks.0 }} of {{ r.acks.1 }}{% if r.acks.2 %} · ⏰ {{ r.acks.2 }} overdue{% endif %}{% else %}—{% endif %}</td>
         <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ r.id }}"><button class="btn sm no">Remove</button></form></td></tr>
-    {% empty %}<tr><td colspan="5" class="muted">Nobody yet.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="6" class="muted">Nobody yet.</td></tr>{% endfor %}
     </tbody>
   </table></div>
   {% if progress.removed %}<h3 style="margin-top:12px">Removed</h3>

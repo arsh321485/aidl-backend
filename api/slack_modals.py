@@ -487,7 +487,7 @@ def coverage_view(org: Organization, download_url: str = "", note: str = "") -> 
     data = coverage_data(org)
     rows = data["rows"]
     blocks = [
-        {"type": "section", "text": _md("Every team member with their license class, AUP signature and the reference cards they've received.")},
+        {"type": "section", "text": _md("Every team member with their licence, AUP signature and the cards they've acknowledged.")},
         {"type": "section", "fields": [
             _md(f"*MEMBERS*\n{len(rows)}"),
             _md(f"*LICENSED*\n{data['licensed']}"),
@@ -501,8 +501,11 @@ def coverage_view(org: Organization, download_url: str = "", note: str = "") -> 
     for r in shown:
         licence = f"`{r['license_number']}`" if r["license_number"] else "no licence yet"
         aup = "✅ AUP signed" if r["aup_signed"] == "yes" else "❌ AUP unsigned"
+        done = r["ai_policy_cards_acknowledged"] + r["awareness_cards_acknowledged"]
+        sent = r["ai_policy_cards_sent"] + r["awareness_cards_received"]
         blocks.append({"type": "section", "text": _md(
-            f"*{r['name'] or r['email']}* · {r['role'].title()}\n{r['email']}\n{licence} · {aup} · {r['cards_received']} cards")})
+            f"*{r['name'] or r['email']}* · {r['role'].title()}\n{r['email']}\n{licence} · {aup} · "
+            f"{done} of {sent} cards acknowledged")})
     if len(rows) > len(shown):
         blocks.append({"type": "context", "elements": [_md(f"…and {len(rows) - len(shown)} more in the CSV file.")]})
     if not rows:

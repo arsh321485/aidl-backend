@@ -577,15 +577,18 @@ def _traffic_lights(fx: dict, chosen: list[str]) -> list[dict]:
 
 COVERAGE_COLUMNS = ("name", "email", "role", "status", "highway_code_accepted", "traffic_light_accepted",
                     "license_number", "license_issued", "aup_signed", "aup_accepted",
-                    "cards_received")
+                    "ai_policy_cards_acknowledged", "ai_policy_cards_sent",
+                    "awareness_cards_acknowledged", "awareness_cards_received")
 
 
 def coverage_data(org) -> dict:
-    """Every member with licence, AUP status and cards received — used
+    """Every member with licence, AUP status and the cards they have acknowledged — used
     by the Slack popup, the CSV file sent in Slack and the web page."""
+    from .learner_progress import team_counts
     from .licensing import STATUS_LABELS, team_progress
 
-    cards_sent = CardRequest.objects.filter(organization_id=str(org.pk), status=CardRequest.Status.SENT).count()
+    progress = team_progress(org)["rows"]
+    counts = team_counts(org, [p["member"] for p in progress])
     day = lambda d: d.strftime("%Y-%m-%d") if d else ""  # noqa: E731
     rows = [
         {
@@ -599,16 +602,19 @@ def coverage_data(org) -> dict:
             "license_issued": day(p["member"].licence_issued_at),
             "aup_signed": "yes" if p["member"].aup_signed else "no",
             "aup_accepted": day(p["aup_at"]) or f"{p['aup_points']}/14 points",
-            "cards_received": cards_sent,
+            "ai_policy_cards_acknowledged": counts[str(p["member"].pk)]["ai_done"],
+            "ai_policy_cards_sent": counts[str(p["member"].pk)]["ai_total"],
+            "awareness_cards_acknowledged": counts[str(p["member"].pk)]["aw_done"],
+            "awareness_cards_received": counts[str(p["member"].pk)]["aw_received"],
         }
-        for p in team_progress(org)["rows"]
+        for p in progress
     ]
     return {
         "org_name": org.name,
         "rows": rows,
         "licensed": sum(1 for r in rows if r["license_number"]),
         "unsigned": sum(1 for r in rows if r["aup_signed"] == "no"),
-        "cards_sent": cards_sent,
+        "cards_sent": sum(r["ai_policy_cards_sent"] + r["awareness_cards_received"] for r in rows),
     }
 
 

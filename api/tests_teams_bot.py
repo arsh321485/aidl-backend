@@ -641,6 +641,122 @@ class LearnerProgressTests(_BotCase):
                                                           ensure_ascii=False))
 
 
+class CardRecordTests(_BotCase):
+    """What an admin sees per person (Team progress, export) and what a learner can look up again."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_programme()
+        self.licence(self.a)
+        self.paw = [{"id": "who-it-covers", "title": "Who this policy covers"},
+                    {"id": "never-ai", "title": "Never paste into AI"}, {"id": "no-systems", "title": "Not allowed"}]
+        p = patch("api.policy_awareness.approved", side_effect=lambda org: self.paw)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def licence(self, user):
+        user.licence_issued, user.licence_number = True, "AIDL-0001-0001"
+        user.licence_issued_at = timezone.now()
+        user.save()
+
+    def sent(self, user, no, acked=False):
+        return PackageDelivery.objects.create(
+            organization_id=str(self.org.pk), user_id=str(user.pk), package="basic", card_no=no, post_order=int(no),
+            post_at=timezone.now(), status="sent", acked_at=timezone.now() if acked else None)
+
+    def ack_paw(self, user, card_id):
+        Acknowledgement.objects.create(organization_id=str(self.org.pk), user_id=str(user.pk),
+                                       item=f"paw_{card_id}", version="v1")
+
+    def test_counts_ai_policy_and_awareness_cards_per_person(self):
+        from .learner_progress import team_counts
+        from .licensing import acknowledge
+
+        for card in ("who-it-covers", "never-ai"):
+            self.ack_paw(self.a, card)
+        self.sent(self.a, "001", acked=True)
+        self.sent(self.a, "002")
+        self.sent(self.b, "001", acked=True)  # someone else's
+        c = team_counts(self.org, [self.a, self.b])
+        self.assertEqual(c[str(self.a.pk)], {"ai_done": 2, "ai_total": 3, "aw_done": 1, "aw_received": 2})
+        # b has no licence yet: the AI-policy cards only go out after the licence
+        self.assertEqual(c[str(self.b.pk)], {"ai_done": 0, "ai_total": 0, "aw_done": 1, "aw_received": 1})
+
+    def test_an_acknowledgement_of_a_card_that_is_no_longer_approved_is_not_counted(self):
+        from .learner_progress import team_counts
+        from .licensing import acknowledge
+
+        self.ack_paw(self.a, "retired-card")
+        self.assertEqual(team_counts(self.org, [self.a])[str(self.a.pk)]["ai_done"], 0)
+
+    def test_the_export_has_per_person_card_columns_and_no_misleading_total(self):
+        from .licensing import acknowledge
+        from .slack_cards import COVERAGE_COLUMNS, coverage_csv, coverage_data
+
+        self.ack_paw(self.a, "never-ai")
+        self.sent(self.a, "001", acked=True)
+        self.sent(self.a, "002")
+        self.assertNotIn("cards_received", COVERAGE_COLUMNS)
+        rows = {r["name"]: r for r in coverage_data(self.org)["rows"]}
+        a, b = rows["Ravi Member"], rows["Bina Member"]
+        self.assertEqual((a["ai_policy_cards_acknowledged"], a["ai_policy_cards_sent"],
+                          a["awareness_cards_acknowledged"], a["awareness_cards_received"]), (1, 3, 1, 2))
+        self.assertEqual((b["ai_policy_cards_sent"], b["awareness_cards_received"]), (0, 0))
+        text = coverage_csv(list(rows.values()))
+        self.assertIn("ai_policy_cards_acknowledged,ai_policy_cards_sent,awareness_cards_acknowledged,"
+                      "awareness_cards_received", text.splitlines()[0])
+        self.assertEqual(coverage_data(self.org)["cards_sent"], 5)  # 3 AI-policy + 2 awareness, for Ravi
+
+    def test_the_team_page_shows_the_ai_policy_cards(self):
+        from .licensing import acknowledge
+        from .teams_portal import COOKIE, _session_token
+
+        self.ack_paw(self.a, "who-it-covers")
+        client = APIClient()
+        client.cookies[COOKIE] = _session_token(self.admin)
+        resp = client.get("/api/teams/app/admin/team/")
+        self.assertContains(resp, "<th>AI-policy cards</th>")
+        self.assertContains(resp, "1 of 3")
+
+    def test_history_lists_what_the_person_finished_with_a_picture_newest_first(self):
+        from . import learner_progress
+        from .licensing import acknowledge
+        from .policy_cards import SHORT
+
+        points = aup_store.required_points(self.org)
+        n, stale = sorted(points)[:2]
+        acknowledge(self.a, "traffic_light")
+        acknowledge(self.a, "highway_code")
+        acknowledge(self.a, aup_store.point_item(n), points[n])
+        acknowledge(self.a, aup_store.point_item(stale), "old-version")  # not the version in force: not listed
+        self.ack_paw(self.a, "never-ai")
+        self.sent(self.a, "001", acked=True)
+        self.sent(self.a, "002")  # sent but not done: not listed
+        with patch("api.card_ack.card_title", side_effect=lambda no: f"Card {no}"),                 patch("api.policy_awareness.by_id", side_effect=lambda i: next((c for c in self.paw if c["id"] == i), None)):
+            rows = learner_progress.history(self.a, self.org)
+        self.assertEqual(sorted(r["title"] for r in rows),
+                         sorted(["Traffic Light Check", "The Highway Code", f"Policy card: {SHORT.get(n, '')}",
+                                 "AI awareness: Never paste into AI", "Card 001"]))
+        self.assertTrue(all(r["image"] for r in rows))
+        self.assertEqual([r["at"] for r in rows], sorted((r["at"] for r in rows), reverse=True))
+        self.assertEqual(learner_progress.history(self.b, self.org), [])
+
+    def test_the_teams_page_lists_finished_cards_and_nothing_to_press(self):
+        from .licensing import acknowledge
+        from .teams_portal import COOKIE, _session_token
+
+        self.press(self.a, "start")
+        acknowledge(self.a, "traffic_light")
+        client = APIClient()
+        client.cookies[COOKIE] = _session_token(self.a)
+        resp = client.get("/api/teams/app/me/")
+        self.assertContains(resp, 'id="my-cards"')
+        self.assertContains(resp, "Cards you've done (1)")
+        self.assertContains(resp, "Traffic Light Check")
+        body = resp.content.decode()
+        self.assertNotIn('name="action" value="traffic_light"', body[body.index('id="my-cards"'):])
+
+
 class AdminCenterNoticeTests(_BotCase):
     def test_coverage_lists_who_has_the_bot_and_who_does_not(self):
         self.chat(self.a)

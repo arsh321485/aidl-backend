@@ -353,6 +353,7 @@ def me(request, user, org):
     from . import learner_progress
 
     ctx["progress"] = learner_progress.summary(user, org)
+    ctx["history"] = learner_progress.history(user, org)
     versions = aup_store.required_points(org)
     ctx["policy"] = [{"n": n, "title": SHORT.get(n, ""), "icon": ICONS.get(n, ""), "version": versions[n],
                       "image": card_image.image_url(f"aup-{n}", org)} for n in aup_store.pending_points(user, org)]
@@ -978,10 +979,14 @@ def team(request, user, org):
     known = _known_ids(org)
     acks = card_ack.member_stats(org)
     rows = licensing.team_progress(org)
+    from .learner_progress import team_counts
+
+    counts = team_counts(org, [r["member"] for r in rows["rows"]])
     for r in rows["rows"]:
         r["id"] = str(r["member"].pk)
         r["label"] = licensing.STATUS_LABELS.get(r["status"], r["status"])
         r["acks"] = acks.get(r["id"])
+        r["ai"] = counts[r["id"]]
     return _render(request, user, org, "team.html", progress=rows, plan=usage(org), can=can, directory_failed=people is None,
                    people=[p for p in (people or []) if p["user_id"] not in known])
 
