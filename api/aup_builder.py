@@ -38,7 +38,7 @@ _BANK_FILE = Path(__file__).resolve().parent / "data" / "aup_question_bank.json"
 ORG_PLACEMENT = {"0.1": (1, "start"), "0.6": (14, "end"), "0.7": (14, "end"),
                  "0.8": (14, "end"), "0.9": (14, "end")}
 # Words kept capitalised when a list item is put mid-sentence.
-_KEEP_CASE = {"Company", "Microsoft", "Google", "Slack", "Teams", "WhatsApp", "VPN", "USB", "IT", "HR", "MDM"}
+_KEEP_CASE = {"Company", "Microsoft", "Google", "Slack", "Teams", "WhatsApp", "Viber", "VPN", "USB", "IT", "HR", "MDM"}
 _SPECIFY = re.compile(r"\s*\((?:please\s+)?specify[^)]*\)\s*", re.I)
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # Questions in the bank that AIDL doesn't ask (and the policy doesn't use) —
@@ -62,10 +62,13 @@ HIDDEN = {
     "7.2",  # approved AI tools → picked from a list
     "7.3",  # never enter into AI tools → awareness card
     "7.5",  # other free online tools (obvious)
+    "8.5",  # who speaks publicly for the company (manager, Dec 2026)
 }
 # Option changes on top of the workbook (kept when it is re-imported).
 _DROP_OPTIONS = {"9.2": ("'report phishing'",)}  # text starts with
 _ADD_OPTIONS = {
+    "8.1": [(2, {"id": "8.1.gw", "text": "Google Workspace", "recommended": False}),
+            (5, {"id": "8.1.vb", "text": "Viber (company-approved)", "recommended": False})],
     "5.3": [(4, {"id": "5.3.it", "text": "IT systems (servers, admin and IT tools)", "recommended": True})],
     "9.2": [(None, {"id": "9.2.x", "text": "Something else (add your own)", "recommended": False})],
 }

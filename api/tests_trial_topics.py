@@ -60,6 +60,17 @@ class TrialTopicTests(TestCase):
         self.assertEqual(pcs.action(self.org, {}, "aidl_pc_pick", "5", "")["callback_id"], pcs.CARD)
         self.assertEqual(pcs.action(self.paid, {}, "aidl_pc_pick", "7", "")["callback_id"], pcs.CARD)
 
+    def test_an_admin_who_cannot_upgrade_is_told_who_can(self):
+        from .models import AIDLUser
+
+        owner = make_user(self.org, role=AIDLUser.Role.ADMIN, full_name="Yash Rohatgi", microsoft_id="slack:T9:U1")
+        self.org.owner_user_id = str(owner.pk)
+        self.org.save(update_fields=["owner_user_id"])
+        text = _text(pcs.action(self.org, {}, "aidl_pc_locked", "7", "", ""))  # no plans link: not allowed to upgrade
+        self.assertIn("Only *Yash Rohatgi* (master admin), or an admin allowed to manage the plan, can upgrade", text)
+        self.assertNotIn("aidl_link_plans", text)
+        self.assertIn("aidl_pc_back", text)
+
     def test_cannot_approve_paid_topic(self):
         view = {"private_metadata": json.dumps({"no": 7}), "state": {"values": {}}}
         owner = make_user(self.org, microsoft_id="slack:T9:U1")

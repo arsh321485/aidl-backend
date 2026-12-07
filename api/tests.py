@@ -2673,22 +2673,41 @@ class PolicyCardsSlackTests(TestCase):
         self.assertNotIn("q|2.2", [b.get("block_id") for b in new["blocks"]])      # follow-up hidden
         self.assertIn("does not monitor", json.dumps(new))
 
+    def test_email_chat_card_offers_google_workspace_and_viber_and_no_longer_asks_who_speaks_publicly(self):
+        from . import aup_store, policy_cards
+
+        card = self._card(8)
+        ids = [b.get("block_id") for b in card["blocks"]]
+        self.assertNotIn("q|8.5", ids)                                             # cut: who speaks for the company
+        channels = next(b for b in card["blocks"] if b.get("block_id") == "q|8.1")["element"]["options"]
+        names = [o["text"]["text"] for o in channels]
+        self.assertIn("Google Workspace", names)
+        self.assertIn("Viber (company-approved)", names)
+        self.assertLess(names.index("Microsoft Teams"), names.index("Google Workspace"))
+        a = aup_store.answers(self.org)
+        a["answers"]["8.1"] = ["8.1.a", "8.1.gw", "8.1.vb"]
+        text = " ".join(policy_cards.lines(8, a))
+        self.assertIn("Google Workspace", text)
+        self.assertIn("Viber", text)
+        self.assertNotIn("public statements", text)
+
     def test_approve_validates_then_sends_today(self):
         from . import aup_store
 
         card = self._card(8)
-        resp = self._submit(card, self._values(card))
-        self.assertEqual(resp["response_action"], "errors")
-        self.assertIn("q|8.5", resp["errors"])                                     # who speaks for the company
         values = self._values(card)
-        values["q|8.5"] = {"v": {"value": "the Communications team"}}
+        values["q|8.1"] = {"v": {"selected_options": []}}                         # no channel picked
         resp = self._submit(card, values)
+        self.assertEqual(resp["response_action"], "errors")
+        self.assertIn("q|8.1", resp["errors"])
+        resp = self._submit(card, self._values(card))
         self.assertEqual(resp["response_action"], "update")
         self.assertEqual(resp["view"]["callback_id"], "aidl_policy_sent")
         self.org.refresh_from_db()
         c = aup_store.card(self.org, 8)
         self.assertTrue(c["version"].startswith("P8-"))
-        self.assertIn("Only the Communications team may make public statements on behalf of the Company.", c["lines"])
+        self.assertIn("Business communication must use: Company email.", c["lines"])
+        self.assertFalse([l for l in c["lines"] if "public statements" in l])  # that question was cut
         self.assertIn("goes out when you start the programme", self._home())
 
     def test_schedule_a_day_and_licence_needs_only_due_cards(self):

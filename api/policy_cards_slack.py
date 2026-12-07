@@ -180,7 +180,11 @@ def locked_view(org: Organization, n: int, meta: dict, url: str = "") -> dict:
              "action_id": "aidl_link_plans"},
             {"type": "button", "text": _text("← Back to topics"), "action_id": "aidl_pc_back", "value": "topics"}]})
     else:
-        blocks += [_ctx("Only the master admin, or an admin allowed to manage the plan, can upgrade. Ask them to open "
+        from .slack_onboarding import primary_admin
+
+        owner = primary_admin(org)
+        who = f"*{owner.full_name}* (master admin)" if owner is not None and owner.full_name else "The master admin"
+        blocks += [_ctx(f"Only {who}, or an admin allowed to manage the plan, can upgrade. Ask them to open "
                         "*⬆️ Upgrade plan* in the Admin Center."),
                    {"type": "actions", "block_id": "aidl_pc_upsell", "elements": [
                        {"type": "button", "text": _text("← Back to topics"), "action_id": "aidl_pc_back",
