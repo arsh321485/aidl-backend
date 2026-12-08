@@ -20,7 +20,6 @@
   <form method="post" action="{% url 'google-workspace-action' %}" class="row" style="margin-top:14px">
     {% csrf_token %}<input type="hidden" name="action" value="start">
     <button class="btn go">Let's go →</button>
-    {% if not person.avatar_data %}<a class="btn" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>{% endif %}
   </form>
   <p class="muted" style="margin-top:12px">🔒 Your progress is private to you and your AIDL admin.</p>
 </section>

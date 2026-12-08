@@ -515,7 +515,8 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
                   ("🪪", "Your AI Driving Licence", "Pick an avatar and your licence is ready")]
         rows = _listed([_item(f"{icon} {title}", text, MUTED, top=f"STEP {i}")
                         for i, (icon, title, text) in enumerate(route, 1)])
-        avatar = None if user.avatar_data else _button("🎨 Create my avatar", url=_avatar_link(user))
+        # Only "Let's go" here: the avatar is offered once every card is done (the "One last
+        # step" section below), and never again once it's made.
         return _card(f"👋 Hi {_esc(c['first'])}, welcome", subtitle, [
             _section([
                 _text("<b>Use AI safely and confidently at work.</b>"),
@@ -523,7 +524,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
                 _item("⏱ About 10 minutes", "You can stop and come back any time", BLUE),
             ]),
             _section(rows, "Your route"),
-            _section([_buttons(_button("Let's go →", "start_learning", filled=True), avatar)]),
+            _section([_buttons(_button("Let's go →", "start_learning", filled=True))]),
         ], notice)
 
     sections = []

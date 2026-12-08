@@ -250,6 +250,8 @@ class GmailAddonTests(TestCase):
         card = self._card(self._home(**ben))  # joins the company as a learner
         self.assertIn("welcome", card["header"]["title"])
         self.assertEqual(AIDLUser.objects.get(email="ben@acme.com").role, "learner")
+        self.assertIn("Let's go", json.dumps(card))
+        self.assertNotIn("Create my avatar", json.dumps(card))  # the avatar comes after the last card
 
         card, _ = self._do("start_learning", **ben)
         for _ in range(20):  # the company's policy cards (if any), then the two starter cards
@@ -269,10 +271,12 @@ class GmailAddonTests(TestCase):
         self.assertTrue(user.licence_issued)
         self.assertIn("One last step", json.dumps(card))  # the avatar, then the licence
         self.assertIn("we email it to you", json.dumps(card))
+        self.assertIn("Create my avatar", json.dumps(card))
         user.avatar_data = "iVBORw0KGgo="
         user.save(update_fields=["avatar_data"])
         card, _ = self._do("refresh", **ben)
         self.assertIn("Your licence", json.dumps(card))
+        self.assertNotIn("Create my avatar", json.dumps(card))  # made once: never offered again
         self.assertIn(user.licence_number, json.dumps(card))
         self.assertIn("data:image/jpeg;base64,", json.dumps(card))  # the picture is in the card itself
         self.assertIn("also in your inbox", json.dumps(card))
