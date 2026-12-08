@@ -51,9 +51,13 @@ def list_card(org: Organization, month: int, notice: str = "") -> dict:
     months = card_approval.months(org)
     month = min(max(1, month), months)
     cards = card_approval.month_cards(org, month)
-    rows = ui._listed([ui._item(ui._esc(c["title"]), STATUS[c["approval"]], COLOR[c["approval"]],
-                                ui._button("See", "weekly_card", no=c["no"]),
-                                top=f"CARD {c['position']} · {ui._esc(c.get('category', ''))}") for c in cards])
+    # The topic goes in the wrapped text, not the top label: Gmail cuts a top label off with "…".
+    rows = ui._listed([ui._row(f'<b>{ui._esc(c["title"])}</b><br>'
+                               + (f'<font color="{ui.MUTED}">{ui._esc(c["category"])}</font><br>'
+                                  if c.get("category") else "")
+                               + f'<font color="{COLOR[c["approval"]]}">{STATUS[c["approval"]]}</font>',
+                               top=f"CARD {c['position']}", button=ui._button("See", "weekly_card", no=c["no"]))
+                       for c in cards])
     waiting = sum(c["approval"] == card_approval.WAITING for c in cards)
     nav = ui._buttons(ui._button("← Earlier", "weekly_list", month=month - 1, nav=1) if month > 1 else None,
                       ui._button("Later →", "weekly_list", month=month + 1, nav=1) if month < months else None)
