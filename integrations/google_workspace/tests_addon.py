@@ -270,8 +270,14 @@ class GmailAddonTests(TestCase):
         user = AIDLUser.objects.get(email="ben@acme.com")
         self.assertTrue(user.licence_issued)
         self.assertIn("One last step", json.dumps(card))  # the avatar, then the licence
-        self.assertIn("we email it to you", json.dumps(card))
+        self.assertIn("We also email your licence to you", json.dumps(card))
         self.assertIn("Create my avatar", json.dumps(card))
+        self.assertIn("Refresh to get my licence", json.dumps(card))
+        avatar_button = next(b for s in card["sections"] for w in s["widgets"]
+                             for b in w.get("buttonList", {}).get("buttons", []) if "Create my avatar" in b["text"])
+        # Continue closes the avatar window and the panel redraws itself with the licence
+        self.assertEqual(avatar_button["onClick"]["openLink"]["onClose"], "RELOAD")
+        self.assertEqual(avatar_button["onClick"]["openLink"]["openAs"], "OVERLAY")
         user.avatar_data = "iVBORw0KGgo="
         user.save(update_fields=["avatar_data"])
         card, _ = self._do("refresh", **ben)

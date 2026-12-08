@@ -71,9 +71,11 @@ def _action_url() -> str:
 
 
 def _button(text: str, do: str = "", *, url: str = "", filled: bool = False, disabled: bool = False,
-            **params) -> dict:
+            reload: bool = False, **params) -> dict:
+    """`reload`: the link opens in a pop-up window and the panel redraws itself when it closes
+    (e.g. the avatar page's Continue), so it doesn't keep showing a step that's already done."""
     if url:
-        on_click = {"openLink": {"url": url}}
+        on_click = {"openLink": {"url": url, "openAs": "OVERLAY", "onClose": "RELOAD"} if reload else {"url": url}}
     else:
         parameters = [{"key": "do", "value": do}] + [{"key": k, "value": str(v)} for k, v in params.items()]
         on_click = {"action": {"function": _action_url(), "parameters": parameters}}
@@ -550,7 +552,8 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
             _muted("Open the email “🪪 Your AI Driving Licence” to download it."),
             _buttons(_button("📩 Email it to me again", "email_licence", filled=True),
                      _button("🔗 Share on LinkedIn", url=lic["share"])),
-            _buttons(_button("🎨 Change avatar (once)", url=_avatar_link(user))) if c.get("can_change_avatar") else None,
+            _buttons(_button("🎨 Change avatar (once)", url=_avatar_link(user), reload=True))
+            if c.get("can_change_avatar") else None,
         ], "🪪 Your licence"))
     else:
         sections.append(_journey_section(steps))
@@ -600,10 +603,16 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
     elif c.get("stage") == "licence" and not user.avatar_data:
         sections.append(_section([
             _item(f"🏁 You've earned your licence, {_esc(c['first'])}!",
-                  "👉 Create the avatar that goes on it, then press Refresh", BLUE),
-            _buttons(_button("🎨 Create my avatar", url=_avatar_link(user), filled=True), _refresh()),
+                  "👉 Pick the avatar that goes on it", BLUE),
+            _buttons(_button("🎨 Create my avatar", url=_avatar_link(user), filled=True, reload=True)),
             _divider(),
-            _muted("📩 Your licence then shows up right here, and we email it to you to download."),
+            _text("<b>What happens next</b>"),
+            _muted("1. The avatar page opens in a new window. Pick your avatar there.<br>"
+                   "2. Press <b>Continue</b>: you come back here and your licence shows up.<br>"
+                   "3. Still seeing this step? Your avatar is saved: press <b>Refresh</b> below "
+                   "to get your licence."),
+            _buttons(_button("↻ Refresh to get my licence", "refresh")),
+            _muted("📩 We also email your licence to you to download."),
         ], "🎨 One last step"))
 
     if user.licence_issued:
