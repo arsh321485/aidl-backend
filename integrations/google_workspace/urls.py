@@ -5,6 +5,7 @@ from . import addon, views
 urlpatterns = [
     path("", views.home, name="google-workspace-home"),
     path("login/", views.login, name="google-workspace-login"),
+    path("status/", views.status, name="google-workspace-status"),
     path("join/", views.join, name="google-workspace-join"),
     path("callback/", views.callback, name="google-workspace-callback"),
     path("action/", views.action, name="google-workspace-action"),

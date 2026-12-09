@@ -105,6 +105,23 @@ def login(request):
     return JsonResponse({"auth_url": url, "state": state, "enroll_as": "organization", "mode": MODE})
 
 
+@never_cache
+@require_GET
+def status(request):
+    """Is this browser signed in to AIDL for Google Workspace? The website's "Sign up ▾" menu asks, to
+    say "Sign in with Google" to people who already have an account. Only a yes / no, nothing about who.
+    The cookie is SameSite=Lax, so it comes along from AIDL's own site (same site: www → api), and the
+    answer may be read with credentials only by the origins CORS already allows."""
+    user = session.signed_in(request)
+    response = JsonResponse({"signed_in": user is not None and get_organization_for_user(user) is not None})
+    origin = request.headers.get("Origin", "")
+    if origin and (origin in settings.CORS_ALLOWED_ORIGINS or getattr(settings, "CORS_ALLOW_ALL_ORIGINS", False)):
+        response["Access-Control-Allow-Origin"] = origin
+        response["Access-Control-Allow-Credentials"] = "true"
+        response["Vary"] = "Origin"
+    return response
+
+
 @require_GET
 def join(request):
     if not google_auth.configured():

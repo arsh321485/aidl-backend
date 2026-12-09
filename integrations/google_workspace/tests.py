@@ -47,6 +47,20 @@ class GoogleWorkspaceTests(TestCase):
 
     # ---------- sign-in ----------
 
+    @override_settings(CORS_ALLOW_ALL_ORIGINS=False)  # as in production: only AIDL's own sites
+    def test_status_says_whether_this_browser_is_signed_in(self, *_):
+        origin = "https://www.aidrivinglicence.ai"
+        resp = self.client.get("/api/google-workspace/status/", HTTP_ORIGIN=origin)
+        self.assertEqual(resp.json(), {"signed_in": False})
+        self._callback(person())  # signs up: the session cookie is set
+        resp = self.client.get("/api/google-workspace/status/", HTTP_ORIGIN=origin)
+        self.assertEqual(resp.json(), {"signed_in": True})  # a yes / no only, nothing about who
+        self.assertEqual(resp["Access-Control-Allow-Origin"], origin)
+        self.assertEqual(resp["Access-Control-Allow-Credentials"], "true")
+        other = self.client.get("/api/google-workspace/status/", HTTP_ORIGIN="https://evil.example")
+        self.assertNotIn("Access-Control-Allow-Credentials", other)
+
+
     def test_workspace_and_classroom_are_separate_companies(self, *_):
         # acme.com already uses AIDL through Google Classroom (Asha is its admin there) ...
         school = Organization.objects.create(name="Acme school", slug="acme-school")
