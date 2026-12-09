@@ -233,6 +233,8 @@ def upload_offer(event: dict, user: AIDLUser, org: Organization) -> list:
             ui._muted("To use a policy file attached to an email, allow AIDL to read the email you have open."),
             ui._buttons(ui._button("Allow AIDL to read this email", "allow_message")),
         ], "Your own AI policy")]
+    if aup_upload.busy(org):
+        return []  # already reading a file: the policy section shows its progress, no second "Use this file"
     try:
         files = google_api.attachments(event)
     except google_api.GoogleApiError:

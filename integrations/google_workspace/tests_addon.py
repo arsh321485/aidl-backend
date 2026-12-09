@@ -550,6 +550,10 @@ class GmailAddonTests(TestCase):
         self.assertEqual(start.call_args.args[2:], ("Acme AI policy.pdf", b"%PDF-1.4 policy"))
         self.assertIn("reading your policy", nav["renderActions"]["action"]["notification"]["text"])
 
+        with mock.patch("api.aup_upload.busy", return_value=True),                 mock.patch("integrations.google_workspace.google_api.requests.get", return_value=_resp(200, msg)):
+            resp = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")
+        self.assertFalse([b for b in _buttons_of(self._card(resp)) if "Use this file" in b["text"]])  # while reading
+
         Organization.objects.update(plan="trial")  # the Trial can't upload: no offer
         with mock.patch("integrations.google_workspace.google_api.requests.get", return_value=_resp(200, msg)):
             resp = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")
