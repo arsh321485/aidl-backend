@@ -376,6 +376,10 @@ class GmailAddonTests(TestCase):
         WorkspaceMember.objects.get_or_create(user_id=str(ben.pk), defaults={"organization_id": ben.organization_id})
         self.assertEqual(_return_url(ben), "https://mail.google.com/mail/u/?authuser=ben@acme.com")
 
+        # Added from outside the company: no AIDL panel in their Gmail, so back to their AIDL page.
+        with mock.patch("integrations.google_workspace.progress.outside_invite", return_value=object()):
+            self.assertIn("/go", _return_url(ben))
+
         WorkspaceMember.objects.filter(user_id=str(ben.pk)).delete()  # e.g. a Google Classroom student
         self.assertEqual(_return_url(ben), "")
 

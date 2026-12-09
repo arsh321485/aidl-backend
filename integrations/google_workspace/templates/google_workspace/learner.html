@@ -98,12 +98,23 @@
 {% elif stage == "licence" and not person.avatar_data %}
 <section class="box">
   <h2>🎨 One last step: your licence avatar</h2>
-  <p>You've earned your AI Driving Licence, {{ first }}! Create the avatar that goes on it, then come back to this tab and reload.</p>
+  <p>You've earned your AI Driving Licence, {{ first }}! Create the avatar that goes on it. Your licence shows here as soon as it's saved.</p>
   <div class="row">
-    <a class="btn go" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>
-    <a class="btn" href="{% url 'google-workspace-home' %}">↻ I've made it</a>
+    <a class="btn go" id="gw-avatar" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>
+    <a class="btn ok" id="gw-avatar-done" href="{% url 'google-workspace-home' %}" hidden>✅ I've made it. Show my licence →</a>
   </div>
 </section>
+<script>
+// Once the avatar page is open, only "I've made it" is left, and coming back to this tab reloads it:
+// with the avatar saved the page shows the licence, otherwise "Create my avatar" again.
+(function () {
+  var make = document.getElementById("gw-avatar"), done = document.getElementById("gw-avatar-done"), away = false;
+  make.addEventListener("click", function () { away = true; make.hidden = true; done.hidden = false; });
+  document.addEventListener("visibilitychange", function () {
+    if (away && document.visibilityState === "visible") location.reload();
+  });
+})();
+</script>
 {% endif %}
 
 {% for c in awareness %}
