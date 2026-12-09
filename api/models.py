@@ -596,7 +596,7 @@ class PolicyRequest(models.Model):
 
 class AupUpload(models.Model):
     """An organization's own AUP, uploaded by an admin and turned into the 14
-    point cards by the NVIDIA model (aup_upload.py). The text stays here (not
+    point cards by the OpenAI model (aup_upload.py). The text stays here (not
     in Organization.aup_data, which is read on every card) so the cards can
     be regenerated; publishing copies the cards into aup_data["published"]."""
 

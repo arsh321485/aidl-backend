@@ -4598,7 +4598,7 @@ class WaitlistTests(TestCase):
         self.assertIn("a@example.com", out.getvalue())
 
 
-# ---------- uploaded AUP → 14 cards with the NVIDIA model ----------
+# ---------- uploaded AUP → 14 cards with the OpenAI model ----------
 
 _POLICY = (
     "Acme Ltd Acceptable Use Policy.\n"
@@ -4672,71 +4672,78 @@ class _Resp:
         return self._body
 
 
-@override_settings(NVIDIA_API_KEY="nvapi-SECRET-test-key", NVIDIA_MODEL="test/model", NVIDIA_EXTRA_BODY={})
-class NvidiaClientTests(SimpleTestCase):
-    """nvidia_ai.chat: the documented request, 202 polling, retries, errors."""
+@override_settings(OPENAI_API_KEY="sk-SECRET-test-key", OPENAI_MODEL="test-model", OPENAI_TEMPERATURE=None)
+class OpenAIClientTests(SimpleTestCase):
+    """openai_ai.chat: the documented request, retries, errors."""
 
     def _ok(self, content="hello"):
         return _Resp(200, {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]})
 
-    def test_request_shape_and_reasoning_removed(self):
-        from . import nvidia_ai
+    def test_request_shape(self):
+        from . import openai_ai
 
-        with patch("api.nvidia_ai.requests.post", return_value=self._ok("<think>hmm</think>Answer")) as post:
-            self.assertEqual(nvidia_ai.chat([{"role": "user", "content": "hi"}]), "Answer")
+        with patch("api.openai_ai.requests.post", return_value=self._ok(" Answer ")) as post:
+            self.assertEqual(openai_ai.chat([{"role": "user", "content": "hi"}], json_object=True), "Answer")
         url, kwargs = post.call_args[0][0], post.call_args[1]
-        self.assertEqual(url, "https://integrate.api.nvidia.com/v1/chat/completions")
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer nvapi-SECRET-test-key")
-        self.assertEqual(kwargs["json"]["model"], "test/model")
-        self.assertFalse(kwargs["json"]["stream"])
-        self.assertNotIn("response_format", kwargs["json"])        # not in NVIDIA's schema
+        self.assertEqual(url, "https://api.openai.com/v1/chat/completions")
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer sk-SECRET-test-key")
+        self.assertEqual(kwargs["json"]["model"], "test-model")
+        self.assertEqual(kwargs["json"]["response_format"], {"type": "json_object"})
+        self.assertIn("max_completion_tokens", kwargs["json"])
+        self.assertNotIn("temperature", kwargs["json"])  # unset: the model's default
 
-    @override_settings(NVIDIA_API_KEY="", NVIDIA_MODEL="")
+    @override_settings(OPENAI_TEMPERATURE=0.2)
+    def test_temperature_when_set(self):
+        from . import openai_ai
+
+        with patch("api.openai_ai.requests.post", return_value=self._ok()) as post:
+            openai_ai.chat([{"role": "user", "content": "hi"}])
+        self.assertEqual(post.call_args[1]["json"]["temperature"], 0.2)
+        self.assertNotIn("response_format", post.call_args[1]["json"])
+
+    @override_settings(OPENAI_API_KEY="", OPENAI_MODEL="")
     def test_missing_credentials(self):
-        from . import nvidia_ai
+        from . import openai_ai
 
-        with patch("api.nvidia_ai.requests.post") as post, self.assertRaises(nvidia_ai.NvidiaNotConfigured):
-            nvidia_ai.chat([{"role": "user", "content": "hi"}])
+        with patch("api.openai_ai.requests.post") as post, self.assertRaises(openai_ai.AINotConfigured):
+            openai_ai.chat([{"role": "user", "content": "hi"}])
         post.assert_not_called()
 
     def test_bad_key_is_reported_without_leaking_it(self):
-        from . import nvidia_ai
+        from . import openai_ai
 
-        with patch("api.nvidia_ai.requests.post", return_value=_Resp(401, {"title": "Unauthorized"})), \
-                self.assertLogs("api.nvidia_ai", level="WARNING") as logs, \
-                self.assertRaises(nvidia_ai.NvidiaError) as err:
-            nvidia_ai.chat([{"role": "user", "content": "hi"}])
+        refused = _Resp(401, {"error": {"message": "Incorrect API key provided", "code": "invalid_api_key"}})
+        with patch("api.openai_ai.requests.post", return_value=refused),                 self.assertLogs("api.openai_ai", level="WARNING") as logs,                 self.assertRaises(openai_ai.AIError) as err:
+            openai_ai.chat([{"role": "user", "content": "hi"}])
         self.assertIn("API key was refused", err.exception.message)
         self.assertNotIn("SECRET", err.exception.message + " ".join(logs.output))
 
     def test_busy_then_ok_is_retried(self):
-        from . import nvidia_ai
+        from . import openai_ai
 
-        answers = [_Resp(429, {"title": "Too Many Requests"}, {"Retry-After": "1"}), self._ok("done")]
-        with patch("api.nvidia_ai.requests.post", side_effect=answers), patch("api.nvidia_ai.time.sleep") as sleep:
-            self.assertEqual(nvidia_ai.chat([{"role": "user", "content": "hi"}]), "done")
+        answers = [_Resp(429, {"error": {"message": "Rate limit"}}, {"Retry-After": "1"}), self._ok("done")]
+        with patch("api.openai_ai.requests.post", side_effect=answers), patch("api.openai_ai.time.sleep") as sleep:
+            self.assertEqual(openai_ai.chat([{"role": "user", "content": "hi"}]), "done")
         sleep.assert_called_once_with(1.0)
 
-    def test_202_is_polled(self):
-        from . import nvidia_ai
-
-        with patch("api.nvidia_ai.requests.post", return_value=_Resp(202, None, {"NVCF-REQID": "req-1"})), \
-                patch("api.nvidia_ai.requests.get", side_effect=[_Resp(202), self._ok("late answer")]) as get, \
-                patch("api.nvidia_ai.time.sleep"):
-            self.assertEqual(nvidia_ai.chat([{"role": "user", "content": "hi"}]), "late answer")
-        self.assertTrue(get.call_args[0][0].endswith("/v2/nvcf/pexec/status/req-1"))
-
     def test_server_errors_give_up_with_a_message(self):
-        from . import nvidia_ai
+        from . import openai_ai
 
-        with patch("api.nvidia_ai.requests.post", return_value=_Resp(503, {"title": "down"})), \
-                patch("api.nvidia_ai.time.sleep"), self.assertRaises(nvidia_ai.NvidiaError) as err:
-            nvidia_ai.chat([{"role": "user", "content": "hi"}])
+        with patch("api.openai_ai.requests.post", return_value=_Resp(503, {"error": {"message": "down"}})),                 patch("api.openai_ai.time.sleep"), self.assertRaises(openai_ai.AIError) as err:
+            openai_ai.chat([{"role": "user", "content": "hi"}])
         self.assertTrue(err.exception.retryable)
         self.assertIn("busy or unavailable", err.exception.message)
 
+    def test_refusal_is_reported(self):
+        from . import openai_ai
 
-@override_settings(NVIDIA_API_KEY="nvapi-test", NVIDIA_MODEL="test/model", NVIDIA_EXTRA_BODY={},
+        refusal = _Resp(200, {"choices": [{"message": {"content": None, "refusal": "I can't help"},
+                                           "finish_reason": "stop"}]})
+        with patch("api.openai_ai.requests.post", return_value=refusal), self.assertRaises(openai_ai.AIError):
+            openai_ai.chat([{"role": "user", "content": "hi"}])
+
+
+@override_settings(OPENAI_API_KEY="sk-test", OPENAI_MODEL="test-model",
                    AUP_UPLOAD_PLANS={"basic", "enterprise"}, SLACK_REPLY_SYNC=True, CARD_IMAGE_PREDRAW=False)
 class AupUploadTests(TestCase):
     """Upload your own AUP (Advanced): read the file, the model writes 14
@@ -4757,7 +4764,7 @@ class AupUploadTests(TestCase):
     def _upload(self, answers, name="policy.txt", data=None):
         from . import aup_upload
 
-        with patch("api.aup_upload.nvidia_ai.chat", side_effect=answers), \
+        with patch("api.aup_upload.openai_ai.chat", side_effect=answers), \
                 patch("api.slack_client.slack_api", side_effect=self._fake):
             return aup_upload.start(self.org, self.owner, name, data or _POLICY.encode())
 
@@ -4801,7 +4808,7 @@ class AupUploadTests(TestCase):
         self.assertIn("Basic and Advanced", err.exception.message)
         self.org.plan = "basic"
         self.org.save()
-        with self.settings(NVIDIA_API_KEY=""), self.assertRaises(UploadError) as err:
+        with self.settings(OPENAI_API_KEY=""), self.assertRaises(UploadError) as err:
             start(self.org, self.owner, "p.txt", _POLICY.encode())
         self.assertIn("isn't set up", err.exception.message)
 
@@ -4840,13 +4847,13 @@ class AupUploadTests(TestCase):
         self.assertIn("couldn't write cards", json.dumps([b for m, b in self.calls if m == "chat.postMessage"]))
 
     def test_model_error_fails_the_upload(self):
-        from . import nvidia_ai
+        from . import openai_ai
         from .models import AupUpload
 
-        up = self._upload(nvidia_ai.NvidiaError("The NVIDIA API key was refused. Check NVIDIA_API_KEY."))
+        up = self._upload(openai_ai.AIError("The OpenAI API key was refused. Check OPENAI_API_KEY."))
         up.refresh_from_db()
         self.assertEqual((up.status, up.error), (AupUpload.Status.FAILED,
-                                                 "The NVIDIA API key was refused. Check NVIDIA_API_KEY."))
+                                                 "The OpenAI API key was refused. Check OPENAI_API_KEY."))
 
     def test_stuck_upload_is_marked_failed(self):
         from datetime import timedelta
@@ -4928,7 +4935,7 @@ class AupUploadTests(TestCase):
         download = _Resp(200)
         download.content, download.raise_for_status = _POLICY.encode(), lambda: None
         with patch("requests.get", return_value=download), \
-                patch("api.aup_upload.nvidia_ai.chat", side_effect=[_model_cards()]):
+                patch("api.aup_upload.openai_ai.chat", side_effect=[_model_cards()]):
             resp = self._post({"type": "view_submission", "view": {**view, "state": state}}).json()
         self.assertIn("writing your 14 cards", json.dumps(resp))
         up = AupUpload.objects.get(organization_id=str(self.org.pk))
@@ -4967,7 +4974,7 @@ class AupUploadTests(TestCase):
         learner = make_user(self.org, role=AIDLUser.Role.LEARNER, microsoft_id="slack:T9:U5")
         for user, code in ((learner, 403), (self.owner, 202)):
             token = create_access_token(user)
-            with patch("api.aup_upload.nvidia_ai.chat", side_effect=[_model_cards()]), \
+            with patch("api.aup_upload.openai_ai.chat", side_effect=[_model_cards()]), \
                     patch("api.slack_client.slack_api", side_effect=self._fake):
                 resp = self.client.post("/api/aup/upload/", {"file": SimpleUploadedFile("p.txt", _POLICY.encode())},
                                         HTTP_AUTHORIZATION=f"Bearer {token}")

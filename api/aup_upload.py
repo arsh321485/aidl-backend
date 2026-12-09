@@ -1,9 +1,9 @@
-"""An organization's own AUP → the 14 AUP point cards, written by an NVIDIA
-model (nvidia_ai.py).
+"""An organization's own AUP → the 14 AUP point cards, written by an OpenAI
+model (openai_ai.py).
 
     start(org, admin, file_name, data)   check + read the file, save an AupUpload
                                          (processing) and generate in the background
-    generate(upload)                     the NVIDIA call(s) → 14 checked cards (ready / failed)
+    generate(upload)                     the OpenAI call(s) → 14 checked cards (ready / failed)
     publish(org, upload, admin, day)     "Use these cards": the 14 policy cards,
                                          sent today or on that day
 
@@ -33,7 +33,7 @@ from xml.etree import ElementTree
 from django.conf import settings
 from django.utils import timezone
 
-from . import aup_builder, nvidia_ai
+from . import aup_builder, openai_ai
 from .models import AIDLUser, AupUpload, Organization
 
 logger = logging.getLogger(__name__)
@@ -135,7 +135,7 @@ def start(org: Organization, admin: AIDLUser, file_name: str, data: bytes, *, sl
     """Check and read the file now (fast), then generate in the background."""
     if not can_upload(org):
         raise UploadError("Uploading your own AUP is part of the Basic and Advanced plans.")
-    if not nvidia_ai.configured():
+    if not openai_ai.configured():
         raise UploadError("AI card generation isn't set up yet. Please try again later or contact AIDL support.")
     if busy(org):
         raise UploadError("AIDL is still turning your last file into cards. Wait for it to finish, then try again.")
@@ -144,7 +144,7 @@ def start(org: Organization, admin: AIDLUser, file_name: str, data: bytes, *, sl
     upload = AupUpload.objects.create(
         organization_id=str(org.pk), organization_name=org.name, file_name=file_name[:255],
         file_type=file_type(file_name), file_size=len(data), text=text[:limit], text_truncated=len(text) > limit,
-        model=settings.NVIDIA_MODEL, uploaded_by_id=str(admin.pk), uploaded_by_email=admin.email or "",
+        model=settings.OPENAI_MODEL, uploaded_by_id=str(admin.pk), uploaded_by_email=admin.email or "",
         slack_view_id=slack_view_id)
     from .slack_modals import in_background
 
@@ -159,7 +159,7 @@ def latest(org: Organization | None) -> AupUpload | None:
         return None
     upload = AupUpload.objects.filter(organization_id=str(org.pk)).first()
     if (upload is not None and upload.status == AupUpload.Status.PROCESSING
-            and upload.created_at < timezone.now() - timedelta(seconds=settings.NVIDIA_TIMEOUT + 300)):
+            and upload.created_at < timezone.now() - timedelta(seconds=settings.OPENAI_TIMEOUT + 300)):
         upload.status = AupUpload.Status.FAILED
         upload.error = "Generating the cards took too long. Please upload the file again."
         upload.finished_at = timezone.now()
@@ -177,7 +177,7 @@ def run(upload_pk) -> None:
     upload = AupUpload.objects.get(pk=upload_pk)
     try:
         cards = generate(upload)
-    except nvidia_ai.NvidiaError as exc:
+    except openai_ai.AIError as exc:
         upload.status, upload.error = AupUpload.Status.FAILED, exc.message
     except Exception:  # noqa: BLE001 — never leave the upload stuck in processing
         logger.exception("AUP upload %s failed", upload_pk)
@@ -227,7 +227,7 @@ def _prompt(upload: AupUpload, points: list[dict]) -> str:
 
 def generate(upload: AupUpload) -> list[dict]:
     """All 14 cards, checked. Asks again for points the first answer missed;
-    raises NvidiaError if the model can't produce them."""
+    raises AIError if the model can't produce them."""
     points = point_titles()
     got = _ask(upload, points)
     missing = [p for p in points if p["no"] not in got]
@@ -235,22 +235,22 @@ def generate(upload: AupUpload) -> list[dict]:
         got.update(_ask(upload, missing))
     missing = [p["no"] for p in points if p["no"] not in got]
     if missing:
-        raise nvidia_ai.NvidiaError("The AI model didn't write every card (missing points "
-                                    f"{', '.join(map(str, missing))}). Please try again.", retryable=True)
+        raise openai_ai.AIError("The AI model didn't write every card (missing points "
+                                f"{', '.join(map(str, missing))}). Please try again.", retryable=True)
     return [_check(got[p["no"]], p, upload.text) for p in points]
 
 
 def _ask(upload: AupUpload, points: list[dict]) -> dict[int, dict]:
     messages = [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": _prompt(upload, points)}]
-    answer = nvidia_ai.chat(messages)
+    answer = openai_ai.chat(messages, json_object=True)
     cards = parse_cards(answer)
     if cards is None:  # one repair round
         messages += [{"role": "assistant", "content": answer[:6000]},
                      {"role": "user", "content": "That was not valid JSON. Send only the JSON object, nothing else."}]
-        cards = parse_cards(nvidia_ai.chat(messages))
+        cards = parse_cards(openai_ai.chat(messages, json_object=True))
     if cards is None:
-        raise nvidia_ai.NvidiaError("The AI model's answer wasn't in the expected format. Please try again.",
-                                    retryable=True)
+        raise openai_ai.AIError("The AI model's answer wasn't in the expected format. Please try again.",
+                                retryable=True)
     wanted = {p["no"] for p in points}
     return {c["no"]: c for c in cards if c["no"] in wanted}
 
