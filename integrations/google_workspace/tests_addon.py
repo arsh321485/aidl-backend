@@ -544,11 +544,37 @@ class GmailAddonTests(TestCase):
         import base64
 
         pdf = {"data": base64.urlsafe_b64encode(b"%PDF-1.4 policy").decode()}
+        from api.models import AupUpload
+
+        def started(o, admin, name, data):  # the file is saved; the OpenAI call runs in the background
+            return AupUpload.objects.create(organization_id=str(o.pk), file_name=name, file_type="pdf")
+
         with mock.patch("integrations.google_workspace.google_api.requests.get", return_value=_resp(200, pdf)), \
-                mock.patch("api.aup_upload.start") as start:
+                mock.patch("api.aup_upload.start", side_effect=started) as start, \
+                mock.patch("integrations.google_workspace.addon_policy.WAIT_SECONDS", 0):
             nav = self._raw("policy_upload", gmail=gmail, att="a1", name="Acme AI policy.pdf")
         self.assertEqual(start.call_args.args[2:], ("Acme AI policy.pdf", b"%PDF-1.4 policy"))
-        self.assertIn("reading your policy", nav["renderActions"]["action"]["notification"]["text"])
+        action = nav["renderActions"]["action"]
+        self.assertIn("still reading your policy", action["notification"]["text"])
+        reading = action["navigations"][0]["pushCard"]  # its own screen, "Check now" at the top
+        self.assertEqual(_buttons_of(reading)[0]["text"], "↻ Check now")
+
+        up = AupUpload.objects.get()
+        cards = [{"no": n, "title": f"Topic {n}", "headline": f"Rule {n}", "covered": True, "quote_verified": True}
+                 for n in range(1, 15)]
+        AupUpload.objects.filter(pk=up.pk).update(status=AupUpload.Status.READY, cards=json.dumps(cards))
+        action = self._raw("policy_check", upload=str(up.pk))["renderActions"]["action"]
+        self.assertIn("cards are ready", action["notification"]["text"])
+        ready = json.dumps(action["navigations"][0]["updateCard"], ensure_ascii=False)
+        self.assertIn("Use these cards as our policy", ready)
+        self.assertIn("14 of 14 topics come from your file", ready)
+
+        AupUpload.objects.filter(pk=up.pk).update(status=AupUpload.Status.FAILED,
+                                                  error="The OpenAI API key was refused. Check OPENAI_API_KEY.")
+        action = self._raw("policy_check", upload=str(up.pk))["renderActions"]["action"]
+        self.assertIn("couldn't be turned into cards", action["notification"]["text"])
+        self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back to the Admin Center
+        AupUpload.objects.all().delete()
 
         with mock.patch("api.aup_upload.busy", return_value=True),                 mock.patch("integrations.google_workspace.google_api.requests.get", return_value=_resp(200, msg)):
             resp = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")

@@ -109,9 +109,15 @@ def _upload_rows(org: Organization) -> list:
     name = ui._esc(up.file_name)
     if up.status == AupUpload.Status.PROCESSING:
         return [ui._text(f"⏳ <b>Reading {name}</b>. AIDL is turning it into your policy cards (about a minute)."),
-                ui._buttons(ui._refresh())]
+                ui._buttons(_check_button(up))]
     if up.status == AupUpload.Status.FAILED:
         return [ui._text(f"⚠️ <b>{name}</b> couldn't be turned into cards: {ui._esc(up.error)}")]
+    return _ready_rows(up)
+
+
+def _ready_rows(up: AupUpload) -> list:
+    """A file whose cards are ready: what came from it, and "Use these cards"."""
+    name = ui._esc(up.file_name)
     cards = aup_upload.cards_of(up)
     warn = aup_upload.warnings(cards)
     rows = [ui._text(f"📎 <b>Your policy file is ready: {name}</b><br>{len(cards) - len(warn['not_covered'])} of "
@@ -260,7 +266,46 @@ def upload(event: dict, user: AIDLUser, org: Organization, attachment_id: str, n
         aup_upload.start(org, user, name, data)
     except aup_upload.UploadError as exc:
         return str(exc.message if hasattr(exc, "message") else exc)
-    return "⏳ AIDL is reading your policy. In about a minute, press Refresh to check the cards."
+    return ""
+
+
+# Gmail cards can't refresh themselves, so after "Use this file" (and on "Check now") the panel waits here,
+# showing Gmail's own spinner, until the cards are written or WAIT_SECONDS pass (Gmail gives up on a reply
+# after about 30 seconds).
+WAIT_SECONDS = 20
+
+
+def wait(org: Organization, seconds: float = WAIT_SECONDS) -> AupUpload | None:
+    """The latest upload, once it's no longer being read (or when time runs out)."""
+    import time
+
+    end = time.monotonic() + seconds
+    while True:
+        up = aup_upload.latest(org)
+        if up is None or up.status != AupUpload.Status.PROCESSING or time.monotonic() >= end:
+            return up
+        time.sleep(1.5)
+
+
+def _check_button(up: AupUpload) -> dict:
+    return ui._button("↻ Check now", "policy_check", upload=up.pk, filled=True)
+
+
+def reading_card(up: AupUpload, still: bool = False) -> dict:
+    """While the file is being read: what's happening, with "Check now" right at the top."""
+    name = ui._esc(up.file_name)
+    lines = [ui._text(f"⏳ <b>AIDL is reading {name}</b> and writing your 14 policy cards."),
+             ui._muted("This usually takes about a minute. Press <b>Check now</b> and AIDL shows your cards as "
+                       "soon as they're ready." if not still else
+                       "Still writing your cards. Press <b>Check now</b> again in a few seconds."),
+             ui._buttons(_check_button(up), ui._button("← Back", "home"))]
+    return ui._card("📄 Reading your policy", up.file_name, [ui._section(lines)])
+
+
+def ready_card(up: AupUpload) -> dict:
+    """The file's cards are ready: check them, then "Use these cards"."""
+    return ui._card("📄 Your policy cards are ready", up.file_name,
+                    [ui._section(_ready_rows(up) + [ui._buttons(ui._button("← Back", "home"))])])
 
 
 def publish(user: AIDLUser, org: Organization, upload_id: str) -> str:

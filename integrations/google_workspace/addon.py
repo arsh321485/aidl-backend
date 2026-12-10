@@ -792,7 +792,7 @@ def message(request):
 
 WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "weekly_skip", "weekly_unskip",
                 "weekly_approve_month", "weekly_approve_all"}
-ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_publish", "allow_message",
+ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_check", "policy_publish", "allow_message",
               "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside"}
 
 
@@ -847,12 +847,27 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         return JsonResponse({"requesting_google_scopes": {"scopes": [addon_policy.MESSAGE_SCOPE]}})
     if do == "allow_message":  # allowed now (Google repeated the click): show the attachments
         return _update(home_card(user, org, event=event))
-    if do == "policy_upload":
-        notice = addon_policy.upload(event, user, org, p.get("att", ""), p.get("name", "policy"))
-        return _update(home_card(user, org, notice, event), notice)
+    if do in ("policy_upload", "policy_check"):
+        if do == "policy_upload":
+            problem = addon_policy.upload(event, user, org, p.get("att", ""), p.get("name", "policy"))
+            if problem:
+                return _update(home_card(user, org, problem, event), problem)
+        up = addon_policy.wait(org)  # Gmail shows its spinner meanwhile
+        if up is None or up.status == addon_policy.AupUpload.Status.PUBLISHED:
+            return _navigate(root, {"updateCard": home_card(user, org, event=event)})
+        if up.status == addon_policy.AupUpload.Status.PROCESSING:
+            card = addon_policy.reading_card(up, still=do == "policy_check")
+            return _navigate({"pushCard" if do == "policy_upload" else "updateCard": card},
+                             notice="⏳ AIDL is still reading your policy.")
+        if up.status == addon_policy.AupUpload.Status.FAILED:
+            notice = f"⚠️ {up.file_name} couldn't be turned into cards: {up.error}"
+            return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
+        card = addon_policy.ready_card(up)
+        return _navigate({"pushCard" if do == "policy_upload" else "updateCard": card},
+                         notice="✅ Your policy cards are ready. Check them, then press “Use these cards”.")
     if do == "policy_publish":
         notice = addon_policy.publish(user, org, p.get("upload", ""))
-        return _update(home_card(user, org, notice, event), notice)
+        return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
     if do in ("dir_open", "dir_invite_all") and addon_directory.missing_scope(event, user, org):
         # Google's granular consent: ask Google to show its own "Allow" screen for the directory permission.
         return JsonResponse({"requesting_google_scopes": {"scopes": [addon_directory.DIRECTORY_SCOPE]}})
