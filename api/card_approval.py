@@ -182,14 +182,32 @@ def policy_awareness(org: Organization) -> list[dict]:
 def approve(org: Organization, nos: list[str], by: AIDLUser | None) -> int:
     """Approve these awareness cards (a skipped card is approved again; a
     swapped-out one stays replaced). Returns how many changed."""
+    # Two queries for the lot (not one round trip per card): "Approve all" on a yearly plan is ~100 cards,
+    # which one by one took longer than Gmail waits for the add-on (~30 s).
+    from django.db import IntegrityError, transaction
+
     rows = _rows(org)
-    changed = 0
-    for no in nos:
+    to_update, to_create = [], []
+    for no in dict.fromkeys(nos):
         row = rows.get(f"pkg:{no}")
-        if row is not None and (row.status == APPROVED or row.replacement_no):
-            continue
-        _decide(org, f"pkg:{no}", APPROVED, by)
-        changed += 1
+        if row is None:
+            to_create.append(f"pkg:{no}")
+        elif row.status != APPROVED and not row.replacement_no:
+            to_update.append(f"pkg:{no}")
+    who = {"decided_by_id": str(by.pk) if by else "",
+           "decided_by_name": (by.full_name or by.email) if by else ""}
+    if to_update:
+        CardApproval.objects.filter(organization_id=str(org.pk), card_key__in=to_update).update(
+            status=APPROVED, decided_at=timezone.now(), **who)
+    if to_create:
+        try:
+            with transaction.atomic():
+                CardApproval.objects.bulk_create([CardApproval(organization_id=str(org.pk), card_key=key,
+                                                               status=APPROVED, **who) for key in to_create])
+        except IntegrityError:  # another click saved some of them meanwhile: the slow way, one by one
+            for key in to_create:
+                _decide(org, key, APPROVED, by)
+    changed = len(to_update) + len(to_create)
     from .card_image import warm
 
     warm(org, [f"pkg-{no}" for no in nos])
