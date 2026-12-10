@@ -39,7 +39,7 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont
 
 from .licence_image import brand_logo, text_watermark
 
-KINDS = ("highway_code", "traffic_light")  # + "aup-<n>" and "pkg-<card no>"
+KINDS = ("highway_code", "traffic_light")  # + "aup-<n>", "pkg-<card no>", "paw-<id>" and "nug-<source>-<n>" (nuggets.py)
 # Bump when a card's look changes: the image links change, so Slack fetches
 # the new pictures instead of showing the copies it already has.
 DESIGN_VERSION = "15"
@@ -58,6 +58,10 @@ def valid_kind(kind: str) -> bool:
         from .policy_awareness import by_id
 
         return by_id(kind[4:]) is not None
+    if kind.startswith("nug-"):
+        from .nuggets import valid_kind as valid_nugget
+
+        return valid_nugget(kind)
     return False
 S = 2  # draw at 2x for a crisp image
 W, PAD = 780, 30
@@ -142,6 +146,10 @@ def signature(kind: str, org_id: str) -> str:
 def version_for(kind: str, org) -> str:
     """Everything that changes this picture: design, logo, AUP version."""
     version = f"d{DESIGN_VERSION}-{logo_version(org)}"
+    if kind.startswith("nug-"):  # the words on it: a new policy version or a changed rule makes a new picture
+        from .nuggets import content_hash
+
+        version += "-" + content_hash(org, kind)
     if kind.startswith("aup-"):
         from .aup_store import card_version
 
@@ -345,14 +353,16 @@ def _action_list(d, y, items, label) -> float:
 
 def _is_policy(kind: str) -> bool:
     """A company's own policy card, as opposed to one AIDL wrote."""
-    return kind.startswith("aup-")
+    return kind.startswith(("aup-", "nug-aup_"))
 
 
-def _footer(d, y, press: str, *, aidl_brand: bool = True) -> float:
+def _footer(d, y, press: str, *, aidl_brand: bool = True, note: str = "") -> float:
+    """`press` names the button under the card; a card with no button (a nugget) gives a `note` instead."""
     _rule(d, y)
     if aidl_brand:  # _add_logo puts the AIDL logo on the left
         d.text(_xy(PAD + 46, y + 24), AIDL_DOMAIN, font=_font("mono", 10), fill=MUTED, anchor="lm")
-    d.text(_xy(W - PAD, y + 24), f"PRESS  {press}  BELOW", font=_font("mono", 10), fill=MUTED, anchor="rm")
+    d.text(_xy(W - PAD, y + 24), note.upper() or f"PRESS  {press}  BELOW", font=_font("mono", 10), fill=MUTED,
+           anchor="rm")
     return y + 48
 
 
@@ -665,6 +675,56 @@ def _policy_awareness(d, org, card_id: str) -> float:
     return _footer(d, y + 10, "GOT IT")
 
 
+# ---------- nuggets (nuggets.py) ----------
+
+def _nugget(d, org, source: str, idx: int) -> float:
+    """One idea from a card the person already acknowledged. The badge is the parent card's (circle = onboarding,
+    diamond = policy); no button, so the footer says nothing needs doing."""
+    from .nuggets import get
+
+    n = get(org, source, idx) or {"shape": "onboarding", "badge": "", "title": "", "from": "", "lead": "", "points": [],
+                                  "of": 1}
+    who = f"{_short(org.name, 24)} · " if n["shape"] == "policy" and _paid(org) else "AIDL · "
+    y = _header(d, n["shape"], n["badge"], f"{who}quick tip {idx} of {n['of']}", n["title"], right=n["from"])
+    _rule(d, y)
+    y += 20
+    if source == "traffic_light":
+        col = n["colour"]
+        r = 54
+        d.ellipse(_xy(PAD + 10, y + 10, PAD + 2 * r + 18, y + 2 * r + 18), fill="#111109")
+        d.ellipse(_xy(PAD + 18, y + 18, PAD + 2 * r + 10, y + 2 * r + 10), fill=col, outline=INK, width=3 * S)
+        d.ellipse(_xy(PAD + 18 + r * 0.4, y + 18 + r * 0.34, PAD + 18 + r * 0.9, y + 18 + r * 0.72), fill=_lighter(col))
+        x = PAD + 2 * r + 46
+        after = _tag(d, x, y, n["tag"], col, WHITE if col == RED else INK)
+        yy = _para(d, x, y + 40, n["lead"], "bold", 22, W - x - PAD, line=29) + 6
+        for item in n["points"]:
+            d.text(_xy(x, yy), "•", font=_font("bold", 17), fill="#B37A00" if col == AMBER else col)
+            yy = _para(d, x + 20, yy, item, "text", 18, W - x - PAD - 20, line=25) + 3
+        y = max(yy, y + 2 * r + 30) + 14
+        y = _action(d, y, n["action"], fill=col, fg=INK if col != RED else WHITE) + 20
+    elif source == "highway_code":
+        x = PAD + 104
+        yy = _rich(d, x, y + 6, n["lead"], 21, W - x - PAD, 30) + 6
+        _road_sign(d, PAD + 44, (y + yy) / 2, n["sign"])
+        y = max(yy, y + 84) + 20
+    else:
+        if n.get("tag"):
+            good = n["tag"] == "DO"
+            _tag(d, PAD, y, n["tag"], GREEN if good else RED, INK if good else WHITE)
+            y += 38
+        if n["points"]:
+            y = _para(d, PAD, y, n["lead"] + ":", "bold", 24, W - 2 * PAD, line=32) + 8
+            for item in n["points"]:
+                d.text(_xy(PAD + 4, y), "›", font=_font("bold", 20), fill=RED)
+                y = _para(d, PAD + 26, y, item, "text", 20, W - 2 * PAD - 26, line=28) + 6
+        else:
+            y = _para(d, PAD, y, n["lead"], "bold", 28, W - 2 * PAD, line=37) + 8
+            d.rectangle(_xy(PAD, y, PAD + 80, y + 8), fill=YELLOW, outline=INK, width=2 * S)
+            y += 22
+        y += 10
+    return _footer(d, y, "", aidl_brand=n["shape"] != "policy", note="One idea · nothing to do")
+
+
 # ---------- the finished card ----------
 
 def logo_watermark(img: Image.Image, logo: Image.Image, *, angle: float = 28, width_ratio: float = 0.7,
@@ -762,6 +822,10 @@ def _draw(kind: str, d, org) -> float:
         return _awareness(d, org, kind[4:])
     if kind.startswith("paw-"):
         return _policy_awareness(d, org, kind[4:])
+    if kind.startswith("nug-"):
+        from .nuggets import parse_kind
+
+        return _nugget(d, org, *parse_kind(kind))
     raise ValueError(kind)
 
 
@@ -789,6 +853,11 @@ def alt_text(kind: str, org=None) -> str:
         from .policy_awareness import by_id
 
         return (by_id(kind[4:]) or {}).get("title") or "AI awareness"
+    if kind.startswith("nug-"):
+        from .nuggets import parse_kind, title_of
+
+        parsed = parse_kind(kind)
+        return f"Quick tip · {title_of(parsed[0])}" if parsed else "Quick tip"
     if kind.startswith("pkg-"):
         from .plans import card_by_no
 

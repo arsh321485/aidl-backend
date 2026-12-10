@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand
 from api.card_ack import send_overdue_alerts, send_reminders
 from api.card_approval import remind
 from api.models import Organization
+from api.nuggets import dispatch_all as send_nuggets
 from api.package_delivery import schedule_due
 from api.trial import close_finished_trials
 
@@ -21,6 +22,9 @@ class Command(BaseCommand):
     help = "Schedule saved awareness cards that are now within Slack's 120-day window."
 
     def handle(self, *args, **options):
+        sent = send_nuggets()
+        if sent:
+            self.stdout.write(f"{sent} nugget(s) sent")
         closed = close_finished_trials()
         if closed:
             self.stdout.write(f"{closed} Trial(s) closed")

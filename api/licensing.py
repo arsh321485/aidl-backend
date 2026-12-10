@@ -52,6 +52,9 @@ def acknowledge(member: AIDLUser, item: str, version: str = ACK_VERSION) -> bool
         )
     except IntegrityError:
         return False
+    from .nuggets import on_acknowledged
+
+    on_acknowledged(member, item, version)  # the card's short follow-up tips (never raises)
     if is_point_item(item):
         from .aup_store import all_points_accepted
         from .org_service import get_organization_for_user
