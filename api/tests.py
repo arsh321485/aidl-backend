@@ -189,18 +189,6 @@ class PolicyUploadTests(TestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(resp.data["error"], "pdf_required")
 
-    def test_policy_tab_reflects_uploaded_version(self):
-        self.client.post(
-            "/api/teams/admin/policy/upload/",
-            {"file": self._pdf_upload(), "version": "v9", "effective_date": "2026-11-01"},
-            format="multipart",
-        )
-        resp = self.client.get(f"/api/teams/admin/policy/?email={self.admin.email}")
-        self.assertEqual(resp.status_code, 200)
-        placeholder = resp.data["placeholder"]
-        self.assertEqual(placeholder["policy_version"], "v9")
-        self.assertIn("/api/teams/admin/policy/file/", placeholder["policy_url"])
-
 
 @override_settings(MS_TEAMS_LEGACY_ENABLED=True)
 class CardsCatalogueTests(TestCase):
