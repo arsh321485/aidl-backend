@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import threading
 
-from api import admin_setup, aup_store, card_approval, card_image
+from api import admin_setup, aup_store, card_approval, card_image, rewards
 from api.models import AIDLUser, Organization
 
 from . import classes, classroom_api
@@ -581,7 +581,8 @@ def licence_text(org: Organization, user: AIDLUser) -> str:
              "", f"Licence number: {user.licence_number}"]
     if user.licence_expires_at:
         lines.append(f"Valid until: {user.licence_expires_at:%d %b %Y}")
-    lines += ["", "Only you and your teachers can see this."]
+    lines += ["", f"🎁 Your rewards (free partner codes): {rewards.start_url(user)}",
+              "", "Only you and your teachers can see this."]
     return "\n".join(lines)
 
 

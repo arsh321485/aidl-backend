@@ -35,6 +35,7 @@
   <div class="row" style="margin-top:14px">
     <a class="btn go" href="{{ licence.download }}">📥 Download licence</a>
     <a class="btn" href="{{ licence.share }}" target="_blank" rel="noopener">🔗 Share on LinkedIn</a>
+    {% if licence.rewards %}<a class="btn" href="{{ licence.rewards }}" target="_blank" rel="noopener">🎁 Your rewards</a>{% endif %}
     <details class="pop">
       <summary class="btn">📤 Share</summary>
       <div class="list">

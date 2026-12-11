@@ -719,3 +719,27 @@ class TeamsPost(models.Model):
 
     class Meta:
         unique_together = ("organization_id", "key")
+
+
+class RewardOffer(models.Model):
+    """A reward for licence holders (rewards.py): a free partner or affiliate code, the same code for
+    everyone (e.g. "AIDL2027 for 20% off"). Added by the AIDL team in the staff admin; shown on the
+    website's rewards page to every person whose licence is ACTIVE, in every organization."""
+
+    brand = models.CharField(max_length=80)  # "Canva"
+    title = models.CharField(max_length=120)  # "3 months of Canva Pro free"
+    description = models.TextField(blank=True, default="")  # how to use it, conditions
+    code = models.CharField(max_length=64)  # the code people copy
+    link = models.URLField(blank=True, default="")  # where to use it (optional)
+    is_active = models.BooleanField(default=True)
+    starts_at = models.DateTimeField(null=True, blank=True)  # empty = straight away
+    ends_at = models.DateTimeField(null=True, blank=True)  # empty = no end date
+    sort_order = models.IntegerField(default=0)  # lower comes first
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "-created_at"]
+
+    def __str__(self):
+        return f"{self.brand}: {self.title}"

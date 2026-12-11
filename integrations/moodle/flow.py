@@ -20,7 +20,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.utils import timezone
 
-from api import admin_setup, aup_store, card_approval, card_image, licence_image, policy_awareness
+from api import admin_setup, aup_store, card_approval, card_image, licence_image, policy_awareness, rewards
 from api.models import Acknowledgement, AIDLUser, Organization
 
 logger = logging.getLogger(__name__)
@@ -82,6 +82,9 @@ def _licence(user: AIDLUser, org: Organization) -> dict:
         "share_x": f"https://twitter.com/intent/tweet?text={text}&url={link}",
         "share_facebook": f"https://www.facebook.com/sharer/sharer.php?u={link}",
         "share_whatsapp": f"https://wa.me/?text={text}%20{link}",
+        # 🎁 the rewards page (api/rewards.py): shown by the Gmail panel and the Google Classroom / Workspace
+        # learner pages, which use this context; Moodle's own page doesn't show it yet.
+        "rewards": rewards.start_url(user),
     }
 
 

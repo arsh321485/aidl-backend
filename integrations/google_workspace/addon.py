@@ -552,6 +552,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
             _muted("Open the email “🪪 Your AI Driving Licence” to download it."),
             _buttons(_button("📩 Email it to me again", "email_licence", filled=True),
                      _button("🔗 Share on LinkedIn", url=lic["share"])),
+            _buttons(_button("🎁 Your rewards", url=lic["rewards"])) if lic.get("rewards") else None,
             _buttons(_button("🎨 Change avatar (once)", url=_avatar_link(user), reload=True))
             if c.get("can_change_avatar") else None,
         ], "🪪 Your licence"))

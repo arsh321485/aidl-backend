@@ -2,7 +2,7 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin
 
-from .models import AIDLUser, InternalTestOrganization, Item, OAuthState, Organization, PolicyRequest
+from .models import AIDLUser, InternalTestOrganization, Item, OAuthState, Organization, PolicyRequest, RewardOffer
 
 
 @admin.register(Item)
@@ -71,3 +71,15 @@ class PolicyRequestAdmin(admin.ModelAdmin):
     list_filter = ("handled",)
     search_fields = ("company", "name", "email")
     readonly_fields = ("created_at",)
+
+
+@admin.register(RewardOffer)
+class RewardOfferAdmin(admin.ModelAdmin):
+    """Rewards for licence holders (api/rewards.py): one shared code per offer, shown on the website's
+    rewards page to everyone with an active licence."""
+
+    list_display = ("brand", "title", "code", "is_active", "starts_at", "ends_at", "sort_order")
+    list_filter = ("is_active",)
+    list_editable = ("is_active", "sort_order")
+    search_fields = ("brand", "title", "code")
+    fields = ("brand", "title", "description", "code", "link", "is_active", "starts_at", "ends_at", "sort_order")
