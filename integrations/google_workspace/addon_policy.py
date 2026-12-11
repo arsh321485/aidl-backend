@@ -245,6 +245,10 @@ def upload_offer(event: dict, user: AIDLUser, org: Organization) -> list:
         files = google_api.attachments(event)
     except google_api.GoogleApiError:
         return []
+    # A file already turned into cards (waiting for the admin's OK, or in use) isn't offered again; a failed one is.
+    up = aup_upload.latest(org)
+    if up is not None and up.status in (AupUpload.Status.READY, AupUpload.Status.PUBLISHED):
+        files = [f for f in files if f["name"] != up.file_name]
     return [ui._section([
         ui._text(f"📎 <b>{ui._esc(f['name'])}</b> is attached to this email. Use it as {ui._esc(org.name)}'s "
                  "AI policy? AIDL turns it into your policy cards, then you check them before anyone sees them."),

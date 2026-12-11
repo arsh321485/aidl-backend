@@ -580,6 +580,19 @@ class GmailAddonTests(TestCase):
             resp = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")
         self.assertFalse([b for b in _buttons_of(self._card(resp)) if "Use this file" in b["text"]])  # while reading
 
+        def offered(status):  # the same file, after it was turned into cards
+            AupUpload.objects.all().delete()
+            AupUpload.objects.create(organization_id=str(Organization.objects.get().pk),
+                                     file_name="Acme AI policy.pdf", file_type="pdf", status=status)
+            with mock.patch("integrations.google_workspace.google_api.requests.get", return_value=_resp(200, msg)):
+                r = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")
+            return [b for b in _buttons_of(self._card(r)) if "Use this file" in b["text"]]
+
+        self.assertFalse(offered(AupUpload.Status.PUBLISHED))  # already your policy: not offered again
+        self.assertFalse(offered(AupUpload.Status.READY))  # waiting for "Use these cards"
+        self.assertTrue(offered(AupUpload.Status.FAILED))  # failed: offered so the admin can try again
+        AupUpload.objects.all().delete()
+
         Organization.objects.update(plan="trial")  # the Trial can't upload: no offer
         with mock.patch("integrations.google_workspace.google_api.requests.get", return_value=_resp(200, msg)):
             resp = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")
