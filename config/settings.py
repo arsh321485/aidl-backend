@@ -190,6 +190,11 @@ MS_BOT_MESSAGING_ENDPOINT = (
     os.getenv("MS_BOT_MESSAGING_ENDPOINT")
     or "https://aidl-backend.onrender.com/api/teams/bot/messages/"
 ).strip()
+# Nuggets (nuggets.py): short follow-up cards after someone acknowledges a card. OFF by default.
+# NUGGETS_ON_TRIAL: also on the 7-day Trial (the manager is deciding); NUGGETS_PER_DAY: the most one person gets a day.
+NUGGETS_ENABLED = os.getenv("NUGGETS_ENABLED", "False").lower() in ("1", "true", "yes")
+NUGGETS_ON_TRIAL = os.getenv("NUGGETS_ON_TRIAL", "False").lower() in ("1", "true", "yes")
+NUGGETS_PER_DAY = max(1, int(os.getenv("NUGGETS_PER_DAY", "2") or 2))
 # Private Teams messages from the AIDL bot (teams_bot.py). OFF by default. These do NOT fall
 # back to MS_CLIENT_ID / MS_CLIENT_SECRET: the bot is its own single-tenant Azure Bot app.
 TEAMS_BOT_ENABLED = os.getenv("TEAMS_BOT_ENABLED", "False").lower() in ("1", "true", "yes")

@@ -20,9 +20,9 @@ from django.db.models import Q
 
 from api import slack_client
 from api.models import (Acknowledgement, AIDLUser, AppRequest, AupUpload, CardApproval, CardCustomRequest, CardImage,
-                        CardRequest, Organization, PackageDelivery, PolicyVersion, RegisteredApp, TrafficLightVote)
+                        CardRequest, NuggetDelivery, Organization, PackageDelivery, PolicyVersion, RegisteredApp, TrafficLightVote)
 
-BY_ORG = (Acknowledgement, PackageDelivery, CardApproval, AupUpload, AppRequest, RegisteredApp, TrafficLightVote,
+BY_ORG = (Acknowledgement, PackageDelivery, NuggetDelivery, CardApproval, AupUpload, AppRequest, RegisteredApp, TrafficLightVote,
           PolicyVersion, CardRequest, CardCustomRequest)
 # The bot is gone from this workspace, so Slack won't post what it had scheduled.
 BOT_GONE = {"account_inactive", "token_revoked", "invalid_auth", "not_authed", "missing_token"}

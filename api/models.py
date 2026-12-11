@@ -502,6 +502,35 @@ class PackageDelivery(models.Model):
         return f"{self.user_id} · card {self.card_no} ({self.status})"
 
 
+class NuggetDelivery(models.Model):
+    """One "nugget" for one person (nuggets.py): a short, single-idea follow-up to a card they acknowledged
+    (a Traffic Light, a Highway Code rule, a line of a policy card). Rows are made when the card is
+    acknowledged and sent by nuggets.dispatch(): at most two a day, weekdays, local time. No button, no reply."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        SENT = "sent", "Sent"
+        CANCELLED = "cancelled", "Cancelled"
+
+    organization_id = models.CharField(max_length=64, db_index=True)
+    user_id = models.CharField(max_length=64, db_index=True)
+    source = models.CharField(max_length=24)  # "traffic_light", "highway_code" or "aup_<n>"
+    version = models.CharField(max_length=24, blank=True, default="")  # the card version they acknowledged
+    idx = models.IntegerField()  # 1-based place in the card's series
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    not_before = models.DateTimeField()
+    sent_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=120, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["not_before", "created_at", "idx"]
+        unique_together = ("user_id", "source", "version", "idx")
+
+    def __str__(self):
+        return f"{self.user_id} · {self.source}#{self.idx} ({self.status})"
+
+
 class TrafficLightVote(models.Model):
     """Who already rated a Traffic Light Check card posted in Slack (guide
     10.4: one vote per user). The totals live in TrafficLightRating."""

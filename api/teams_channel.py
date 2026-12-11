@@ -812,6 +812,9 @@ def dispatch(org: Organization) -> dict:
     out["reminders"] = send_reminders(org)
     out["overdue"] = send_overdue_alerts(org)
     out["approval_reminders"] = remind(org)
+    from . import nuggets
+
+    out["nuggets"] = nuggets.dispatch(org)
     from . import teams_bot
 
     if teams_bot.enabled(org):
