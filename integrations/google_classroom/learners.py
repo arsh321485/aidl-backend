@@ -442,16 +442,43 @@ def _drop_copies(row: AidlClass, org: Organization, published: dict, live: dict,
     keep = {v.get("id") for v in published.values()}
     titles = {c["title"] for c in _cards(org)}
     gone = False
+    tried: list[dict] = []
     for wid, work in live.items():
-        if wid in keep or not work.get("associatedWithDeveloper") or work.get("title") not in titles:
+        if wid in keep or work.get("title") not in titles:
+            continue
+        if not work.get("associatedWithDeveloper"):
+            tried.append({"id": wid, "title": work.get("title"), "result": "skipped: not made by this app"})
             continue
         try:
             classroom_api.delete_coursework(token, row.course_id, wid)
             gone = True
+            tried.append({"id": wid, "title": work.get("title"), "result": "deleted"})
         except GoogleError as exc:
             if exc.code != "not_found":
-                logger.info("google classroom: card copy %s kept (%s)", wid, exc.code)
+                logger.warning("google classroom: card copy %s kept (%s)", wid, exc.code)
+            tried.append({"id": wid, "title": work.get("title"), "result": f"kept: {exc.code}: {exc}"[:300]})
+    if tried or len(live) > len(keep):  # also copies it didn't recognise (another title)
+        _note_copies(row, published, live, tried)
     return gone
+
+
+def _note_copies(row: AidlClass, published: dict, live: dict, tried: list[dict]) -> None:
+    """What the copy clean-up found and did, saved per school in the database (a small
+    collection of its own), so it can be read without the server's logs. Never fails a sync."""
+    try:
+        from django.utils import timezone
+
+        _leases().database["google_classroom_copy_log"].update_one(
+            {"_id": str(row.organization_id)},
+            {"$set": {"at": timezone.now(), "course_id": row.course_id,
+                      "on_record": {k: v.get("id") for k, v in published.items()},
+                      "cards": [{"id": w.get("id"), "title": w.get("title"), "created": w.get("creationTime"),
+                                 "by_this_app": bool(w.get("associatedWithDeveloper")), "state": w.get("state")}
+                                for w in live.values()],
+                      "tried": tried}},
+            upsert=True)
+    except Exception:  # noqa: BLE001 - only a note
+        logger.exception("google classroom: copy clean-up note not saved")
 
 
 def _assign(row: AidlClass, work: dict, allowed: set[str], token: str) -> None:

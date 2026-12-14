@@ -897,6 +897,14 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertIn("Teacher's own homework", titles)
         welcomes = [m for m in self.fake.materials.values() if m["title"].startswith("👋")]
         self.assertEqual(len(welcomes), 1)
+        # What the clean-up did is noted in the database, readable without the server's logs.
+        from api.models import Organization
+        from integrations.google_classroom import learners
+
+        note = learners._leases().database["google_classroom_copy_log"].find_one(
+            {"_id": str(Organization.objects.get().pk)})
+        self.assertEqual(note["tried"], [{"id": "copy1", "title": "🚦 Traffic Light Check", "result": "deleted"}])
+        self.assertIn("traffic_light", note["on_record"])
 
     def test_the_welcome_moves_off_the_stream_and_stays_above_the_cards(self):
         from integrations.google_classroom.models import AidlClass
