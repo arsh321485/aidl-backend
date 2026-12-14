@@ -121,11 +121,19 @@ def _after_save(member: AIDLUser) -> None:
 
 
 def _return_url(member: AIDLUser) -> str:
-    """Teams people go back to their AIDL page; Slack, Google Classroom and Moodle
-    people just close the tab (their AIDL page is still open in the other one).
+    """Teams people go back to their AIDL page; Slack and Moodle people just close the tab
+    (their AIDL page is still open in the other one). Google Classroom students go back to
+    the AIDL class, where their licence is posted in Classwork.
     Google Workspace people go back to Gmail, where AIDL is in the side panel; someone the
     admin added from outside the company has no panel, so they go back to their AIDL page,
     which then shows the licence."""
+    if _is_classroom(member):
+        from integrations.google_classroom.models import AidlClass
+
+        link = (AidlClass.objects.filter(organization_id=str(member.organization_id))
+                .values_list("link", flat=True).first())
+        if link:
+            return link
     if member.microsoft_id.startswith(("google:", "gworkspace:")):
         from integrations.google_workspace import links
         from integrations.google_workspace.mail import _has_panel, gmail_url
@@ -136,6 +144,10 @@ def _return_url(member: AIDLUser) -> str:
     if member.microsoft_id.startswith(("slack:", "local:", "google:", "gworkspace:", "moodle:")):
         return ""
     return f"{settings.BACKEND_URL}/api/teams/app/me/"
+
+
+def _is_classroom(member: AIDLUser) -> bool:
+    return getattr(member, "provider", "") == "google_classroom" and bool(member.organization_id)
 
 
 # ---------- views ----------
@@ -192,6 +204,9 @@ def avatar_api(request):
     _after_save(member)
     if member.microsoft_id.startswith("slack:"):
         message = "Your avatar is saved — your AI Driving License is in Slack."
+    elif _is_classroom(member):  # the licence is posted at the next Classroom sync
+        message = ("Your avatar is saved — your AI Driving Licence appears in Google Classroom "
+                   "in a few minutes.")
     else:
         message = "Your avatar is saved — your AI Driving Licence is ready in AIDL."
     return Response({"ok": True, "licensed": member.licence_issued, "return_url": _return_url(member),

@@ -6374,6 +6374,19 @@ class TeamsWithoutBotTests(TestCase):
         slack_person = make_user(self.org, microsoft_id="slack:T1:U1")
         self.assertEqual(_return_url(slack_person), "")
 
+    def test_avatar_page_goes_back_to_the_aidl_class_in_google_classroom(self):
+        from integrations.google_classroom.models import AidlClass
+
+        from .avatar import _return_url
+
+        student = make_user(self.org, microsoft_id="google:g7")
+        AIDLUser.objects.filter(pk=student.pk).update(provider="google_classroom")
+        student.refresh_from_db()
+        self.assertEqual(_return_url(student), "")  # no AIDL class yet: just close the tab
+        AidlClass.objects.create(organization_id=str(self.org.pk), teacher_user_id="t1", course_id="c1",
+                                 link="https://classroom.google.com/c/abc")
+        self.assertEqual(_return_url(student), "https://classroom.google.com/c/abc")
+
     def test_channel_card_has_a_public_image_and_opens_our_page(self):
         from .teams_channel import post
 
