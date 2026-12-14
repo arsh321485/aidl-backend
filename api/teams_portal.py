@@ -616,7 +616,9 @@ def plans_link(request, user, org):
 
     if not _can(user)["can_billing"]:
         return _denied(request, user, org)
-    return HttpResponseRedirect(f"{settings.FRONTEND_URL.rstrip('/')}/plans?token={create_access_token(user)}")
+    back = quote(f"{settings.BACKEND_URL}{reverse('teams-app-admin')}", safe="")
+    return HttpResponseRedirect(
+        f"{settings.FRONTEND_URL.rstrip('/')}/plans?token={create_access_token(user)}&back={back}")
 
 
 @_admin_page

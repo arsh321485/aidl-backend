@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import timedelta
+from urllib.parse import quote
 from unittest.mock import patch
 
 # TransactionTestCase, not TestCase: django-mongodb-backend's per-test atomic()
@@ -16,6 +17,7 @@ from unittest.mock import patch
 # TransactionTestCase run finished in ~12s/test. TransactionTestCase instead
 # flushes collections after each test, which is slower per-test but actually
 # completes.
+from django.conf import settings
 from django.test import SimpleTestCase, TransactionTestCase as TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -5838,7 +5840,9 @@ class TeamsWithoutBotTests(TestCase):
                 self.assertNotIn("in Slack", resp.content.decode(), path)
         self.assertEqual(client.get("/api/teams/app/").status_code, 302)
         self.assertIn("aidl-coverage.csv", client.get("/api/teams/app/admin/coverage.csv")["Content-Disposition"])
-        self.assertIn("/plans?token=", client.get("/api/teams/app/admin/plans/")["Location"])
+        plans = client.get("/api/teams/app/admin/plans/")["Location"]
+        self.assertIn("/plans?token=", plans)
+        self.assertIn("&back=" + quote(f"{settings.BACKEND_URL}/api/teams/app/admin/", safe=""), plans)
 
     def test_forms_work_with_csrf_on_and_fail_without_it(self):
         from .teams_portal import COOKIE, _session_token
