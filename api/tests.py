@@ -1105,6 +1105,44 @@ class SlackInteractionsTests(TestCase):
         _resp, post = self._post({"action_id": "aidl_tab_home", "value": "home"}, user_id="U3")
         self.assertIn("only available to AIDL admins", post.call_args.kwargs["json"]["text"])
 
+    def _slash(self, team="T9", user_id="U1", secret=None):
+        import hashlib, hmac, time
+        from urllib.parse import urlencode
+
+        body = urlencode({"command": "/aidl", "text": "", "team_id": team, "user_id": user_id, "api_app_id": "A77"})
+        ts = str(int(time.time()))
+        sig = "v0=" + hmac.new((secret or self.SECRET).encode(), f"v0:{ts}:{body}".encode(), hashlib.sha256).hexdigest()
+        with self.settings(SLACK_SIGNING_SECRET=self.SECRET, SLACK_REPLY_SYNC=True), \
+                patch("api.admin_home.publish_for") as publish:
+            resp = self.client.post(
+                "/api/slack/interactions/", body, content_type="application/x-www-form-urlencoded",
+                HTTP_X_SLACK_REQUEST_TIMESTAMP=ts, HTTP_X_SLACK_SIGNATURE=sig,
+            )
+        return resp, publish
+
+    def test_slash_command_points_admin_to_admin_center(self):
+        resp, publish = self._slash()
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body["response_type"], "ephemeral")
+        self.assertIn("Admin Center", body["text"])
+        button = body["blocks"][1]["elements"][0]
+        self.assertEqual(button["url"], "https://slack.com/app_redirect?app=A77&team=T9")
+        publish.assert_called_once()
+
+    def test_slash_command_for_learner_and_unknown_workspace(self):
+        make_user(self.org, role=AIDLUser.Role.LEARNER, microsoft_id="slack:T9:U3")
+        resp, _ = self._slash(user_id="U3")
+        self.assertIn("licence progress", resp.json()["text"])
+        resp, publish = self._slash(team="T404")
+        self.assertIn("isn't set up", resp.json()["text"])
+        publish.assert_not_called()
+
+    def test_slash_command_needs_signature(self):
+        resp, publish = self._slash(secret="wrong")
+        self.assertEqual(resp.status_code, 401)
+        publish.assert_not_called()
+
 
 ALL_ANSWERS = {
     "ai_policy": "No, not yet",

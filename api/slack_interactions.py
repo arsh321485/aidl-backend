@@ -505,6 +505,34 @@ def _remove_person(org, admin, action_id: str, user_id: str, view_id: str, meta:
         publish_admin_center(org, admin)  # numbers on Home changed
 
 
+def _slash_command(form) -> JsonResponse:
+    """/aidl: redraw the person's Home tab (Admin Center for admins, licence progress for learners)
+    and answer privately with a button that opens AIDL. Slack wants an answer within 3 seconds,
+    so the Home tab is drawn in the background."""
+    from .models import Organization
+
+    team_id, slack_user, app_id = form.get("team_id", ""), form.get("user_id", ""), form.get("api_app_id", "")
+    org = Organization.objects.filter(slack_team_id=team_id, is_active=True).first() if team_id else None
+    if org is None:
+        return JsonResponse({"response_type": "ephemeral",
+                             "text": "AIDL isn't set up in this workspace yet. Ask your admin to add AIDL from "
+                                     "the AI Driving Licence website."})
+    user = AIDLUser.objects.filter(microsoft_id=f"slack:{team_id}:{slack_user}", is_active=True).first()
+    if user is not None:
+        slack_modals.in_background(admin_home.publish_for, org, user)
+    admin = admin_home._is_admin_of(user, org)
+    text = ("Your *Admin Center* is on the AIDL app's *Home* tab." if admin
+            else "Your licence progress is on the AIDL app's *Home* tab. Your cards arrive by direct message.")
+    link = (f"https://slack.com/app_redirect?app={app_id}&team={team_id}" if app_id else admin_home.app_link(org))
+    blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text + (" Open AIDL, then choose *Home*." if link else
+                                                                          " Open *AIDL* in your sidebar and choose *Home*.")}}]
+    if link:
+        blocks.append({"type": "actions", "elements": [{
+            "type": "button", "action_id": "aidl_link_open", "style": "primary", "url": link,
+            "text": {"type": "plain_text", "text": "Open the Admin Center" if admin else "Open AIDL"}}]})
+    return JsonResponse({"response_type": "ephemeral", "text": text, "blocks": blocks})
+
+
 def _org_for_team(payload: dict):
     from .models import Organization
 
@@ -560,6 +588,8 @@ def _first_block(view: dict) -> str:
 def slack_interactions(request):
     if not verify_slack_signature(request):
         return HttpResponse("invalid signature", status=401)
+    if request.POST.get("command"):  # a slash command (/aidl) sent to this same Request URL
+        return _slash_command(request.POST)
     try:
         payload = json.loads(request.POST.get("payload", "{}"))
     except ValueError:
