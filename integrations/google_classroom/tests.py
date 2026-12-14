@@ -1123,6 +1123,32 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         aidl_class.refresh(Organization.objects.get())
         self.assertEqual(sum(1 for m in self.fake.materials.values() if m["title"].startswith("⛔")), 1)
 
+    def test_one_sync_per_school_across_server_processes(self):
+        """Another process (a second worker, the old server during a deploy, a local server on the
+        same database) holding the school: this sync waits, then skips; nothing is posted twice."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from api.models import Organization
+        from integrations.google_classroom import learners
+
+        self._school_with_a_student()
+        self._sync()
+        org = Organization.objects.get()
+        leases = learners._leases()
+        self.assertIsNone(leases.find_one({"_id": str(org.pk)}))  # given back after each sync
+        made = len(self.fake.created)
+        leases.insert_one({"_id": str(org.pk), "until": timezone.now() + timedelta(minutes=5), "owner": "other"})
+        with mock.patch.object(learners, "WAIT_SECONDS", 0):
+            self.assertEqual(learners.sync(org), {})
+        self.assertEqual(len(self.fake.created), made)  # skipped: nothing made
+        self.assertEqual(leases.find_one({"_id": str(org.pk)})["owner"], "other")  # never taken from a live one
+        # That process stopped mid-sync: once its time has run out, the school is synced again.
+        leases.update_one({"_id": str(org.pk)}, {"$set": {"until": timezone.now() - timedelta(seconds=1)}})
+        self.assertNotEqual(learners.sync(org), {})
+        self.assertIsNone(leases.find_one({"_id": str(org.pk)}))
+
     def test_students_in_another_aidl_organization_are_named_in_the_admin_center(self):
         from api.models import Organization
 

@@ -79,18 +79,76 @@ def _ready(org: Organization) -> bool:
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
+# The database lease (below): how long one sync may hold a school, and how long another waits for it.
+LEASE_SECONDS = 600
+WAIT_SECONDS = 90
+LEASES = "google_classroom_sync_lease"  # a small collection of its own: {_id: org id, until, owner}
+
 
 def sync(org: Organization) -> dict:
     """Run steps 1-4 above. Returns counts for logs / the command.
 
     One sync per school at a time: the poller, the Admin Center and adding a whole
     school all start syncs, and two side by side each published the cards (and the
-    welcome), so students saw them twice. A sync started meanwhile waits, then runs
-    on what the first one saved."""
+    welcome, the avatar item, the licence), so students saw them twice or three times.
+    The thread lock covers one server process; the database lease covers several
+    (Render's workers, the old and new server during a deploy, a local server on the
+    same database). A sync started meanwhile waits, then runs on what the first one
+    saved; if the school stays busy it's skipped, and the next poll does it."""
     with _locks_guard:
         lock = _locks.setdefault(str(org.pk), threading.Lock())
     with lock:
-        return _sync(org)
+        owner = _take_lease(str(org.pk))
+        if not owner:
+            logger.info("google classroom: %s is being synced elsewhere, skipped", org.pk)
+            return {}
+        try:
+            return _sync(org)
+        finally:
+            _give_back_lease(str(org.pk), owner)
+
+
+def _leases():
+    from django.db import connection
+
+    connection.ensure_connection()
+    return connection.connection[connection.settings_dict["NAME"]][LEASES]
+
+
+def _take_lease(org_id: str) -> str:
+    """The owner token once this process holds the school, "" if it stayed busy for WAIT_SECONDS.
+    Atomic in MongoDB: inserting the school's row, or taking over one whose time ran out (a
+    server that stopped mid-sync), succeeds for exactly one process."""
+    import time
+    import uuid
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from pymongo.errors import DuplicateKeyError
+
+    owner = uuid.uuid4().hex
+    leases = _leases()
+    deadline = time.monotonic() + WAIT_SECONDS
+    while True:
+        now = timezone.now()
+        until = now + timedelta(seconds=LEASE_SECONDS)
+        try:
+            leases.insert_one({"_id": org_id, "until": until, "owner": owner})
+            return owner
+        except DuplicateKeyError:
+            if leases.find_one_and_update({"_id": org_id, "until": {"$lt": now}},
+                                          {"$set": {"until": until, "owner": owner}}):
+                return owner
+        if time.monotonic() >= deadline:
+            return ""
+        time.sleep(2)
+
+
+def _give_back_lease(org_id: str, owner: str) -> None:
+    try:
+        _leases().delete_one({"_id": org_id, "owner": owner})  # only our own: never another process's
+    except Exception:  # noqa: BLE001 - it runs out by itself after LEASE_SECONDS
+        logger.exception("google classroom: sync lease for %s not given back", org_id)
 
 
 def _sync(org: Organization) -> dict:
