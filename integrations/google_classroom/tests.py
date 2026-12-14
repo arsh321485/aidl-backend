@@ -1123,6 +1123,41 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         aidl_class.refresh(Organization.objects.get())
         self.assertEqual(sum(1 for m in self.fake.materials.values() if m["title"].startswith("⛔")), 1)
 
+    def test_students_in_another_aidl_organization_are_named_in_the_admin_center(self):
+        from api.models import Organization
+
+        self._school_with_a_student()
+        other = Organization.objects.create(name="Gmail company", slug="gmail-company")
+        zoya = AIDLUser.objects.create(microsoft_id="gworkspace:z1", provider="google_workspace",
+                                       email="zoya@school.edu", full_name="Zoya Khan", role=AIDLUser.Role.LEARNER,
+                                       organization_id=str(other.pk), organization_name=other.name, is_active=True)
+        self._sync()
+        self._sync()  # once, not again on every poll
+        warns = [m for m in self.fake.materials.values() if m["title"].startswith("⚠️ Students not added")]
+        self.assertEqual(len(warns), 1)
+        (warn,) = warns
+        self.assertEqual((warn["state"], warn["topicId"]), ("DRAFT", "t1"))  # teachers only
+        self.assertIn("1 student in this class was not added", warn["description"])
+        self.assertIn("• Zoya Khan (zoya@school.edu)", warn["description"])
+        self.assertNotIn("Gmail company", warn["description"])  # the other organization stays private
+        zoya.refresh_from_db()
+        self.assertEqual(zoya.organization_id, str(other.pk))  # never moved
+        # A second such student joins: the item names both.
+        self.fake.students["aidl2"].append({"userId": "s8", "profile": {"name": {"fullName": "Ravi Rao"},
+                                                                        "emailAddress": "ravi@school.edu"}})
+        AIDLUser.objects.create(microsoft_id="gworkspace:r1", provider="google_workspace", email="ravi@school.edu",
+                                full_name="Ravi Rao", role=AIDLUser.Role.LEARNER, organization_id=str(other.pk),
+                                organization_name=other.name, is_active=True)
+        self._sync()
+        (warn,) = [m for m in self.fake.materials.values() if m["title"].startswith("⚠️ Students not added")]
+        self.assertIn("2 students in this class were not added", warn["description"])
+        self.assertIn("• Ravi Rao (ravi@school.edu)", warn["description"])
+        self.assertIn("• Zoya Khan (zoya@school.edu)", warn["description"])
+        # Both leave the other organization: they're added here and the item goes away.
+        AIDLUser.objects.filter(organization_id=str(other.pk)).delete()
+        self._sync()
+        self.assertFalse([m for m in self.fake.materials.values() if m["title"].startswith("⚠️ Students not added")])
+
     def test_on_trial_a_third_teacher_invitation_is_cancelled(self):
         from django.core import mail
 

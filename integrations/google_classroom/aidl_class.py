@@ -236,8 +236,8 @@ def _is_aidl_material(item: dict) -> bool:
     from .learners import AVATAR_TITLE, LICENCE_TITLE
 
     title = item.get("title") or ""
-    return (title in (WELCOME_TITLE, NO_STUDENTS_TITLE, NO_TEACHERS_TITLE, "👥 Add students", LICENCE_TITLE,
-                      AVATAR_TITLE)
+    return (title in (WELCOME_TITLE, NO_STUDENTS_TITLE, NO_TEACHERS_TITLE, OTHER_ORG_TITLE, "👥 Add students",
+                      LICENCE_TITLE, AVATAR_TITLE)
             or title.startswith(("📋 Setup progress ·", "🎉 Setup done ·", "⭐ Plan: "))
             or bool(re.match(r"^\S+ Step [1-5] · ", title)))
 
@@ -513,21 +513,71 @@ def _sync_no_students_item(org: Organization, row: AidlClass, ids: dict, topic_i
     wanted = room is not None and room <= 0
     _sync_warning(row, ids, "no_teachers", NO_TEACHERS_TITLE, no_teachers_text(org) if wanted else "",
                   topic_id, access_token)
+    _sync_other_org_item(row, ids, topic_id, access_token)
 
 
 def sync_warnings(row: AidlClass, org: Organization, access_token: str) -> None:
     """On each sync: a teacher joining or leaving (or a student seat freeing up) puts up or
-    takes down the "don't invite" items, without waiting for an admin action. Only when
-    that changes, not on every poll."""
+    takes down the "don't invite" items, and the list of students who are in another AIDL
+    organization follows the roster, without waiting for an admin action. Only when that
+    changes, not on every poll."""
     from .plan_limits import can_add_student, teacher_room
 
     ids = dict(row.step_ids or {})
     room = teacher_room(org, row, access_token)
     if (bool(ids.get("no_students")) == (not can_add_student(org, None))
-            and bool(ids.get("no_teachers")) == (room is not None and room <= 0)):
+            and bool(ids.get("no_teachers")) == (room is not None and room <= 0)
+            and ids.get("other_org_key", "") == _other_org_key(row)):
         return
     _sync_no_students_item(org, row, ids, row.topic_id, access_token)
     row.step_ids = ids
+
+
+# --- students AIDL couldn't add: already in another AIDL organization (teacher-only draft) ---
+# One person belongs to one AIDL organization (e.g. invited earlier through the Gmail add-on or
+# Slack). Such a student joins the Google class but gets no cards, so the teacher is told who.
+
+OTHER_ORG_TITLE = "⚠️ Students not added: already in another AIDL organization"
+
+
+def _other_org_students(row: AidlClass) -> list:
+    from .classes import OTHER_ORG
+    from .models import GoogleStudent
+
+    if not row.course_id:
+        return []
+    return list(GoogleStudent.objects.filter(organization_id=row.organization_id, course_id=row.course_id,
+                                             aidl_status=OTHER_ORG).order_by("full_name", "email"))
+
+
+def _other_org_key(row: AidlClass) -> str:
+    """Changes whenever the list of such students does (who, not only how many)."""
+    return ",".join(sorted(s.google_user_id for s in _other_org_students(row)))
+
+
+def other_org_text(students: list) -> str:
+    if not students:
+        return ""
+    n = len(students)
+
+    def who(s) -> str:
+        name, email = (s.full_name or "").strip(), (s.email or "").strip()
+        return f"• {name} ({email})" if name and email else f"• {name or email or 'Student ' + s.google_user_id}"
+
+    return "\n".join([
+        f"{n} student{'s' if n != 1 else ''} in this class {'were' if n != 1 else 'was'} not added to AIDL, "
+        "because they already belong to another AIDL organization:", "",
+        *[who(s) for s in students], "",
+        "One person can be in only one AIDL organization, so they get no learning cards or licence here. "
+        "Ask them to join with a different Google account, or contact AIDL support to move them to your school.", "",
+        "This item updates by itself and goes away when no student is affected.", "",
+        "Only teachers see this (it's a draft)."])
+
+
+def _sync_other_org_item(row: AidlClass, ids: dict, topic_id: str, access_token: str) -> None:
+    students = _other_org_students(row)
+    _sync_warning(row, ids, "other_org", OTHER_ORG_TITLE, other_org_text(students), topic_id, access_token)
+    ids["other_org_key"] = ",".join(sorted(s.google_user_id for s in students))
 
 
 def _sync_warning(row: AidlClass, ids: dict, key: str, title: str, text: str, topic_id: str,
