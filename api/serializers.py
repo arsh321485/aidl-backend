@@ -89,6 +89,7 @@ class AIDLUserSerializer(serializers.ModelSerializer):
             "licence_number",
             "licence_issued_at",
             "licence_expires_at",
+            "licence_renewed_at",
             "licence_status",
             "licence_share_url",
             "aup_signed",

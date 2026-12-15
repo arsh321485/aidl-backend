@@ -68,6 +68,13 @@ def acknowledge(member: AIDLUser, item: str, version: str = ACK_VERSION) -> bool
         member.aup_signed = True
         member.aup_signed_at = tz.now()
         member.save(update_fields=["aup_signed", "aup_signed_at", "updated_at"])
+        if member.licence_issued:
+            from .licence_renewal import renew_licence
+            from .org_service import get_organization_for_user
+
+            org = get_organization_for_user(member)
+            if org is not None:
+                renew_licence(member, org)
     return True
 
 

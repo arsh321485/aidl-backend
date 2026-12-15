@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand
 
 from api.card_ack import send_overdue_alerts, send_reminders
 from api.card_approval import remind
+from api.licence_renewal import process_all_orgs as process_renewals
 from api.models import Organization
 from api.nuggets import dispatch_all as send_nuggets
 from api.package_delivery import schedule_due
@@ -28,6 +29,9 @@ class Command(BaseCommand):
         closed = close_finished_trials()
         if closed:
             self.stdout.write(f"{closed} Trial(s) closed")
+        renewed = process_renewals()
+        if renewed:
+            self.stdout.write(f"{renewed} licence renewal action(s) processed")
         for org in Organization.objects.filter(is_active=True).exclude(slack_bot_token=""):
             n = schedule_due(org)
             if n:

@@ -33,8 +33,18 @@ def trial_days() -> int:
 
 
 def licence_days() -> int:
-    """How long a licence lasts on a paid plan (and for people who join the website on their own)."""
+    """How long a licence lasts for website individuals (no org, no renewal)."""
     return int(getattr(settings, "PAID_LICENCE_DAYS", 365))
+
+
+def org_licence_days() -> int:
+    """How long an org licence lasts before renewal is needed (3 months)."""
+    return int(getattr(settings, "ORG_LICENCE_DAYS", 90))
+
+
+def renewal_reminder_days() -> tuple[int, int]:
+    """Days before expiry to send the two renewal reminders."""
+    return (7, 3)
 
 
 def _load(org: Organization) -> dict:
@@ -136,20 +146,25 @@ def line(org: Organization) -> str:
 # ---------- licence validity ----------
 
 def licence_valid_until(org: Organization | None, now: datetime | None = None) -> datetime | None:
-    """When a licence issued now stops being valid: the end of the Trial, or PAID_LICENCE_DAYS on a paid plan.
+    """When a licence issued now stops being valid.
+    - org is None (website individual): PAID_LICENCE_DAYS (365).
+    - Paid plan: ORG_LICENCE_DAYS (90) — the licence must be renewed by re-acknowledging all policy cards.
+    - Trial: until the Trial ends.
     None = the Trial is over, so no licence can be issued."""
     now = now or timezone.now()
-    if org is None or not is_trial(org):
+    if org is None:
         return now + timedelta(days=licence_days())
+    if not is_trial(org):
+        return now + timedelta(days=org_licence_days())
     w = window(org) or start(org, now)
     return w[1] if w[1] > now else None
 
 
 def extend_licences(org: Organization, now: datetime | None = None) -> int:
-    """After an upgrade: every issued licence is valid at least PAID_LICENCE_DAYS from now (never shortened).
+    """After an upgrade: every issued licence is valid at least ORG_LICENCE_DAYS from now (never shortened).
     Members who were taken out of the channel keep their suspension; only the date moves."""
     now = now or timezone.now()
-    until = now + timedelta(days=licence_days())
+    until = now + timedelta(days=org_licence_days())
     changed = 0
     for member in AIDLUser.objects.filter(organization_id=str(org.pk), licence_issued=True).exclude(
             role=AIDLUser.Role.ADMIN):

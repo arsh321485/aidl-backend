@@ -60,7 +60,7 @@ def share_url(number: str) -> str:
     return f"{settings.BACKEND_URL}/api/licenses/{number}/?s={signature(number)}"
 
 
-LICENCE_DESIGN = "7"  # bump when the licence's look changes (new image links → Slack refetches)
+LICENCE_DESIGN = "8"  # bump when the licence's look changes (new image links → Slack refetches)
 
 
 def avatar_version(member) -> str:
@@ -74,7 +74,7 @@ def url_version(member, org=None) -> str:
     parts = [LICENCE_DESIGN, avatar_version(member) or "noavatar",
              logo_version(org) if org is not None else "aidl",
              hashlib.sha256(f"{member.full_name}|{org.name if org else ''}|{member.licence_issued_at}|"
-                            f"{member.licence_expires_at}".encode()).hexdigest()[:6]]
+                            f"{member.licence_expires_at}|{member.licence_renewed_at or ''}".encode()).hexdigest()[:6]]
     return "-".join(parts)
 
 
@@ -85,7 +85,7 @@ def png_for(member, org) -> bytes:
     return png(f"lic:{member.licence_number}:{url_version(member, org)}", lambda: render(
         name=member.full_name or member.email, org_name=org.name if org else "", number=member.licence_number,
         issued=member.licence_issued_at, expires=member.licence_expires_at, org=org,
-        avatar_data=member.avatar_data or ""))
+        avatar_data=member.avatar_data or "", renewed=member.licence_renewed_at))
 
 
 def _font(size: int, weight: str = "Bold") -> ImageFont.FreeTypeFont:
@@ -257,7 +257,7 @@ def _texture(card: Image.Image) -> None:
 
 
 def render(*, name: str, org_name: str, number: str, issued: datetime | None, expires: datetime | None = None,
-           org=None, avatar_url: str = "", avatar_data: str = "") -> bytes:
+           org=None, avatar_url: str = "", avatar_data: str = "", renewed: datetime | None = None) -> bytes:
     card = Image.new("RGBA", _xy(CARD_W, CARD_H), NAVY)
     _texture(card)
     d = ImageDraw.Draw(card)
@@ -297,12 +297,22 @@ def render(*, name: str, org_name: str, number: str, issued: datetime | None, ex
     label(220, 168, "1. NAME")
     shown = name.upper()
     _spaced(d, 220, 208, shown, _fitted(d, shown, "heavy", 38, CARD_W - 220 - 24), PALE)
-    label(220, 252, "2. ISSUED")
-    _spaced(d, 220, 280, issued.strftime("%d/%m/%Y") if issued else "—", _card_font("sans", 22), PALE)
-    label(380, 252, "3. VALID UNTIL")
-    _spaced(d, 380, 280, expires.strftime("%d/%m/%Y") if expires else "—", _card_font("sans", 22), PALE)
-    label(220, 326, "4. LICENCE NO.")
-    _spaced(d, 220, 356, number, _card_font("mono", 26), YELLOW, 1)
+    if renewed:
+        label(220, 252, "2. ISSUED")
+        _spaced(d, 220, 275, issued.strftime("%d/%m/%Y") if issued else "—", _card_font("sans", 18), PALE)
+        label(350, 252, "3. RENEWED")
+        _spaced(d, 350, 275, renewed.strftime("%d/%m/%Y"), _card_font("sans", 18), PALE)
+        label(500, 252, "4. VALID UNTIL")
+        _spaced(d, 500, 275, expires.strftime("%d/%m/%Y") if expires else "—", _card_font("sans", 18), PALE)
+        label(220, 316, "5. LICENCE NO.")
+    else:
+        label(220, 252, "2. ISSUED")
+        _spaced(d, 220, 280, issued.strftime("%d/%m/%Y") if issued else "—", _card_font("sans", 22), PALE)
+        label(380, 252, "3. VALID UNTIL")
+        _spaced(d, 380, 280, expires.strftime("%d/%m/%Y") if expires else "—", _card_font("sans", 22), PALE)
+        label(220, 326, "4. LICENCE NO.")
+    num_y = 346 if renewed else 356
+    _spaced(d, 220, num_y, number, _card_font("mono", 26), YELLOW, 1)
 
     # road footer: centre line
     d.rectangle(_xy(0, 410, CARD_W, CARD_H), fill=INK)

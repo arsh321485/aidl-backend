@@ -134,6 +134,7 @@ class AIDLUser(models.Model):
     licence_number = models.CharField(max_length=32, blank=True, default="")
     licence_issued_at = models.DateTimeField(null=True, blank=True)
     licence_expires_at = models.DateTimeField(null=True, blank=True)
+    licence_renewed_at = models.DateTimeField(null=True, blank=True)
     aup_signed = models.BooleanField(default=False)
     aup_signed_at = models.DateTimeField(null=True, blank=True)
     # Admin Center "Add Admin" permission chips — set when an admin is

@@ -298,6 +298,7 @@ BILLING_TEST_MODE = os.getenv("BILLING_TEST_MODE", "False").lower() in ("1", "tr
 # organization's plan entitles it to: until the Trial ends, or PAID_LICENCE_DAYS from issue (and from each upgrade).
 TRIAL_DAYS = int(os.getenv("TRIAL_DAYS", "7"))
 PAID_LICENCE_DAYS = int(os.getenv("PAID_LICENCE_DAYS", "365"))
+ORG_LICENCE_DAYS = int(os.getenv("ORG_LICENCE_DAYS", "90"))
 PLAN_PRICES = {
     "trial": os.getenv("PLAN_PRICE_TRIAL", "Free"),
     "basic": os.getenv("PLAN_PRICE_BASIC", ""),
