@@ -769,6 +769,32 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertEqual(self.fake.licence_materials[-1],
                          [{"driveFile": {"driveFile": {"id": "f1"}, "shareMode": "VIEW"}}])
 
+    def test_the_licence_post_has_a_download_link_and_old_posts_get_it_once(self):
+        # Many schools block students from downloading Drive files, so the post links AIDL's own download.
+        from integrations.google_classroom.models import AidlClass
+
+        self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
+        self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoya Khan"},
+                                                                   "emailAddress": "zoya@school.edu"}}]
+        self._start()
+        self._answer("🚦 Traffic Light Check")
+        self._answer("📖 The Highway Code")
+        self._sync()  # the avatar first
+        self._save_avatar("google:s7")
+        self._sync()
+        posts = [m["description"] for m in self.fake.materials.values() if "Licence number" in m["description"]]
+        self.assertEqual(len(posts), 1)
+        self.assertIn("📥 Download your licence: ", posts[0])
+        self.assertIn("download=1", posts[0])
+        # A post made before the link existed is made again, once.
+        row = AidlClass.objects.get()
+        row.licences = {k: {key: v for key, v in e.items() if key != "post"} for k, e in row.licences.items()}
+        row.save(update_fields=["licences"])
+        self._sync()
+        self.assertEqual(len(self.fake.licence_items), 2)
+        self._sync()
+        self.assertEqual(len(self.fake.licence_items), 2)
+
     def test_a_new_google_name_is_followed_and_the_licence_posted_again(self):
         self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
         self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoyakhan"},

@@ -599,9 +599,10 @@ def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool
             entry = posted[str(user.pk)] = {**entry, "name": user.full_name}
         if entry and entry.get("image") and "avatar" not in entry:  # posted before avatars were kept
             entry = posted[str(user.pk)] = {**entry, "avatar": avatar_version(user)}
-        # A new name or a new avatar: the licence card is drawn again.
+        # A new name, a new avatar or new post text (LICENCE_POST): the licence is posted again.
         changed = bool(entry and entry.get("image") and (entry.get("name") != user.full_name
-                                                         or entry.get("avatar") != avatar_version(user)))
+                                                         or entry.get("avatar") != avatar_version(user)
+                                                         or entry.get("post", "1") != LICENCE_POST))
         # A licence posted on the Stream (before it moved to Classwork) is posted again as a Classwork item:
         # Classroom shows teachers every Stream post, which crowded the teacher's Stream.
         moved = bool(entry and entry.get("kind") != "material")
@@ -666,12 +667,24 @@ def licence_text(org: Organization, user: AIDLUser) -> str:
              "", f"Licence number: {user.licence_number}"]
     if user.licence_expires_at:
         lines.append(f"Valid until: {user.licence_expires_at:%d %b %Y}")
-    lines += ["", f"🎁 Your rewards (free partner codes): {rewards.start_url(user)}",
+    lines += ["", f"📥 Download your licence: {_download_link(org, user)}",
+              "", f"🎁 Your rewards (free partner codes): {rewards.start_url(user)}",
               "", "Only you and your teachers can see this."]
     return "\n".join(lines)
 
 
+def _download_link(org: Organization, user: AIDLUser) -> str:
+    """AIDL's own signed download link: many schools block students from downloading Drive files,
+    so the Drive picture alone can't be saved."""
+    from api import licence_image
+
+    return licence_image.image_url(user.licence_number, download=True, version=licence_image.url_version(user, org))
+
+
 LICENCE_TITLE = "🪪 Your AI Driving Licence"
+# Bump when licence_text() gains something every student should get: their licence post is made again.
+# 2: the "Download your licence" link.
+LICENCE_POST = "2"
 
 
 def _remove_licence(row: AidlClass, entry: dict, token: str) -> None:
@@ -721,4 +734,4 @@ def _post_licence(row: AidlClass, org: Organization, user: AIDLUser, gid: str, t
         logger.warning("google classroom: licence post failed for %s: %s", user.pk, exc.code)
         return None
     return {"id": made.get("id", ""), "kind": "material", "image": bool(file_id), "name": user.full_name,
-            "avatar": avatar_version(user)} if made.get("id") else None
+            "avatar": avatar_version(user), "post": LICENCE_POST} if made.get("id") else None
