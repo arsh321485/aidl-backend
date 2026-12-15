@@ -598,6 +598,28 @@ class GmailAddonTests(TestCase):
             resp = self.client.post(MESSAGE, json.dumps(event(MESSAGE, gmail=gmail)), content_type="application/json")
         self.assertFalse([b for b in _buttons_of(self._card(resp)) if "Use this file" in b["text"]])
 
+    def test_have_your_own_policy_is_not_shown_once_a_policy_file_is_uploaded(self, *_):
+        from api.models import AIDLUser, AupUpload
+        from integrations.google_workspace import addon_policy
+
+        self._admin()
+        Organization.objects.update(plan="enterprise")
+        org = Organization.objects.get()
+        admin = AIDLUser.objects.get(organization_id=str(org.pk))
+
+        def shown(status=None):
+            AupUpload.objects.all().delete()
+            if status:
+                AupUpload.objects.create(organization_id=str(org.pk), file_name="Acme AI policy.pdf",
+                                         file_type="pdf", status=status)
+            return "Have your own AI policy?" in json.dumps(addon_policy.section(admin, org), ensure_ascii=False)
+
+        self.assertTrue(shown())  # no file yet
+        self.assertFalse(shown(AupUpload.Status.PROCESSING))
+        self.assertFalse(shown(AupUpload.Status.READY))
+        self.assertFalse(shown(AupUpload.Status.PUBLISHED))
+        self.assertTrue(shown(AupUpload.Status.FAILED))  # couldn't be read: the admin can try another file
+
     def test_reading_an_attachment_not_allowed_asks_google_for_it(self, *_):
         """Granular consent: the admin unticked "read the open email" when allowing AIDL."""
         self._admin()

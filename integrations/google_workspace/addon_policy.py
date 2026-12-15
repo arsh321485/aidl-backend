@@ -93,12 +93,19 @@ def section(user: AIDLUser, org: Organization) -> list:
             ui._muted("Paid plans also turn your own policy file into cards."),
             ui._buttons(ui._button("⭐ See plans", url=ui._plans_link(user))),
         ]
-    if aup_upload.can_upload(org):
+    if aup_upload.can_upload(org) and not _has_policy_file(org):
         rows += [ui._divider(),
                  ui._text("📎 <b>Have your own AI policy?</b>"),
                  ui._muted("Open the email that has it attached (PDF or Word), then click the AIDL icon: "
                            "AIDL turns it into your policy cards.")]
     return rows
+
+
+def _has_policy_file(org: Organization) -> bool:
+    """A policy file was uploaded (being read, ready or in use), so "Have your own AI policy?" isn't
+    offered again. A file that couldn't be read doesn't count: the admin can try another one."""
+    up = aup_upload.latest(org)
+    return up is not None and up.status != AupUpload.Status.FAILED
 
 
 def _upload_rows(org: Organization) -> list:
