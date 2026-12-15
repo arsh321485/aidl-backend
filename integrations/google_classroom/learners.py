@@ -69,6 +69,13 @@ def _cards(org: Organization) -> list[dict]:
                     "text": f"{rules}\n\nRead the rules, then answer “{AGREE}” and turn it in. "
                             "Your agreement is time-stamped and saved to your AIDL record.",
                     "image": card_image.image_url(f"aup-{n}", org)})
+    for card in out[:-1]:
+        card["text"] += ("\n\n⏳ After you turn it in, AIDL gets your next card ready. It appears in this class "
+                         "within about a minute: refresh the page if you don't see it yet.")
+    if out:
+        out[-1]["text"] += ("\n\n⏳ This is your last card. After you turn it in, AIDL gets your licence ready: "
+                            "“🧑 Create your licence avatar” appears in this class within about a minute, then your "
+                            "licence. Refresh the page if you don't see it yet.")
     return out
 
 
@@ -735,3 +742,62 @@ def _post_licence(row: AidlClass, org: Organization, user: AIDLUser, gid: str, t
         return None
     return {"id": made.get("id", ""), "kind": "material", "image": bool(file_id), "name": user.full_name,
             "avatar": avatar_version(user), "post": LICENCE_POST} if made.get("id") else None
+
+
+# ---------- "preparing your next step" (the avatar page and the learner page wait on these) ----------
+
+def classroom_step(org: Organization, user: AIDLUser) -> str:
+    """What the student's AIDL class still has to post for them: "avatar" (the Create your licence
+    avatar item), "licence" (the licence post, or its new picture after an avatar change) or "" (nothing
+    is waiting). Only for a licensed student of a school with an AIDL class."""
+    if not user.licence_issued:
+        return ""
+    row = AidlClass.objects.filter(organization_id=str(org.pk)).exclude(course_id="").first()
+    if row is None:
+        return ""
+    entry = (row.licences or {}).get(str(user.pk))
+    entry = entry if isinstance(entry, dict) else ({"id": entry} if entry else {})
+    if not user.avatar_data:
+        return "" if entry.get("avatar_ask") or entry.get("id") else "avatar"
+    if entry.get("id") and (not entry.get("image") or entry.get("avatar") == avatar_version(user)):
+        return ""
+    return "licence"
+
+
+_kicked: dict[str, float] = {}
+_kicked_guard = threading.Lock()
+KICK_EVERY = 10  # seconds: a page that polls doesn't start a sync on every request
+
+
+def sync_soon(org: Organization) -> bool:
+    """Sync this school now in the background, instead of waiting for the next poll, because a student
+    is waiting for their next step. sync() takes the school's lease, so this never runs twice at once.
+    Off in tests (they sync by hand). True if a sync was started."""
+    import sys
+    import time
+
+    from django.conf import settings
+
+    if not getattr(settings, "GOOGLE_CLASSROOM_SYNC_SOON", "test" not in sys.argv[1:2]):
+        return False
+    org_id, now = str(org.pk), time.monotonic()
+    with _kicked_guard:
+        if now - _kicked.get(org_id, -KICK_EVERY) < KICK_EVERY:
+            return False
+        _kicked[org_id] = now
+
+    def run():
+        from django.db import connections
+
+        try:
+            school = Organization.objects.filter(pk=org_id, is_active=True).first()
+            if school is not None:
+                sync(school)
+        except Exception:  # noqa: BLE001 - the regular poll tries again
+            logger.exception("google classroom: quick sync for %s crashed", org_id)
+        finally:
+            connections.close_all()
+
+    threading.Thread(target=run, name=f"classroom-sync-{org_id}", daemon=True).start()
+    return True
+

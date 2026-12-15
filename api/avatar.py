@@ -38,7 +38,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .models import AIDLUser
+from .models import AIDLUser, Organization
 
 logger = logging.getLogger(__name__)
 MAX_UPLOAD = 2 * 1024 * 1024
@@ -150,6 +150,22 @@ def _is_classroom(member: AIDLUser) -> bool:
     return getattr(member, "provider", "") == "google_classroom" and bool(member.organization_id)
 
 
+def _classroom_step(member: AIDLUser) -> str:
+    """For a Google Classroom student: what their AIDL class is still preparing ("licence", "avatar" or
+    ""). While something is waiting, the school is synced now rather than at the next poll."""
+    if not (_is_classroom(member) and member.licence_issued):
+        return ""
+    from integrations.google_classroom import learners
+
+    org = Organization.objects.filter(pk=member.organization_id).first()
+    if org is None:
+        return ""
+    step = learners.classroom_step(org, member)
+    if step:
+        learners.sync_soon(org)
+    return step
+
+
 # ---------- views ----------
 
 def avatar_start(request):
@@ -181,7 +197,7 @@ def avatar_api(request):
             config = None
         return Response({"name": member.full_name or member.email, "has_avatar": bool(member.avatar_data),
                          "config": config, "licensed": member.licence_issued, "return_url": _return_url(member),
-                         "locked": locked(member)})
+                         "locked": locked(member), "classroom_step": _classroom_step(member)})
     if locked(member):
         return Response({"detail": ALREADY_CHANGED}, status=status.HTTP_409_CONFLICT)
     raw = str(request.data.get("png") or "")
@@ -204,10 +220,10 @@ def avatar_api(request):
     _after_save(member)
     if member.microsoft_id.startswith("slack:"):
         message = "Your avatar is saved — your AI Driving License is in Slack."
-    elif _is_classroom(member):  # the licence is posted at the next Classroom sync
-        message = ("Your avatar is saved — your AI Driving Licence appears in Google Classroom "
-                   "in a few minutes.")
+    elif _is_classroom(member):  # the licence is posted by a Classroom sync, started now (_classroom_step)
+        message = "Your avatar is saved. AIDL is now putting your AI Driving Licence in Google Classroom."
     else:
         message = "Your avatar is saved — your AI Driving Licence is ready in AIDL."
     return Response({"ok": True, "licensed": member.licence_issued, "return_url": _return_url(member),
-                     "locked": locked(member), "message": message if member.licence_issued else "Your avatar is saved."})
+                     "locked": locked(member), "message": message if member.licence_issued else "Your avatar is saved.",
+                     "classroom_step": _classroom_step(member)})

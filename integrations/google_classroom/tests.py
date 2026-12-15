@@ -795,6 +795,39 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._sync()
         self.assertEqual(len(self.fake.licence_items), 2)
 
+    def test_preparing_steps_the_avatar_page_and_learner_page_wait_for(self):
+        from api.avatar import _token
+        from integrations.google_classroom import learners
+
+        self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
+        self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoya Khan"},
+                                                                   "emailAddress": "zoya@school.edu"}}]
+        self._start()
+        org = Organization.objects.get()
+        cards = learners._cards(org)
+        self.assertIn("After you turn it in, AIDL gets your next card ready", cards[0]["text"])
+        self.assertIn("This is your last card", cards[-1]["text"])
+        self._answer("🚦 Traffic Light Check")
+        self._answer("📖 The Highway Code")
+        self._sync()  # licence issued; "Create your licence avatar" posted
+        zoya = AIDLUser.objects.get(microsoft_id="google:s7")
+        self.assertTrue(zoya.licence_issued)
+        self.assertEqual(learners.classroom_step(org, zoya), "")
+        self._save_avatar("google:s7")
+        zoya.refresh_from_db()
+        self.assertEqual(learners.classroom_step(org, zoya), "licence")  # the licence isn't posted yet
+        with mock.patch.object(learners, "sync_soon") as soon:
+            info = self.client.get("/api/avatar/", {"token": _token(zoya)}).json()
+        self.assertEqual(info["classroom_step"], "licence")
+        soon.assert_called_once()  # the school is synced now, not at the next poll
+        self._sync()
+        self.assertEqual(learners.classroom_step(org, zoya), "")
+        with mock.patch.object(learners, "sync_soon") as soon:
+            info = self.client.get("/api/avatar/", {"token": _token(zoya)}).json()
+        self.assertEqual(info["classroom_step"], "")
+        soon.assert_not_called()
+        self.assertFalse(learners.sync_soon(org))  # off in tests
+
     def test_a_new_google_name_is_followed_and_the_licence_posted_again(self):
         self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
         self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoyakhan"},

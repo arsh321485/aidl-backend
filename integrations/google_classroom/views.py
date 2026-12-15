@@ -463,8 +463,13 @@ def learn(request):
     ctx = flow.learner_context(user, org)
     if "blocked" in ctx:
         return _message(request, *ctx["blocked"], retry_url=reverse("google-classroom-learn"))
+    from . import learners
+
+    step = learners.classroom_step(org, user)  # the AIDL class is still preparing their avatar step or licence
+    if step:
+        learners.sync_soon(org)
     return render(request, "google_classroom/learner.html", {
-        **ctx, "person": user, "org": org, "user": None, "course": "",
+        **ctx, "person": user, "org": org, "user": None, "course": "", "classroom_step": step,
         "notice": request.GET.get("notice", "")[:300]})
 
 
