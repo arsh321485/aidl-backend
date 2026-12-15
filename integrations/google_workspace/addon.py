@@ -62,6 +62,16 @@ def _icon_data_url() -> str:
     return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
 
 
+@lru_cache(maxsize=None)
+def _brand_icon(name: str) -> str:
+    """A brand's real logo (static/google_workspace/<name>.png, 96px) as a data: image for a button,
+    like the header logo, so Gmail never has to fetch it."""
+    import base64
+
+    data = (ICON_FILE.parent / f"{name}.png").read_bytes()
+    return "data:image/png;base64," + base64.b64encode(data).decode()
+
+
 def _logo() -> str:
     return os.environ.get("GOOGLE_ADDON_LOGO_URL") or _icon_data_url()
 
@@ -71,7 +81,7 @@ def _action_url() -> str:
 
 
 def _button(text: str, do: str = "", *, url: str = "", filled: bool = False, disabled: bool = False,
-            reload: bool = False, **params) -> dict:
+            reload: bool = False, icon: str = "", **params) -> dict:
     """`reload`: the link opens in a pop-up window and the panel redraws itself when it closes
     (e.g. the avatar page's Continue), so it doesn't keep showing a step that's already done."""
     if url:
@@ -80,6 +90,8 @@ def _button(text: str, do: str = "", *, url: str = "", filled: bool = False, dis
         parameters = [{"key": "do", "value": do}] + [{"key": k, "value": str(v)} for k, v in params.items()]
         on_click = {"action": {"function": _action_url(), "parameters": parameters}}
     button = {"text": text, "onClick": on_click}
+    if icon:  # a brand's real logo before the text, e.g. "linkedin"
+        button["icon"] = {"iconUrl": _brand_icon(icon), "altText": {"linkedin": "LinkedIn"}.get(icon, icon)}
     if filled:
         button["color"] = {"red": 1, "green": 0.8, "blue": 0, "alpha": 1}
     if disabled:
@@ -551,7 +563,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
             _text("📩 <b>Your licence is also in your inbox.</b>"),
             _muted("Open the email “🪪 Your AI Driving Licence” to download it."),
             _buttons(_button("📩 Email it to me again", "email_licence", filled=True),
-                     _button("🔗 Share on LinkedIn", url=lic["share"])),
+                     _button("Share on LinkedIn", url=lic["share"], icon="linkedin")),
             _buttons(_button("🎁 Your rewards", url=lic["rewards"])) if lic.get("rewards") else None,
             _buttons(_button("🎨 Change avatar (once)", url=_avatar_link(user), reload=True))
             if c.get("can_change_avatar") else None,

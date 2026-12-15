@@ -47,9 +47,8 @@ def sign_in(profile: GoogleProfile) -> tuple[AIDLUser, Organization]:
     split.ensure()
     invited = _invited_org(profile)  # an admin added this exact address from outside their domain
     if not profile.hd and invited is None:
-        raise GoogleError("not_workspace", "Please sign in with your work Google Workspace account. Personal Gmail "
-                                           "accounts can't join a company in AIDL unless an AIDL admin invites "
-                                           "that exact address.")
+        raise GoogleError("not_workspace", "AIDL is for companies. Sign in with your work Google Workspace account "
+                                           "to start a free 7-day trial, or ask your AIDL admin to invite you.")
     if not profile.email_verified:
         raise GoogleError("email_not_verified", "Google hasn't verified this account's email address yet.")
 
