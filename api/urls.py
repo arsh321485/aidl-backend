@@ -5,7 +5,7 @@ from django.http import HttpResponseNotFound
 from django.urls import path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
-from . import teams_portal, aup_views, avatar, rewards, auth_views, billing_views, licence_views, location_views, org_policy_views, slack_card_views, slack_interactions, slack_onboarding, teams_admin_extra_views, teams_app_views, teams_bot_views, views, waitlist_views, policy_request_views, aup_upload_views
+from . import teams_portal, aup_views, avatar, rewards, auth_views, billing_views, licence_views, location_views, org_deletion_views, org_policy_views, slack_card_views, slack_interactions, slack_onboarding, teams_admin_extra_views, teams_app_views, teams_bot_views, views, waitlist_views, policy_request_views, aup_upload_views
 
 
 def _legacy_teams(view):
@@ -80,6 +80,10 @@ urlpatterns = [
     path("locations/countries/", location_views.countries, name="location-countries"),
     path("locations/states/", location_views.states, name="location-states"),
     path("locations/cities/", location_views.cities, name="location-cities"),
+    # Organization deletion
+    path("org/delete/", org_deletion_views.deletion_request, name="org-delete"),
+    path("org/delete/cancel/", org_deletion_views.deletion_cancel, name="org-delete-cancel"),
+    path("org/delete/status/", org_deletion_views.deletion_status, name="org-delete-status"),
     # Organization policy answers (Slack guide 4.7)
     path("org/policy-answers/", org_policy_views.policy_answers, name="org-policy-answers"),
     # Slack Admin cards + User cards (AIDL Slack guide, sections 8 and 10)

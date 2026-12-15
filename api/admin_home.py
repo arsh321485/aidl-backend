@@ -224,9 +224,27 @@ def _next_step(d: dict, all_steps: list[dict]) -> list:
 
 # ---------- things that need an admin (any time, not only during setup) ----------
 
+def _deletion_notice(d: dict) -> list:
+    dr = d.get("deletion_request")
+    if not dr:
+        return []
+    days = dr["days_left"]
+    cancel_btn = _button("↩️ Cancel removal", "aidl_delete_cancel", "cancel") if d.get("is_primary") else None
+    return [
+        _section(
+            f"🗑️ *AIDL removal scheduled*\n"
+            f"All data for *{d['org_name']}* will be permanently deleted in *{_plural(days, 'day', 'days')}* "
+            f"({dr['scheduled_date']}). Licences will stop verifying and tokens will be revoked.\n"
+            f"{'The master admin can cancel this before then.' if not d.get('is_primary') else ''}",
+            accessory=cancel_btn,
+        ),
+    ]
+
+
 def _attention(d: dict) -> list:
     st, p, t, a = d["setup"], d.get("plan") or {}, d.get("team") or {}, d.get("acks") or {}
     items = []
+    items += _deletion_notice(d)
     upgrade = None
     if d.get("can_billing") and not d.get("testing_access") and p.get("can_upgrade"):
         upgrade = _button("⬆️ Upgrade plan", "aidl_upgrade", "upgrade")
@@ -379,6 +397,7 @@ def _manage(d: dict, all_steps: list[dict]) -> list:
         d.get("can_admins") and p.get("plan") not in (None, "trial") and (
             "🖼️ Company logo", "aidl_logo_open|logo"),
         d.get("can_apps") and done[1] and ("🤖 AI apps", "aidl_tab_ai-apps|ai-apps"),
+        d.get("is_primary") and ("🗑️ Remove AIDL", "aidl_delete_request|delete"),
     ]
     more = [m for m in more if m][:5]
     elements = [b for b in main if b]

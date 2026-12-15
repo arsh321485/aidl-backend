@@ -15,6 +15,7 @@ from api.card_approval import remind
 from api.licence_renewal import process_all_orgs as process_renewals
 from api.models import Organization
 from api.nuggets import dispatch_all as send_nuggets
+from api.org_deletion import process_pending as process_deletions
 from api.package_delivery import schedule_due
 from api.trial import close_finished_trials
 
@@ -32,6 +33,9 @@ class Command(BaseCommand):
         renewed = process_renewals()
         if renewed:
             self.stdout.write(f"{renewed} licence renewal action(s) processed")
+        deleted = process_deletions()
+        if deleted:
+            self.stdout.write(f"{len(deleted)} organization deletion(s) processed")
         for org in Organization.objects.filter(is_active=True).exclude(slack_bot_token=""):
             n = schedule_due(org)
             if n:

@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 
 from .auth_jwt import create_access_token
 from .models import AIDLUser
-from . import billing, slack_promo
+from . import billing, org_deletion, org_deletion_slack, slack_promo
 from . import (admin_home, admin_setup, app_requests, aup_slack, aup_store, aup_upload, aup_upload_slack, card_ack, card_approval,
                card_review_slack, employee_flow, policy_cards_slack, slack_client, slack_modals)
 from .org_service import get_organization_for_user
@@ -136,6 +136,7 @@ _POPUP_TITLES = {
     "aidl_appreq_reject": "Reject app", "aidl_appreq_info": "Ask for more info",
     "aidl_aup_upload_open": "Upload your AUP", "aidl_aup_upload_review": "Your AUP cards",
     "aidl_promo_schedule": "Change schedule",
+    "aidl_delete_request": "Remove AIDL",
 }
 
 
@@ -211,6 +212,7 @@ _SUBMIT_TAB = {
     app_requests.REJECT: "ai-apps",
     app_requests.INFO: "ai-apps",
     "aidl_ack_alerts": "home",
+    "aidl_delete_confirm": "home",
 }
 
 
@@ -245,6 +247,8 @@ def _handle_submission(payload: dict):
         allowed = d["can_approve_cards"]
     elif callback in (app_requests.REJECT, app_requests.INFO):
         allowed = d["can_apps"]
+    elif callback == "aidl_delete_confirm":
+        allowed = d.get("is_primary", False)
     if not allowed:
         return JsonResponse(slack_modals.errors(**{_first_block(view): "Your admin permissions don't include this."}))
 
@@ -266,6 +270,7 @@ def _handle_submission(payload: dict):
         app_requests.REJECT: lambda: app_requests.submit_reason(admin, org, view),
         app_requests.INFO: lambda: app_requests.submit_reason(admin, org, view),
         slack_promo.SCHEDULE: lambda: slack_promo.submit_schedule(admin, org, view),
+        "aidl_delete_confirm": lambda: _submit_delete(admin, org, view),
     }
     result = handlers[callback]() or {}
     if "response_action" in result:
@@ -289,6 +294,14 @@ def _submit_policy(admin, org, view: dict) -> dict:
     if result.pop("published", False):
         slack_modals.in_background(_after_aup_published, org, admin)
     return result
+
+
+def _submit_delete(admin, org, view: dict) -> dict:
+    values = view.get("values") or {}
+    reason = ((values.get("reason") or {}).get("reason_input") or {}).get("value", "")
+    req = org_deletion.request_deletion(org, admin, reason)
+    org_deletion.notify_team(req)
+    return {"view": org_deletion_slack.confirmed_view(req)}
 
 
 def _after_aup_published(org, admin) -> None:
@@ -984,6 +997,27 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
                 "This link is only for you and expires soon."},
              "accessory": {"type": "button", "text": {"type": "plain_text", "text": "Open plans page"},
                            "url": url, "action_id": "aidl_link_plans", "style": "primary"}}])
+        return HttpResponse(status=200)
+
+    if org is not None and action_id == "aidl_delete_request":
+        if not d.get("is_primary"):
+            _reply(response_url, text="Only the master admin can remove AIDL.")
+            return HttpResponse(status=200)
+        _open_modal(org, payload.get("trigger_id", ""), org_deletion_slack.confirm_view(org))
+        return HttpResponse(status=200)
+
+    if org is not None and action_id == "aidl_delete_cancel":
+        if not d.get("is_primary"):
+            _reply(response_url, text="Only the master admin can cancel the removal.")
+            return HttpResponse(status=200)
+        req = org_deletion.cancel_deletion(org, user)
+        if req:
+            org_deletion.notify_cancel(req)
+            view_id = (payload.get("view") or {}).get("id", "")
+            if view_id:
+                slack_client.slack_api("views.update", slack_client.bot_token(org),
+                                       json={"view_id": view_id, "view": org_deletion_slack.cancelled_view()})
+            publish_admin_center(org, user)
         return HttpResponse(status=200)
 
     if org is not None and action_id == "aidl_admin_edit" and d["can_admins"]:

@@ -176,6 +176,8 @@ class DispatchTests(TestCase):
         self._queue_tl()
         now = _noon_utc()
         now = _next_weekday(now)
+        NuggetDelivery.objects.filter(user_id=str(self.learner.pk), source="traffic_light").update(
+            not_before=now - timedelta(hours=1))
         with patch("api.slack_client.slack_api", self.slack):
             sent = nuggets.dispatch(self.org, now)
         self.assertLessEqual(sent, 2)
@@ -203,6 +205,8 @@ class DispatchTests(TestCase):
         self.learner.slack_left_at = timezone.now()
         self.learner.save(update_fields=["slack_left_at"])
         now = _next_weekday(_noon_utc())
+        NuggetDelivery.objects.filter(user_id=str(self.learner.pk), source="traffic_light").update(
+            not_before=now - timedelta(hours=1))
         with patch("api.slack_client.slack_api", self.slack):
             nuggets.dispatch(self.org, now)
         self.assertEqual(NuggetDelivery.objects.filter(user_id=str(self.learner.pk),
@@ -210,9 +214,9 @@ class DispatchTests(TestCase):
 
     def test_expired_nuggets_cleaned_up(self):
         self._queue_tl()
-        NuggetDelivery.objects.filter(user_id=str(self.learner.pk)).update(
-            not_before=timezone.now() - timedelta(days=nuggets.EXPIRE_DAYS + 1))
         now = _next_weekday(_noon_utc())
+        NuggetDelivery.objects.filter(user_id=str(self.learner.pk)).update(
+            not_before=now - timedelta(days=nuggets.EXPIRE_DAYS + 1))
         with patch("api.slack_client.slack_api", self.slack):
             nuggets.dispatch(self.org, now)
         self.assertEqual(NuggetDelivery.objects.filter(user_id=str(self.learner.pk),
@@ -241,9 +245,9 @@ class TeamsDispatchTests(TestCase):
 
     def test_teams_no_chat_waits(self):
         nuggets.on_acknowledged(self.learner, "traffic_light", "v1")
-        NuggetDelivery.objects.filter(user_id=str(self.learner.pk)).update(
-            not_before=timezone.now() - timedelta(hours=1))
         now = _next_weekday(_noon_utc())
+        NuggetDelivery.objects.filter(user_id=str(self.learner.pk)).update(
+            not_before=now - timedelta(hours=1))
         with patch("api.nuggets._send_teams", return_value="wait"):
             sent = nuggets.dispatch(self.org, now)
         self.assertEqual(sent, 0)
@@ -252,9 +256,9 @@ class TeamsDispatchTests(TestCase):
 
     def test_teams_blocked_drops(self):
         nuggets.on_acknowledged(self.learner, "traffic_light", "v1")
-        NuggetDelivery.objects.filter(user_id=str(self.learner.pk)).update(
-            not_before=timezone.now() - timedelta(hours=1))
         now = _next_weekday(_noon_utc())
+        NuggetDelivery.objects.filter(user_id=str(self.learner.pk)).update(
+            not_before=now - timedelta(hours=1))
         with patch("api.nuggets._send_teams", return_value="drop"):
             nuggets.dispatch(self.org, now)
         cancelled = NuggetDelivery.objects.filter(user_id=str(self.learner.pk),

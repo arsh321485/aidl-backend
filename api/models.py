@@ -744,3 +744,35 @@ class RewardOffer(models.Model):
 
     def __str__(self):
         return f"{self.brand}: {self.title}"
+
+
+class DeletionRequest(models.Model):
+    """An organization's master admin requested that AIDL be removed.
+
+    The deletion is scheduled 30 days out. During the grace period the admin
+    can cancel. After 30 days the daily job (process_deletions) executes
+    the removal: revokes tokens, voids licences, deletes all org data."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Scheduled"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Deleted"
+
+    organization_id = models.CharField(max_length=64, db_index=True)
+    organization_name = models.CharField(max_length=255, blank=True, default="")
+    requested_by_id = models.CharField(max_length=64)
+    requested_by_email = models.EmailField(blank=True, default="")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    reason = models.TextField(blank=True, default="")
+    scheduled_at = models.DateTimeField()
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by_id = models.CharField(max_length=64, blank=True, default="")
+    completed_at = models.DateTimeField(null=True, blank=True)
+    log = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.organization_name} ({self.status}) — {self.scheduled_at:%Y-%m-%d}"

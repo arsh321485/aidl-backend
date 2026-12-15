@@ -120,13 +120,13 @@ class LicenceValidityTests(TestCase):
         self.assertAlmostEqual(member.licence_expires_at.timestamp(), ends.timestamp(), delta=1)  # the database keeps ms
         self.assertLess((member.licence_expires_at - member.licence_issued_at).days, 6)
 
-    def test_paid_plan_licence_is_valid_for_a_year(self):
+    def test_paid_plan_licence_is_valid_for_a_quarter(self):
         self.org.plan = "enterprise"
         self.org.save()
         member = finished_onboarding(self.org)
         self.assertEqual(licensing.issue_licence_if_ready(member, self.org), "issued")
         member.refresh_from_db()
-        self.assertEqual((member.licence_expires_at - member.licence_issued_at).days, 365)
+        self.assertEqual((member.licence_expires_at - member.licence_issued_at).days, 90)
 
     def test_no_licence_is_issued_once_the_trial_is_over(self):
         trial.start(self.org, when=timezone.now() - timedelta(days=9))
@@ -340,10 +340,10 @@ class UpgradeTests(TestCase):
             billing.activate(self.org, plan, [], {"days": [0, 1, 3, 4], "hour": 10} if plan == "enterprise" else None,
                              None, self.admin, how="test_mode")
 
-    def test_upgrading_extends_every_licence_a_year_and_keeps_people_and_seats(self):
+    def test_upgrading_extends_every_licence_a_quarter_and_keeps_people_and_seats(self):
         before = plans.usage(self.org)
         self.upgrade("enterprise")
-        until = timezone.now() + timedelta(days=365)
+        until = timezone.now() + timedelta(days=90)
         for m in (self.active, self.expired, self.left):
             m.refresh_from_db()
             self.assertAlmostEqual((m.licence_expires_at - until).total_seconds(), 0, delta=60, msg=m.full_name)
@@ -358,7 +358,7 @@ class UpgradeTests(TestCase):
     def test_basic_extends_too_and_the_trial_is_used_up(self):
         self.upgrade("basic")
         self.active.refresh_from_db()
-        self.assertGreater(self.active.licence_expires_at, timezone.now() + timedelta(days=360))
+        self.assertGreater(self.active.licence_expires_at, timezone.now() + timedelta(days=85))
         data = json.loads(Organization.objects.get(pk=self.org.pk).billing)
         self.assertEqual(data["trial"].get("ended_by"), "upgrade")
 
@@ -382,7 +382,7 @@ class UpgradeTests(TestCase):
                              how="test_mode")
         waiting.refresh_from_db()
         self.assertTrue(waiting.licence_issued)
-        self.assertGreater(waiting.licence_expires_at, timezone.now() + timedelta(days=360))
+        self.assertGreater(waiting.licence_expires_at, timezone.now() + timedelta(days=85))
 
     def test_cancelling_a_paid_plan_keeps_licences_and_does_not_restart_the_trial(self):
         self.upgrade("enterprise")

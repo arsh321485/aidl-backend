@@ -501,6 +501,15 @@ def build_admin_cards_context(user: AIDLUser | None) -> dict:
     data["tab_defs"] = [
         {"id": t, "label": l, "icon": i} for t, l, i in ADMIN_TABS if t in data["tabs"]
     ]
+    if org is not None:
+        from . import org_deletion
+
+        dr = org_deletion.pending_request(org)
+        if dr:
+            data["deletion_request"] = {
+                "days_left": org_deletion.days_left(dr),
+                "scheduled_date": dr.scheduled_at.strftime("%d %b %Y"),
+            }
     return data
 
 
