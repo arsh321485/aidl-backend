@@ -215,9 +215,25 @@ def _send_teams_renewal_reminder(org: Organization, member: AIDLUser, days_left:
     return email(member, subject, body)
 
 
+def _send_reminder(org: Organization, member: AIDLUser, days_left: int) -> bool:
+    """On the member's own platform: Gmail (an email), Google Classroom (a post only they and
+    their teachers see), else a Slack DM or, for Teams, an email."""
+    mid = member.microsoft_id or ""
+    if mid.startswith("gworkspace:"):
+        from integrations.google_workspace.mail import renewal_reminder
+
+        return renewal_reminder(member, org, days_left)
+    if mid.startswith("google:"):
+        from integrations.google_classroom.learners import post_renewal_reminder
+
+        return post_renewal_reminder(org, member, days_left)
+    return (_send_slack_renewal_reminder(org, member, days_left)
+            or _send_teams_renewal_reminder(org, member, days_left))
+
+
 def send_renewal_reminders(org: Organization) -> int:
-    """Send reminders to members whose licences expire soon and who haven't
-    started renewing yet. Two reminders: 7 days and 3 days before expiry."""
+    """Remind members whose licences expire soon and who haven't renewed yet,
+    on their own platform. Two reminders: 7 days and 3 days before expiry."""
     from . import trial
     from .admin_setup import state, update
 
@@ -228,31 +244,28 @@ def send_renewal_reminders(org: Organization) -> int:
     sent = 0
 
     for member in members_needing_renewal(org):
-        if not member.aup_signed:
-            continue
         expires = member.licence_expires_at
+        # Not "aup_signed": the renewal starts right after the first reminder (process_renewals) and
+        # un-signs the policy, which would have stopped the second reminder. Only an expired licence
+        # has nothing left to remind about.
+        if expires < now:
+            continue
         days_left = max(0, (expires - now).days)
         uid = str(member.pk)
-        member_reminded = reminded.get(uid, {})
-        already_first = member_reminded.get("first")
-        already_second = member_reminded.get("second")
+        member_reminded = reminded.get(uid) or {}
+        # Reminders belong to one expiry date: after a renewal, the next cycle reminds again.
+        if member_reminded.get("for") != expires.isoformat():
+            member_reminded = {"for": expires.isoformat()}
 
-        if days_left <= second_days and not already_second:
-            ok = _send_slack_renewal_reminder(org, member, days_left)
-            if not ok:
-                ok = _send_teams_renewal_reminder(org, member, days_left)
-            if ok:
-                member_reminded["second"] = now.isoformat()
-                reminded[uid] = member_reminded
-                sent += 1
-        elif days_left <= first_days and not already_first:
-            ok = _send_slack_renewal_reminder(org, member, days_left)
-            if not ok:
-                ok = _send_teams_renewal_reminder(org, member, days_left)
-            if ok:
-                member_reminded["first"] = now.isoformat()
-                reminded[uid] = member_reminded
-                sent += 1
+        key = ""
+        if days_left <= second_days and not member_reminded.get("second"):
+            key = "second"
+        elif days_left <= first_days and not member_reminded.get("first") and not member_reminded.get("second"):
+            key = "first"
+        if key and _send_reminder(org, member, days_left):
+            member_reminded[key] = now.isoformat()
+            reminded[uid] = member_reminded
+            sent += 1
 
     if sent:
         update(org, renewal_reminded=reminded)

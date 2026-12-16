@@ -336,3 +336,17 @@ def weekly_card(user: AIDLUser, org: Organization, row, reminder: bool = False) 
     else:
         ctx["button"] = ("✅ Got it", ack)
     return _send(user.email, subject, ctx)
+
+
+def renewal_reminder(user: AIDLUser, org: Organization, days_left: int) -> bool:
+    """The licence is up for its 3-month renewal (api/licence_renewal.py): the employee agrees to
+    the company's AI policy cards again, in the side panel (or on the AIDL page)."""
+    due = f"{user.licence_expires_at:%d %b %Y}" if user.licence_expires_at else "soon"
+    when = "today" if days_left <= 0 else f"in {days_left} day{'s' if days_left != 1 else ''}"
+    subject = f"🔄 Renew your AI Driving Licence by {due}"
+    intro = (f"Your AI Driving Licence from {_name(org)} expires {when}. To keep it, read {_name(org)}'s "
+             "AI policy cards again and press “I agree” on each one. It only takes a few minutes, "
+             "and your licence is renewed for another 3 months.")
+    ctx = {"first": _first(user), "org": org, "intro": intro, **_open(user, "Renew my licence"),
+           "small": "If you don't renew in time, your licence expires."}
+    return _send(user.email, subject, ctx)

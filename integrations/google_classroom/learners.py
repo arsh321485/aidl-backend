@@ -801,3 +801,45 @@ def sync_soon(org: Organization) -> bool:
     threading.Thread(target=run, name=f"classroom-sync-{org_id}", daemon=True).start()
     return True
 
+
+
+# ---------- licence renewal reminder (api/licence_renewal.py) ----------
+
+def renewal_text(org: Organization, user: AIDLUser, days_left: int) -> str:
+    first = (user.first_name or user.full_name or "there").split()[0]
+    due = f"{user.licence_expires_at:%d %b %Y}" if user.licence_expires_at else "soon"
+    when = "today" if days_left <= 0 else f"in {days_left} day{'s' if days_left != 1 else ''}"
+    return "\n".join([
+        f"🔄 Time to renew your AI Driving Licence, {first}.",
+        "", f"Your licence from {org.name} expires {when} ({due}).",
+        "To keep it, answer the AI policy questions in Classwork again. "
+        "Your licence is then renewed for another 3 months.",
+        "", "If you don't renew in time, your licence expires.",
+        "", "Only you and your teachers can see this.",
+    ])
+
+
+def post_renewal_reminder(org: Organization, user: AIDLUser, days_left: int) -> bool:
+    """A Stream post only this student (and the teachers) see. Google also emails it to them.
+    Made with the teacher's sign-in, like the AIDL class's other posts. True = posted."""
+    from api.microsoft_auth import open_refresh_token
+
+    from . import google_oauth
+    from .models import GoogleCredential
+
+    gid = (user.microsoft_id or "").removeprefix("google:")
+    row = AidlClass.objects.filter(organization_id=str(org.pk)).exclude(course_id="").first()
+    if not gid or row is None:
+        return False
+    cred = GoogleCredential.objects.filter(user_id=row.teacher_user_id).first()
+    refresh = open_refresh_token(cred.refresh_token) if cred and cred.refresh_token else ""
+    if not refresh:
+        return False
+    try:
+        token = google_oauth.refresh_access_token(refresh)
+        made = classroom_api.create_announcement(token, row.course_id, renewal_text(org, user, days_left),
+                                                 student_ids=[gid])
+    except GoogleError as exc:
+        logger.warning("google classroom: renewal reminder failed for %s: %s", user.pk, exc.code)
+        return False
+    return bool(made.get("id"))

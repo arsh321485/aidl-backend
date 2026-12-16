@@ -200,3 +200,67 @@ class LicenceValidityTests(TestCase):
         self.assertIsNotNone(until)
         days = (until - now).days
         self.assertEqual(days, 365)
+
+
+@override_settings(AUTH_EMAIL_OTP=False, AUTH_CAPTCHA=False,
+                   EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class RenewalReminderTests(TestCase):
+    """Reminders go out on the member's own platform, twice per 3-month cycle."""
+
+    def _due(self, days, **kw):
+        org = _org()
+        member = _member(org, **kw)
+        _issue_licence(member, org, days_until_expiry=days)
+        return org, member
+
+    def test_gmail_member_gets_an_email(self):
+        from django.core import mail
+
+        from .licence_renewal import send_renewal_reminders
+
+        org, member = self._due(6, microsoft_id="gworkspace:123", email="sam@acme.test")
+        self.assertEqual(send_renewal_reminders(org), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["sam@acme.test"])
+        self.assertIn("Renew your AI Driving Licence", mail.outbox[0].subject)
+
+    @patch("integrations.google_classroom.learners.post_renewal_reminder", return_value=True)
+    def test_classroom_student_gets_a_post(self, post):
+        from .licence_renewal import send_renewal_reminders
+
+        org, member = self._due(6, microsoft_id="google:456")
+        self.assertEqual(send_renewal_reminders(org), 1)
+        post.assert_called_once()
+        self.assertEqual(post.call_args.args[1].pk, member.pk)
+
+    @patch("api.licence_renewal._send_reminder", return_value=True)
+    def test_second_reminder_after_renewal_started(self, send):
+        from .licence_renewal import send_renewal_reminders
+
+        org, member = self._due(6)
+        process_renewals(org)  # first reminder, then the policy cards go out again
+        member.refresh_from_db()
+        self.assertFalse(member.aup_signed)
+        member.licence_expires_at = timezone.now() + timedelta(days=2, hours=1)
+        member.save()
+        self.assertEqual(send_renewal_reminders(org), 1)
+        self.assertEqual(send_renewal_reminders(org), 0)  # only once
+        self.assertEqual(send.call_count, 2)
+
+    @patch("api.licence_renewal._send_reminder", return_value=True)
+    def test_next_cycle_reminds_again(self, send):
+        from .licence_renewal import send_renewal_reminders
+
+        org, member = self._due(6)
+        self.assertEqual(send_renewal_reminders(org), 1)
+        member.licence_expires_at = timezone.now() + timedelta(days=6, hours=1)  # renewed, 3 months later
+        member.save()
+        self.assertEqual(send_renewal_reminders(org), 1)
+
+    @patch("api.licence_renewal._send_reminder", return_value=True)
+    def test_expired_licence_not_reminded(self, send):
+        from .licence_renewal import send_renewal_reminders
+
+        org, member = self._due(-1)
+        self.assertEqual(send_renewal_reminders(org), 0)
+        send.assert_not_called()
