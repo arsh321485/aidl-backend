@@ -2,6 +2,7 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin
 
+from . import deal_sites
 from .models import AIDLUser, InternalTestOrganization, Item, OAuthState, Organization, PolicyRequest, RewardOffer
 
 
@@ -73,13 +74,57 @@ class PolicyRequestAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at",)
 
 
+class RewardOfferForm(forms.ModelForm):
+    """Countries as tick boxes; saved as "IN,AE" (none ticked = every country)."""
+
+    countries = forms.MultipleChoiceField(
+        choices=sorted(deal_sites.COUNTRIES.items(), key=lambda c: c[1]), required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Who sees this code. Tick none to show it in every country.")
+
+    class Meta:
+        model = RewardOffer
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.countries:
+            self.initial["countries"] = [c for c in self.instance.countries.split(",") if c]
+
+    def clean_countries(self):
+        return ",".join(sorted(self.cleaned_data.get("countries") or []))
+
+
+class RewardCountryFilter(admin.SimpleListFilter):
+    title = "country"
+    parameter_name = "country"
+
+    def lookups(self, request, model_admin):
+        return [("*", "Every country"), *sorted(deal_sites.COUNTRIES.items(), key=lambda c: c[1])]
+
+    def queryset(self, request, queryset):
+        code = self.value()
+        if not code:
+            return queryset
+        if code == "*":
+            return queryset.filter(countries="")
+        return queryset.filter(pk__in=[o.pk for o in queryset if code in o.countries.split(",")])
+
+
 @admin.register(RewardOffer)
 class RewardOfferAdmin(admin.ModelAdmin):
     """Rewards for licence holders (api/rewards.py): one shared code per offer, shown on the website's
-    rewards page to everyone with an active licence."""
+    rewards page to everyone with an active licence in the offer's countries."""
 
-    list_display = ("brand", "title", "code", "is_active", "starts_at", "ends_at", "sort_order")
-    list_filter = ("is_active",)
+    form = RewardOfferForm
+    list_display = ("brand", "title", "code", "country_names", "is_active", "starts_at", "ends_at", "sort_order")
+    list_filter = ("is_active", RewardCountryFilter)
     list_editable = ("is_active", "sort_order")
     search_fields = ("brand", "title", "code")
-    fields = ("brand", "title", "description", "code", "link", "is_active", "starts_at", "ends_at", "sort_order")
+    fields = ("brand", "title", "description", "code", "link", "countries", "is_active", "starts_at", "ends_at",
+              "sort_order")
+
+    @admin.display(description="Countries")
+    def country_names(self, obj):
+        codes = [c for c in (obj.countries or "").split(",") if c]
+        return ", ".join(deal_sites.COUNTRIES.get(c, c) for c in codes) or "Every country"

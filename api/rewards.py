@@ -10,6 +10,10 @@ Sign-in works like the avatar page (avatar.py): the licence carries
 start_url(member), a link that doesn't expire. Opening it goes through GET /api/rewards/start/,
 which sends the person to the website with a short-lived, rewards-only token; the page then
 reads GET /api/rewards/?token=.
+
+By country: each offer has countries (empty = everywhere). The page sends ?country= (its guess from
+the browser, or what the person picked); they see that country's codes and the "every country" ones,
+then the coupon and deal sites for their country (deal_sites.py).
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from . import deal_sites
 from .licensing import licence_status
 from .models import AIDLUser, RewardOffer
 
@@ -71,6 +76,20 @@ def current_offers():
             .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now)))
 
 
+def for_country(offers, code: str) -> list:
+    """The offers for that country: those with no countries, and those that list it."""
+    return [o for o in offers if not o.countries or (code and code in o.countries.split(","))]
+
+
+def _country(request, member: AIDLUser) -> str:
+    """The country to show: ?country= when it's one we know, else the person's own (website sign-up)."""
+    code = (request.GET.get("country") or "").strip().upper()
+    if code in deal_sites.COUNTRIES:
+        return code
+    by_name = {name.lower(): c for c, name in deal_sites.COUNTRIES.items()}
+    return by_name.get((member.country or "").strip().lower(), "")
+
+
 def _offer(o: RewardOffer) -> dict:
     return {"id": str(o.pk), "brand": o.brand, "title": o.title, "description": o.description, "code": o.code,
             "link": o.link, "ends_at": o.ends_at.isoformat() if o.ends_at else None}
@@ -97,7 +116,7 @@ def rewards_start(request):
     return redirect(f"{front}/rewards?token={_token(member)}")
 
 
-@extend_schema(summary="Rewards for a licence holder (GET ?token=): the current offers while the licence is active",
+@extend_schema(summary="Rewards for a licence holder (GET ?token=&country=): the current offers for their country while the licence is active",
                responses={200: OpenApiResponse(OpenApiTypes.OBJECT), 401: OpenApiResponse(OpenApiTypes.OBJECT)})
 @api_view(["GET"])
 @permission_classes([AllowAny])
@@ -110,6 +129,10 @@ def rewards_api(request):
     body = {"name": member.full_name or member.email, "licence_status": state,
             "licence_number": member.licence_number or "", "offers": [], "message": NOT_VALID.get(state, "")}
     if state == "ACTIVE":
-        body["offers"] = [_offer(o) for o in current_offers()]
+        code = _country(request, member)
+        body["country"] = code
+        body["countries"] = [{"code": c, "name": n} for c, n in sorted(deal_sites.COUNTRIES.items(), key=lambda c: c[1])]
+        body["offers"] = [_offer(o) for o in for_country(current_offers(), code)]
+        body["deal_sites"] = deal_sites.for_country(code)
         body["expires_at"] = member.licence_expires_at.isoformat() if member.licence_expires_at else None
     return Response(body)

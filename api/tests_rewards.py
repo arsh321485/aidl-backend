@@ -109,6 +109,41 @@ class RewardsTests(TestCase):
         for person in (self.member, licensed(school)):
             self.assertEqual([o["code"] for o in self._get(rewards._token(person)).json()["offers"]], ["AIDLCANVA"])
 
+    def test_codes_by_country(self):
+        RewardOffer.objects.create(brand="Meesho", title="Rs 100 off", code="MEESHO100", countries="IN")
+        RewardOffer.objects.create(brand="Zalando", title="10% off", code="ZAL10", countries="DE,IT")
+        RewardOffer.objects.create(brand="Canva", title="3 months Pro", code="AIDLCANVA")  # every country
+        token = rewards._token(self.member)
+
+        def codes(country):
+            data = self.client.get("/api/rewards/", {"token": token, "country": country}).json()
+            return data, sorted(o["code"] for o in data["offers"])
+
+        data, india = codes("IN")
+        self.assertEqual(india, ["AIDLCANVA", "MEESHO100"])
+        self.assertEqual(data["country"], "IN")
+        self.assertIn({"code": "IN", "name": "India"}, data["countries"])
+        self.assertEqual(data["deal_sites"][0]["name"], "GrabOn")  # India's own sites first
+        self.assertTrue(any(s["name"] == "PayPal Honey" for s in data["deal_sites"]))  # then every country's
+        self.assertEqual(codes("it")[1], ["AIDLCANVA", "ZAL10"])
+        _, unknown = codes("XX")  # not a country we know: only the codes for every country
+        self.assertEqual(unknown, ["AIDLCANVA"])
+
+    def test_country_from_the_website_sign_up_when_the_page_sends_none(self):
+        RewardOffer.objects.create(brand="Meesho", title="Rs 100 off", code="MEESHO100", countries="IN")
+        AIDLUser.objects.filter(pk=self.member.pk).update(country="India")
+        data = self._get(rewards._token(self.member)).json()
+        self.assertEqual((data["country"], [o["code"] for o in data["offers"]]), ("IN", ["MEESHO100"]))
+
+    def test_admin_saves_ticked_countries(self):
+        from .admin import RewardOfferForm
+
+        form = RewardOfferForm(data={"brand": "Noon", "title": "10% off", "code": "NOON10", "countries": ["SA", "AE"],
+                                     "is_active": True, "sort_order": 0, "description": "", "link": ""})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().countries, "AE,SA")
+        self.assertEqual(RewardOfferForm(instance=RewardOffer.objects.get()).initial["countries"], ["AE", "SA"])
+
 
 @override_settings(FRONTEND_URL=FRONT, BACKEND_URL=BACK)
 class RewardsLinkTests(TestCase):

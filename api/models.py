@@ -725,13 +725,16 @@ class TeamsPost(models.Model):
 class RewardOffer(models.Model):
     """A reward for licence holders (rewards.py): a free partner or affiliate code, the same code for
     everyone (e.g. "AIDL2027 for 20% off"). Added by the AIDL team in the staff admin; shown on the
-    website's rewards page to every person whose licence is ACTIVE, in every organization."""
+    website's rewards page to every person whose licence is ACTIVE, in every organization, who is in
+    one of its countries (or to everyone when it has none)."""
 
     brand = models.CharField(max_length=80)  # "Canva"
     title = models.CharField(max_length=120)  # "3 months of Canva Pro free"
     description = models.TextField(blank=True, default="")  # how to use it, conditions
     code = models.CharField(max_length=64)  # the code people copy
     link = models.URLField(blank=True, default="")  # where to use it (optional)
+    # Who sees it: country codes from deal_sites.COUNTRIES, comma-separated ("IN,AE"); empty = every country.
+    countries = models.CharField(max_length=400, blank=True, default="")
     is_active = models.BooleanField(default=True)
     starts_at = models.DateTimeField(null=True, blank=True)  # empty = straight away
     ends_at = models.DateTimeField(null=True, blank=True)  # empty = no end date
