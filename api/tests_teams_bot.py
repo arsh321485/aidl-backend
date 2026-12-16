@@ -203,7 +203,7 @@ class ConversationTests(_BotCase):
 
     def test_only_allowed_tenants_get_private_messages(self):
         self.chat(self.a)
-        with override_settings(TEAMS_BOT_ALLOWED_TENANTS=[]):
+        with override_settings(TEAMS_BOT_ALLOWED_TENANTS=["other-tenant"]):
             self.assertFalse(teams_bot.enabled(self.org))
             self.assertEqual(teams_bot.send_private(self.org, self.a, "k", "Hello"), "no_chat")
         self.assertEqual(self.bot_sent, [])
@@ -773,7 +773,7 @@ class AdminCenterNoticeTests(_BotCase):
     def test_nothing_to_show_when_the_bot_is_off_or_the_company_is_not_allowed(self):
         with override_settings(TEAMS_BOT_ENABLED=False):
             self.assertIsNone(teams_bot.coverage(self.org))
-        with override_settings(TEAMS_BOT_ALLOWED_TENANTS=[]):
+        with override_settings(TEAMS_BOT_ALLOWED_TENANTS=["other-tenant"]):
             self.assertIsNone(teams_bot.coverage(self.org))
 
     def test_the_admin_center_shows_the_notice(self):

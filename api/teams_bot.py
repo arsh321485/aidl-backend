@@ -60,7 +60,9 @@ def enabled(org: Organization | None = None) -> bool:
         return True
     from .teams_channel import is_teams
 
-    return is_teams(org) and (org.ms_tenant_id or "").lower() in settings.TEAMS_BOT_ALLOWED_TENANTS
+    if not is_teams(org):
+        return False
+    return not settings.TEAMS_BOT_ALLOWED_TENANTS or (org.ms_tenant_id or "").lower() in settings.TEAMS_BOT_ALLOWED_TENANTS
 
 
 # ---------- Microsoft's signature on what comes in ----------
