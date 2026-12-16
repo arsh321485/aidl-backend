@@ -624,6 +624,44 @@ class PolicyRequest(models.Model):
         return f"{self.company} - {self.name}"
 
 
+class PartnerApplication(models.Model):
+    """Partner programme application from the /partners page (partner_views.py).
+
+    Fields match the JSON schema in docs/application.schema.json.
+    ``products`` is a JSON array of product keys; ``business_type`` is an enum key."""
+
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    job_title = models.CharField(max_length=120, blank=True, default="")
+    phone = models.CharField(max_length=40, blank=True, default="")
+    company = models.CharField(max_length=160)
+    website = models.URLField(blank=True, default="")
+    country_code = models.CharField(max_length=2, blank=True, default="")
+    country = models.CharField(max_length=80, blank=True, default="")
+    business_type = models.CharField(max_length=20, blank=True, default="")
+    business_type_label = models.CharField(max_length=80, blank=True, default="")
+    active_customers = models.CharField(max_length=20, blank=True, default="")
+    territory = models.CharField(max_length=200, blank=True, default="")
+    products = models.JSONField(default=list)
+    product_names = models.JSONField(default=list)
+    expected_year_one_licences = models.CharField(max_length=20, blank=True, default="")
+    message = models.TextField(blank=True, default="")
+    language = models.CharField(max_length=2, default="en")
+    source = models.CharField(max_length=200, blank=True, default="")
+    consent = models.BooleanField(default=True)
+    honeypot = models.BooleanField(default=False)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    handled = models.BooleanField(default=False)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.company} - {self.name} ({self.email})"
+
+
 class AupUpload(models.Model):
     """An organization's own AUP, uploaded by an admin and turned into the 14
     point cards by the OpenAI model (aup_upload.py). The text stays here (not

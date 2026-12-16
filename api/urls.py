@@ -5,7 +5,7 @@ from django.http import HttpResponseNotFound
 from django.urls import path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
-from . import teams_portal, aup_views, avatar, rewards, auth_views, billing_views, licence_views, location_views, org_deletion_views, org_policy_views, slack_card_views, slack_interactions, slack_onboarding, teams_admin_extra_views, teams_app_views, teams_bot_views, views, waitlist_views, policy_request_views, aup_upload_views
+from . import teams_portal, aup_views, avatar, rewards, auth_views, billing_views, licence_views, location_views, org_deletion_views, org_policy_views, partner_views, slack_card_views, slack_interactions, slack_onboarding, teams_admin_extra_views, teams_app_views, teams_bot_views, views, waitlist_views, policy_request_views, aup_upload_views
 
 
 def _legacy_teams(view):
@@ -72,6 +72,7 @@ urlpatterns = [
     path("billing/stripe/webhook/", billing_views.stripe_webhook, name="billing-stripe-webhook"),
     path("waitlist/", waitlist_views.join, name="waitlist"),
     path("policy-request/", policy_request_views.submit, name="policy-request"),
+    path("partner-applications/", partner_views.submit, name="partner-application"),
     path("aup/upload/", aup_upload_views.upload, name="aup-upload"),
     path("aup/upload/publish/", aup_upload_views.publish, name="aup-upload-publish"),
     path("aup/questions/", aup_views.questions, name="aup-questions"),

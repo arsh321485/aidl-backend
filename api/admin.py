@@ -3,7 +3,7 @@ from django.conf import settings
 from django.contrib import admin
 
 from . import deal_sites
-from .models import AIDLUser, InternalTestOrganization, Item, OAuthState, Organization, PolicyRequest, RewardOffer
+from .models import AIDLUser, InternalTestOrganization, Item, OAuthState, Organization, PartnerApplication, PolicyRequest, RewardOffer
 
 
 @admin.register(Item)
@@ -72,6 +72,16 @@ class PolicyRequestAdmin(admin.ModelAdmin):
     list_filter = ("handled",)
     search_fields = ("company", "name", "email")
     readonly_fields = ("created_at",)
+
+
+@admin.register(PartnerApplication)
+class PartnerApplicationAdmin(admin.ModelAdmin):
+    """Partner programme applications. Tick ``handled`` once the team has responded."""
+
+    list_display = ("created_at", "company", "name", "email", "country", "business_type_label", "handled")
+    list_filter = ("handled", "business_type", "language")
+    search_fields = ("company", "name", "email", "country")
+    readonly_fields = ("created_at", "ip_address", "submitted_at")
 
 
 class RewardOfferForm(forms.ModelForm):
