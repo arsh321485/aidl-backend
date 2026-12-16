@@ -104,6 +104,9 @@ class AidlClass(models.Model):
     cards = models.JSONField(default=dict, blank=True)  # {card key: {"id": courseWork id, "version": ...}}
     licences = models.JSONField(default=dict, blank=True)  # {AIDL user id: {"id": Classwork material id, ...}}
     notices = models.JSONField(default=dict, blank=True)  # {Google user id: post telling them the plan has no room}
+    # The 3-month licence renewal's policy questions (learners.py), one set per month the licences expire in:
+    # {"2027-03": {card key: {"id": courseWork id, "version": ..., "students": [Google user ids]}}}
+    renewals = models.JSONField(default=dict, blank=True)
     error = models.TextField(blank=True, default="")  # why the last setup failed, shown in the Admin Center
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

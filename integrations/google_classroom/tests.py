@@ -1050,6 +1050,53 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         (ids, _text, _topic), = self.fake.licence_items
         self.assertEqual(ids, ["s7"])
 
+    def test_renewal_needs_new_answers_on_the_renew_questions(self):
+        # The policy questions still hold the answers given for the licence: a renewal must not reuse them.
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from api import policy_cards as pc
+        from api.licence_renewal import start_renewal
+        from api.models import Organization
+        from integrations.google_classroom.learners import _cards
+        from integrations.google_classroom.models import AidlClass
+
+        self._school_with_a_student()
+        org = Organization.objects.get(pk=AidlClass.objects.get().organization_id)
+        teacher = AIDLUser.objects.get(pk=AidlClass.objects.get().teacher_user_id)
+        pc.approve(org, teacher, 1, {}, card_lines=["Use only the AI tools on the school's list."])
+        self._start()
+        self._sync()
+        policy = next(c["title"] for c in _cards(org) if c["key"].startswith("aup_"))
+        for title in ("🚦 Traffic Light Check", "📖 The Highway Code", policy):
+            self._answer(title)
+            self._sync()
+        zoya = AIDLUser.objects.get(microsoft_id="google:s7")
+        self.assertTrue(zoya.licence_issued)
+
+        Organization.objects.filter(pk=org.pk).update(plan="basic")
+        org.refresh_from_db()
+        zoya.licence_expires_at = timezone.now() + timedelta(days=6)
+        zoya.save()
+        self.assertTrue(start_renewal(zoya, org))
+        self._sync()
+        renew = [c for c in self.fake.coursework.values() if c["title"] == "🔄 Renew · " + policy]
+        self.assertEqual(len(renew), 1)
+        self.assertEqual(renew[0]["individualStudentsOptions"]["studentIds"], ["s7"])
+        self._sync()  # the old answer doesn't renew it, and the question is made once
+        zoya.refresh_from_db()
+        self.assertFalse(zoya.aup_signed)
+        self.assertEqual(sum(c["title"].startswith("🔄 Renew") for c in self.fake.coursework.values()), 1)
+
+        self._answer("🔄 Renew · " + policy)
+        self._sync()
+        zoya.refresh_from_db()
+        self.assertTrue(zoya.aup_signed)
+        self.assertGreater(zoya.licence_expires_at, timezone.now() + timedelta(days=80))  # renewed
+        self._sync()  # nobody renewing any more: the Renew question goes
+        self.assertFalse(any(c["title"].startswith("🔄 Renew") for c in self.fake.coursework.values()))
+
     def test_a_card_with_an_old_title_is_renamed_not_sent_again(self):
         self._school_with_a_student()
         self._start()

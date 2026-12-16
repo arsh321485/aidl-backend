@@ -174,7 +174,7 @@ def _ensure_course(row: AidlClass, access_token: str) -> None:
                 raise
         # deleted / archived: make a new one, with nothing carried over from the old one
         row.course_id, row.announcement_id, row.step_ids, row.topic_id = "", "", {}, ""
-        row.cards_topic_id, row.cards, row.licences, row.notices = "", {}, {}, {}
+        row.cards_topic_id, row.cards, row.licences, row.notices, row.renewals = "", {}, {}, {}, {}
 
     # One they already have (e.g. our record was lost): don't make a second, but start it afresh.
     for course in classroom_api.list_courses(access_token):

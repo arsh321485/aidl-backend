@@ -200,6 +200,7 @@ def _sync(org: Organization) -> dict:
         else:
             sync_welcome(row, org, owner, token)  # the students' topic appears with the first student
         if _ready(org):
+            counts["renewal_questions"] = _publish_renewals(row, org, token)
             counts["answers"], counts["licences"] = _read_answers(
                 row, org, token, can_drive=google_oauth.DRIVE_SCOPE in (cred.scopes or "").split())
     except GoogleError as exc:
@@ -559,7 +560,8 @@ def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool
     from api.licensing import acknowledge, acknowledged_items, issue_licence_if_ready
 
     answered = _answered(row, token)
-    gids = set().union(*answered.values()) if answered else set()
+    renew_answered = _renewal_answered(row, token)
+    gids = set().union(*answered.values(), *(a for r in renew_answered.values() for a in r.values()))
     versions = {key: cw.get("version", "1") for key, cw in (row.cards or {}).items()}
     acks = licences = 0
     posted = dict(row.licences or {})
@@ -580,9 +582,14 @@ def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool
                 acknowledge(user, key)
                 acks += 1
         current = aup_store.required_points(org)
+        src, src_versions = answered, versions
+        renewing = renewal_round(user)
+        if renewing:  # the answers given for the licence don't count again: only the 🔄 Renew questions
+            src = renew_answered.get(renewing, {})
+            src_versions = {k: v.get("version") for k, v in ((row.renewals or {}).get(renewing) or {}).items()}
         for n in aup_store.pending_points(user, org):
             key = aup_store.point_item(n)
-            if gid in answered.get(key, ()) and versions.get(key) == current.get(n):
+            if gid in src.get(key, ()) and src_versions.get(key) == current.get(n):
                 acknowledge(user, key, current[n])
                 acks += 1
         if stage(user, org) == "licence" and not user.licence_issued:
@@ -606,9 +613,12 @@ def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool
             entry = posted[str(user.pk)] = {**entry, "name": user.full_name}
         if entry and entry.get("image") and "avatar" not in entry:  # posted before avatars were kept
             entry = posted[str(user.pk)] = {**entry, "avatar": avatar_version(user)}
+        if entry and entry.get("image") and "valid" not in entry:  # posted before renewals
+            entry = posted[str(user.pk)] = {**entry, "valid": _valid(user)}
         # A new name, a new avatar or new post text (LICENCE_POST): the licence is posted again.
         changed = bool(entry and entry.get("image") and (entry.get("name") != user.full_name
                                                          or entry.get("avatar") != avatar_version(user)
+                                                         or entry.get("valid") != _valid(user)
                                                          or entry.get("post", "1") != LICENCE_POST))
         # A licence posted on the Stream (before it moved to Classwork) is posted again as a Classwork item:
         # Classroom shows teachers every Stream post, which crowded the teacher's Stream.
@@ -631,6 +641,11 @@ def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool
             _avatar_item(row, user, gid, entry, token)
     row.licences = posted
     return acks, licences
+
+
+def _valid(user: AIDLUser) -> str:
+    """The licence's expiry as posted: a renewal moves it, and the licence is posted again."""
+    return user.licence_expires_at.isoformat() if user.licence_expires_at else ""
 
 
 def avatar_version(user: AIDLUser) -> str:
@@ -741,7 +756,7 @@ def _post_licence(row: AidlClass, org: Organization, user: AIDLUser, gid: str, t
         logger.warning("google classroom: licence post failed for %s: %s", user.pk, exc.code)
         return None
     return {"id": made.get("id", ""), "kind": "material", "image": bool(file_id), "name": user.full_name,
-            "avatar": avatar_version(user), "post": LICENCE_POST} if made.get("id") else None
+            "avatar": avatar_version(user), "post": LICENCE_POST, "valid": _valid(user)} if made.get("id") else None
 
 
 # ---------- "preparing your next step" (the avatar page and the learner page wait on these) ----------
@@ -812,7 +827,7 @@ def renewal_text(org: Organization, user: AIDLUser, days_left: int) -> str:
     return "\n".join([
         f"🔄 Time to renew your AI Driving Licence, {first}.",
         "", f"Your licence from {org.name} expires {when} ({due}).",
-        "To keep it, answer the AI policy questions in Classwork again. "
+        f"To keep it, answer “{AGREE}” on each “{RENEW_PREFIX.strip()}” AI policy question in Classwork. "
         "Your licence is then renewed for another 3 months.",
         "", "If you don't renew in time, your licence expires.",
         "", "Only you and your teachers can see this.",
@@ -843,3 +858,127 @@ def post_renewal_reminder(org: Organization, user: AIDLUser, days_left: int) -> 
         logger.warning("google classroom: renewal reminder failed for %s: %s", user.pk, exc.code)
         return False
     return bool(made.get("id"))
+
+
+# ---------- the renewal's policy questions ----------
+# The policy questions a student answered for their licence still hold those answers, so a renewal
+# can't use them: when the renewal starts (api/licence_renewal.start_renewal), the student gets fresh
+# "🔄 Renew" copies of the policy questions, and only answers there count. One set per month the
+# licences expire in, so a student never meets the set they answered 3 months before. A set goes
+# once nobody in it is still renewing (their answers are recorded by then).
+
+RENEW_PREFIX = "🔄 Renew · "
+
+
+def renewal_round(user: AIDLUser) -> str:
+    """The set a renewing student answers ("2027-03"), or "" when they aren't renewing."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from api import trial
+
+    expires = user.licence_expires_at
+    if not user.licence_issued or user.aup_signed or expires is None:
+        return ""
+    first, _ = trial.renewal_reminder_days()
+    return f"{expires:%Y-%m}" if timezone.now() >= expires - timedelta(days=first) else ""
+
+
+def _renew_card(card: dict) -> dict:
+    rules = card["text"].split("\n\n⏳")[0]
+    return {**card, "title": RENEW_PREFIX + card["title"],
+            "text": f"{rules}\n\n🔄 Your AI Driving Licence is up for renewal. Answer “{AGREE}” on every "
+                    f"“{RENEW_PREFIX.strip()}” question and turn it in: your licence is then renewed for "
+                    "another 3 months."}
+
+
+def _renewing(row: AidlClass, org: Organization) -> dict[str, tuple[AIDLUser, str]]:
+    """{Google user id: (student, set)} for the class's students who are renewing."""
+    allowed = allowed_students(row)
+    out = {}
+    for user in AIDLUser.objects.filter(organization_id=str(org.pk), is_active=True, slack_left_at__isnull=True,
+                                        licence_issued=True, aup_signed=False,
+                                        microsoft_id__startswith="google:"):
+        gid = user.microsoft_id.removeprefix("google:")
+        r = renewal_round(user)
+        if r and gid in allowed:
+            out[gid] = (user, r)
+    return out
+
+
+def _delete_question(row: AidlClass, work_id: str, token: str) -> None:
+    try:
+        classroom_api.delete_coursework(token, row.course_id, work_id)
+    except GoogleError as exc:
+        if exc.code != "not_found":
+            logger.info("google classroom: renewal question %s kept (%s)", work_id, exc.code)
+
+
+def _publish_renewals(row: AidlClass, org: Organization, token: str) -> int:
+    """Each renewing student gets the policy questions they still have to agree to again, as
+    🔄 Renew questions only they (and the teachers) see. Returns how many questions were made."""
+    renewals = {r: dict(qs) for r, qs in (row.renewals or {}).items()}
+    renewing = _renewing(row, org)
+    if not renewals and not renewing:
+        return 0
+    cards = {c["key"]: c for c in _cards(org)}
+    order = list(cards)
+    wanted: dict[str, dict[str, set[str]]] = {}  # {set: {card key: Google user ids}}
+    for gid, (user, r) in renewing.items():
+        for n in aup_store.pending_points(user, org):
+            key = aup_store.point_item(n)
+            if key in cards:
+                wanted.setdefault(r, {}).setdefault(key, set()).add(gid)
+    for r in [r for r in renewals if r not in wanted]:  # nobody renewing in this set any more
+        for q in renewals.pop(r).values():
+            _delete_question(row, q.get("id", ""), token)
+    if not wanted:
+        row.renewals = renewals
+        return 0
+    live = {w["id"] for w in classroom_api.list_coursework(token, row.course_id)}
+    topic_id = row.cards_topic_id or _topic(row, token)
+    made = 0
+    for r, keys in wanted.items():
+        have = renewals.setdefault(r, {})
+        for key in [k for k in have if k not in cards]:  # a policy card taken out of the policy
+            _delete_question(row, have.pop(key).get("id", ""), token)
+        # Classwork lists the newest first: make the last card first, so the first card is on top.
+        for key in sorted(keys, key=order.index, reverse=True):
+            gids, card, old = keys[key], cards[key], have.get(key)
+            if old and (old.get("id") not in live or old.get("version") != card["version"]):
+                if old.get("id") in live:  # the card changed: the new version replaces it
+                    _delete_question(row, old["id"], token)
+                old = None
+            if old is None:
+                have[key] = {"id": _create_question(row.course_id, _renew_card(card), topic_id, token, gids),
+                             "version": card["version"], "students": sorted(gids)}
+                made += 1
+                continue
+            add = sorted(gids - set(old.get("students") or ()))
+            if add:
+                try:
+                    classroom_api.modify_assignees(token, row.course_id, old["id"], add=add)
+                    old["students"] = sorted(set(old.get("students") or ()) | gids)
+                except GoogleError as exc:
+                    logger.info("google classroom: renewal question students not updated (%s)", exc.code)
+    row.renewals = renewals
+    return made
+
+
+def _renewal_answered(row: AidlClass, token: str) -> dict[str, dict[str, set[str]]]:
+    """{set: {card key: Google user ids who turned in an answer}} for the 🔄 Renew questions."""
+    out: dict[str, dict[str, set[str]]] = {}
+    for r, qs in (row.renewals or {}).items():
+        for key, q in qs.items():
+            if not q.get("id"):
+                continue
+            try:
+                subs = classroom_api.list_submissions(token, row.course_id, q["id"])
+            except GoogleError as exc:
+                if exc.code == "not_found":  # a teacher deleted it: made again next time
+                    continue
+                raise
+            out.setdefault(r, {})[key] = {s["userId"] for s in subs if s.get("state") in ("TURNED_IN", "RETURNED")
+                                          and (s.get("multipleChoiceSubmission") or {}).get("answer")}
+    return out
