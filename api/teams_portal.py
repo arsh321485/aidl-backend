@@ -105,7 +105,7 @@ def login(request):
 
     if not microsoft_configured():
         return _message(request, "Not available yet", "Microsoft sign-in isn't set up. Please tell your AIDL admin.", 503)
-    if _in_teams_frame(request):
+    if request.headers.get("Sec-Fetch-Dest") == "iframe":
         return redirect("teams-app-tab")
     data = build_auth_url("individual", "app:" + _safe_next(request.GET.get("next", "")))
     return HttpResponseRedirect(data["auth_url"])
