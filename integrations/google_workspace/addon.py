@@ -254,7 +254,7 @@ def setup_card(domain: str) -> dict:
         _button("Set up AIDL with Google", url=login, filled=True), _refresh())
 
 
-TEAM_ICONS = {"ok": "✅", "go": "🚗"}  # progress.py tones; "" = waiting
+TEAM_ICONS = {"ok": "✅", "go": "🚗", "bad": "⛔"}  # progress.py tones; "" = waiting
 
 
 def _bar(done: int, total: int, width: int = 10) -> str:
@@ -275,7 +275,10 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
     s = progress.summary(team)
 
     # ---- at a glance ----
-    people = s["licensed"] + s["in_progress"] + s["invited"]
+    people = s["licensed"] + s["renewing"] + s["expired"] + s["in_progress"] + s["invited"]
+    renewal_line = "   ".join(x for x in (
+        f'<font color="{AMBER}">🔄 <b>{s["renewing"]}</b> renewing</font>' if s["renewing"] else "",
+        f'<font color="{RED}">⛔ <b>{s["expired"]}</b> expired</font>' if s["expired"] else "") if x)
     glance = [_text(f"👋 <b>Hi {_esc(_first_name(user))}</b>, here's how {_esc(org.name)} is doing.")]
     if t["started"]:
         glance += [_text(f"{_bar(s['licensed'], people)}<br><b>{s['licensed']} of {people}</b> licensed"
@@ -283,6 +286,8 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
                    _info(f'<font color="{GREEN}">✅ <b>{s["licensed"]}</b> licensed</font>   '
                          f'<font color="{BLUE}">🚗 <b>{s["in_progress"]}</b> in progress</font>   '
                          f'<font color="{MUTED}">✉️ <b>{s["invited"]}</b> invited</font>', top="Your team")]
+        if renewal_line:  # licences in their 3-month renewal, or not renewed in time
+            glance.append(_text(renewal_line))
     else:
         steps_done = sum(c["status"] == "approved" for c in t["onboarding"])
         glance += [_text(f"{_bar(steps_done, len(t['onboarding']) + 1)}<br><b>Setup: {steps_done} of "
@@ -312,7 +317,7 @@ def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list 
     for r in team[:TEAM_ROWS]:
         invited = r["key"].startswith("i:")
         icon = "✉️" if invited else TEAM_ICONS.get(r["tone"], "⏳")
-        color = MUTED if invited else {"ok": GREEN, "go": BLUE}.get(r["tone"], AMBER)
+        color = MUTED if invited else {"ok": GREEN, "go": BLUE, "bad": RED}.get(r["tone"], AMBER)
         members.append(_item(f"{icon} {_esc(r['name'])}", _esc(r["status"]), color,
                              _button("Remind", "remind", who=r["key"]) if r["can_remind"] else None,
                              top=_esc(r["email"]) if r["name"] != r["email"] else ""))

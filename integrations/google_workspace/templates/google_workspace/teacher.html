@@ -62,7 +62,7 @@
 <section class="box" id="team">
   <div class="spread">
     <div><h2>Your team</h2>
-      <p class="muted"><b>{{ team_summary.licensed }}</b> licensed · <b>{{ team_summary.in_progress }}</b> in progress · <b>{{ team_summary.invited }}</b> invited, not joined yet</p></div>
+      <p class="muted"><b>{{ team_summary.licensed }}</b> licensed · <b>{{ team_summary.in_progress }}</b> in progress · <b>{{ team_summary.invited }}</b> invited, not joined yet{% if team_summary.renewing %} · <b>{{ team_summary.renewing }}</b> renewing{% endif %}{% if team_summary.expired %} · <b style="color:#C5221F">{{ team_summary.expired }}</b> expired{% endif %}</p></div>
     <div class="row gw-acts">
       {% if team_summary.remindable %}
       <form method="post" action="{% url 'google-workspace-remind' %}">
@@ -79,7 +79,7 @@
     <div class="spread">
       <div><b>{{ p.name }}</b>{% if p.name != p.email %}<br><span class="muted">{{ p.email }}</span>{% endif %}</div>
       <div class="row gw-st">
-        <span class="pill"{% if p.tone == "ok" %} style="background:#EAF8EF"{% elif p.tone == "go" %} style="background:#FFF6CC"{% endif %}>{% if p.tone == "ok" %}🪪 {% elif p.tone == "go" %}🟡 {% else %}⏳ {% endif %}{{ p.status }}</span>
+        <span class="pill"{% if p.tone == "ok" %} style="background:#EAF8EF"{% elif p.tone == "go" %} style="background:#FFF6CC"{% elif p.tone == "bad" %} style="background:#FCE8E6;color:#C5221F"{% endif %}>{% if p.tone == "ok" %}🪪 {% elif p.tone == "go" %}🟡 {% elif p.tone == "bad" %}⛔ {% endif %}{% if p.tone == "" %}⏳ {% endif %}{{ p.status }}</span>
         {% if p.can_remind %}
         <form method="post" action="{% url 'google-workspace-remind' %}">
           {% csrf_token %}<input type="hidden" name="who" value="{{ p.key }}">

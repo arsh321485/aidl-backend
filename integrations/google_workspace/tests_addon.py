@@ -372,6 +372,8 @@ class GmailAddonTests(TestCase):
         from django.utils import timezone
 
         self._admin()
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
         self._do("start")
         ben = dict(email="ben@acme.com", sub="2")
         self._home(**ben)

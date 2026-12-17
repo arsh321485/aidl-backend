@@ -22,7 +22,8 @@ from .models import WorkspaceInvite, WorkspaceMember
 
 REMIND_EVERY = timedelta(hours=24)
 
-# step (mail.step_of) -> (label, tone). Tones: "ok" licensed, "go" in progress, "" waiting.
+# step (mail.step_of) -> (label, tone). Tones: "ok" licensed, "go" in progress (or renewing), "" waiting,
+# "bad" licence expired (_licence_status).
 STEP_LABELS = {
     "welcome": ("Hasn't opened the Welcome email", ""),
     "policy": ("Reading the AI policy", "go"),
@@ -37,12 +38,30 @@ def _recent(when) -> bool:
     return bool(when) and timezone.now() - when < REMIND_EVERY
 
 
+def _licence_status(user: AIDLUser, org: Organization) -> dict:
+    """A licence holder's row: valid (with the date it runs to), renewing (the 3-month renewal,
+    api/licence_renewal.py: cards left and the due date) or expired. Renewal reminders go out by
+    themselves (the daily job), so these rows have no Remind button."""
+    from api import aup_store, licence_renewal
+
+    expires = user.licence_expires_at
+    if expires is not None and expires < timezone.now():
+        return {"status": f"Licence expired · {expires:%d %b %Y}", "tone": "bad", "order": 0, "licence": "expired"}
+    left = len(aup_store.pending_points(user, org))
+    if left and licence_renewal.needs_renewal(user, org):
+        total = len(aup_store.required_points(org))
+        return {"status": f"🔄 Renewing · {left} of {total} card{'' if total == 1 else 's'} left · "
+                          f"due {expires:%d %b %Y}", "tone": "go", "order": 1, "licence": "renewing"}
+    issued = f" · {user.licence_issued_at:%d %b %Y}" if user.licence_issued_at else ""
+    until = f" · valid until {expires:%d %b %Y}" if expires else ""
+    return {"status": f"Licensed{issued}{until}", "tone": "ok", "order": 3}
+
+
 def _member_row(user: AIDLUser, org: Organization, started: bool, sent: dict) -> dict:
     row = {"key": f"u:{user.pk}", "name": user.full_name or user.email, "email": user.email,
            "can_remind": False, "reminded": False}
     if user.licence_issued:
-        when = user.licence_issued_at.strftime("%d %b %Y") if user.licence_issued_at else ""
-        return {**row, "status": f"Licensed{f' · {when}' if when else ''}", "tone": "ok", "order": 3}
+        return {**row, **_licence_status(user, org)}
     if not started:
         return {**row, "status": "Joined · waiting for you to start", "tone": "", "order": 2}
     step = mail.step_of(user, org)
@@ -86,7 +105,10 @@ def rows(org: Organization) -> list[dict]:
 def summary(table: list[dict]) -> dict:
     return {
         "licensed": sum(1 for r in table if r["tone"] == "ok"),
-        "in_progress": sum(1 for r in table if r["key"].startswith("u:") and r["tone"] != "ok"),
+        "in_progress": sum(1 for r in table if r["key"].startswith("u:") and r["tone"] != "ok"
+                           and not r.get("licence")),
+        "renewing": sum(1 for r in table if r.get("licence") == "renewing"),
+        "expired": sum(1 for r in table if r.get("licence") == "expired"),
         "invited": sum(1 for r in table if r["key"].startswith("i:")),
         "remindable": sum(1 for r in table if r["can_remind"]),
     }

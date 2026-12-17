@@ -398,6 +398,45 @@ class GoogleWorkspaceTests(TestCase):
         page = self.client.get("/api/google-workspace/")
         self.assertContains(page, "Hasn&#x27;t opened the Welcome email")
 
+    def test_team_list_shows_licences_valid_renewing_and_expired(self, *_):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from . import progress
+
+        self._callback(person())
+        self._start()
+        self._callback(person(sub="2", email="ben@acme.com"), payload=JOIN)
+        org = Organization.objects.get()
+        org.plan = "basic"
+        org.save()
+        ben = AIDLUser.objects.get(email="ben@acme.com")
+        ben.licence_issued, ben.licence_number = True, "AIDL-0000-0002"
+        ben.licence_issued_at = timezone.now() - timedelta(days=85)
+
+        def status(days_left, pending):
+            ben.licence_expires_at = timezone.now() + timedelta(days=days_left)
+            ben.save()
+            with mock.patch("api.aup_store.pending_points", return_value=pending), \
+                    mock.patch("api.aup_store.required_points", return_value={1: "a", 2: "b", 3: "c"}):
+                rows = progress.rows(org)
+            row = next(r for r in rows if r["email"] == "ben@acme.com")
+            return row, progress.summary(rows)
+
+        row, s = status(60, [])
+        self.assertIn("valid until", row["status"])
+        self.assertEqual((row["tone"], s["licensed"], s["renewing"]), ("ok", 1, 0))
+        row, s = status(5, [2, 3])
+        self.assertIn("Renewing · 2 of 3 cards left · due", row["status"])
+        self.assertEqual((row["tone"], s["renewing"], s["in_progress"], s["licensed"]), ("go", 1, 0, 0))
+        self.assertFalse(row["can_remind"])  # the renewal reminders are sent by the daily job
+        row, s = status(-1, [1, 2, 3])
+        self.assertIn("Licence expired", row["status"])
+        self.assertEqual((row["tone"], s["expired"], s["in_progress"]), ("bad", 1, 0))
+        self._callback(person())
+        self.assertContains(self.client.get("/api/google-workspace/"), "Licence expired")
+
     def test_remind_resends_the_current_email_once_a_day(self, *_):
         self._callback(person())
         self._start()
