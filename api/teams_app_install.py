@@ -362,11 +362,18 @@ def _run(org: Organization) -> str:
 
 
 def _finish(org: Organization, **extra) -> str:
-    """The tab is there: point Open AIDL at it (posts the card again only if the link is new)."""
+    """The tab is there: point Open AIDL at it and repost the home card so the button
+    opens AIDL inside Teams instead of a browser window."""
     from . import teams_channel
+    from .admin_setup import state, update
 
-    if not teams_channel.app_tab_link(org) and teams_channel.find_app_tab(org):
+    had_link = bool(teams_channel.app_tab_link(org))
+    if not had_link and teams_channel.find_app_tab(org):
         teams_channel.publish_home(org)
+        update(org, teams_app_home_refreshed="1")
+    elif had_link and not state(org).get("teams_app_home_refreshed"):
+        teams_channel.publish_home(org)
+        update(org, teams_app_home_refreshed="1")
     return _save(org, "installed", **extra)
 
 
