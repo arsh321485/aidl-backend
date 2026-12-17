@@ -105,7 +105,7 @@ def login(request):
 
     if not microsoft_configured():
         return _message(request, "Not available yet", "Microsoft sign-in isn't set up. Please tell your AIDL admin.", 503)
-    if request.headers.get("Sec-Fetch-Dest") == "iframe":
+    if _in_teams_frame(request):
         return redirect("teams-app-tab")
     data = build_auth_url("individual", "app:" + _safe_next(request.GET.get("next", "")))
     return HttpResponseRedirect(data["auth_url"])
@@ -143,7 +143,7 @@ def _handoff_code(user: AIDLUser) -> str:
 def tab(request):
     """What the AIDL tab shows: your page if you're signed in, else a Sign in button."""
     signed_in = _signed_in(request) is not None
-    in_frame = request.headers.get("Sec-Fetch-Dest") == "iframe"
+    in_frame = _in_teams_frame(request)
     if signed_in and not in_frame:
         return redirect("teams-app")
     login_url = f"{reverse('teams-app-login')}?next={quote(reverse('teams-app-tab-done'), safe='')}"
@@ -263,6 +263,13 @@ def finish_login(request, token_result: dict, profile: dict, next_url: str):
     return set_session(HttpResponseRedirect(_safe_next(next_url)), user)
 
 
+def _in_teams_frame(request) -> bool:
+    if request.headers.get("Sec-Fetch-Dest") == "iframe":
+        return True
+    ua = request.headers.get("User-Agent", "")
+    return "Teams" in ua or "TeamsMobile" in ua or "Electron" in ua
+
+
 def _page(view):
     """Signed in → view(request, user, org, ...); else off to Microsoft."""
     @wraps(view)
@@ -270,7 +277,7 @@ def _page(view):
     def wrapper(request, *args, **kwargs):
         user = _signed_in(request)
         if user is None:
-            if request.headers.get("Sec-Fetch-Dest") == "iframe":  # in the Teams tab: Microsoft can't load in a frame
+            if _in_teams_frame(request):
                 return redirect("teams-app-tab")
             return redirect(f"{reverse('teams-app-login')}?next={quote(request.get_full_path(), safe='')}")
         org = get_organization_for_user(user)
