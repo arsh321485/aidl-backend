@@ -25,6 +25,13 @@
 </section>
 {% else %}
 
+{% if renewal %}
+<section class="box">
+  <h1>🔄 {% if renewal.expired %}Your licence expired on {{ renewal.due }}{% else %}Renew your licence by {{ renewal.due }}{% endif %}</h1>
+  <p class="muted" style="margin-top:6px">Agree to {{ org.name }}'s AI policy cards below again to {% if renewal.expired %}get it back{% else %}keep it{% endif %} for another 3 months.</p>
+</section>
+{% endif %}
+
 {% if licence %}
 <section class="box done">
   <h1>🎉 You're road-ready, {{ first }}!</h1>

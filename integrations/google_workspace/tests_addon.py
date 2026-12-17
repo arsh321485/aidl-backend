@@ -366,6 +366,42 @@ class GmailAddonTests(TestCase):
             card, _ = self._do("refresh", **ben)
             self.assertNotIn("agree to all", json.dumps(card, ensure_ascii=False).lower())
 
+    def test_renewal_banner_says_why_the_policy_cards_are_back(self, *_):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        self._admin()
+        self._do("start")
+        ben = dict(email="ben@acme.com", sub="2")
+        self._home(**ben)
+        org = Organization.objects.get()
+        org.plan = "basic"
+        org.save()
+        user = AIDLUser.objects.get(email="ben@acme.com")
+        user.licence_issued, user.licence_number = True, "AIDL-0000-0001"
+        user.licence_expires_at = timezone.now() + timedelta(days=5)
+        user.save()
+        cards = [{"n": 7, "version": "v7", "title": "Card 7", "icon": "📜", "image": "https://img/7.png"}]
+        real = __import__("integrations.moodle.flow", fromlist=["learner_context"]).learner_context
+
+        def context(u, o):
+            return {**real(u, o), "welcome": False, "policy": cards}
+
+        with mock.patch("integrations.moodle.flow.learner_context", side_effect=context):
+            text = json.dumps(self._do("refresh", **ben)[0], ensure_ascii=False)
+            self.assertIn("Renew your licence by", text)
+            self.assertIn("for another 3 months", text)
+
+            user.licence_expires_at = timezone.now() - timedelta(days=1)
+            user.save()
+            text = json.dumps(self._do("refresh", **ben)[0], ensure_ascii=False)
+            self.assertIn("Your licence expired on", text)
+
+            user.licence_expires_at = timezone.now() + timedelta(days=60)  # a new card, not a renewal
+            user.save()
+            self.assertNotIn("Licence renewal", json.dumps(self._do("refresh", **ben)[0], ensure_ascii=False))
+
     def test_avatar_page_sends_workspace_learners_back_to_gmail(self, *_):
         from api.avatar import _return_url
         from .models import WorkspaceMember

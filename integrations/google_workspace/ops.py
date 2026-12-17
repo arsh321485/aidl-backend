@@ -24,6 +24,21 @@ def one_step(ctx: dict) -> dict:
     return ctx
 
 
+def renewal(user: AIDLUser, org: Organization, ctx: dict) -> dict | None:
+    """The 3-month renewal (api/licence_renewal.py) is under way: a licence holder has the policy cards to
+    agree to again. {"due": "23 December 2026", "expired": bool} for the banner on the web page and in the
+    Gmail side panel, so they know why the cards are back; None otherwise (e.g. a new card for everyone)."""
+    if not (user.licence_issued and ctx.get("policy") and user.licence_expires_at):
+        return None
+    from django.utils import timezone
+
+    from api import licence_renewal
+
+    if not licence_renewal.needs_renewal(user, org):
+        return None
+    return {"due": f"{user.licence_expires_at:%d %B %Y}", "expired": user.licence_expires_at < timezone.now()}
+
+
 def learner(user: AIDLUser, org: Organization, post) -> str:
     """A learner's button (Let's go, I agree, Got it ...): the step, then their next email."""
     notice = flow.learner_action(user, org, post)

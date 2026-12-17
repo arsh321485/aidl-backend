@@ -240,6 +240,7 @@ def home(request):
     learner = ops.one_step(flow.learner_context(user, org))
     if "blocked" in learner:
         return _message(request, *learner["blocked"], org=org)
+    learner["renewal"] = ops.renewal(user, org, learner)
     return render(request, "google_workspace/learner.html", {**ctx, **_cards_here(learner)})
 
 

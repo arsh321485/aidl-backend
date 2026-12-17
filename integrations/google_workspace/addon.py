@@ -441,6 +441,7 @@ def _plan_rows(user: AIDLUser, org: Organization) -> list:
 
 MUTED = "#5E5843"
 GREEN, AMBER, BLUE = "#1E8E3E", "#B06000", "#1A73E8"  # done · needs you · in progress
+RED = "#C5221F"  # expired
 
 
 def _item(title: str, status: str, color: str = MUTED, button: dict | None = None, top: str = "") -> dict:
@@ -542,6 +543,14 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
         ], notice)
 
     sections = []
+    renewal = ops.renewal(user, org, c)
+    if renewal:  # the licence's cards are back: say why, before the cards
+        verb = "get it back" if renewal["expired"] else "keep it"
+        sections.append(_section([
+            _item(f"🔄 {'Your licence expired on' if renewal['expired'] else 'Renew your licence by'} "
+                  f"{renewal['due']}", f"Agree to {_esc(org.name)}'s AI policy cards below again to {verb} "
+                  "for another 3 months.", RED if renewal["expired"] else AMBER),
+        ], "🔄 Licence renewal"))
     lic = c.get("licence")
     steps = _journey(user, org, c)
     if lic:
