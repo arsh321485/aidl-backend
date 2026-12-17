@@ -415,6 +415,8 @@ def create_aidl_team(access_token: str, display_name: str) -> str:
 
     # Prefer Content-Location / Location for team or operation
     location = response.headers.get("Location") or response.headers.get("Content-Location") or ""
+    if location and not location.startswith("http"):
+        location = GRAPH_BASE + location
     team_id = ""
 
     if response.status_code == 201:
