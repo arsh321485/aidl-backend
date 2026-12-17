@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
   "manifestVersion": "1.17",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "id": "aa5e1a12-7bda-4b2d-8abb-b0d0ad1dc2d2",
   "developer": {
     "name": "AIDL",
-    "websiteUrl": "https://aidl-backend.onrender.com",
-    "privacyUrl": "https://aidl-backend.onrender.com",
-    "termsOfUseUrl": "https://aidl-backend.onrender.com"
+    "websiteUrl": "https://api.aidrivinglicence.ai",
+    "privacyUrl": "https://api.aidrivinglicence.ai",
+    "termsOfUseUrl": "https://api.aidrivinglicence.ai"
   },
   "name": {
     "short": "AIDL",
@@ -25,7 +25,7 @@
   "supportsChannelFeatures": "tier1",
   "configurableTabs": [
     {
-      "configurationUrl": "https://aidl-backend.onrender.com/api/teams/app/tab/config/",
+      "configurationUrl": "https://api.aidrivinglicence.ai/api/teams/app/tab/config/",
       "canUpdateConfiguration": false,
       "scopes": ["team"],
       "context": ["channelTab"]
@@ -33,7 +33,8 @@
   ],
   "permissions": ["identity"],
   "validDomains": [
-    "aidl-backend.onrender.com",
+    "api.aidrivinglicence.ai",
+    "www.aidrivinglicence.ai",
     "aidl-frontend-8owk.vercel.app"
   ]
 }
