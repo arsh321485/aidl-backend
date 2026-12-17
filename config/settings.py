@@ -110,6 +110,7 @@ _DEFAULT_MS_SCOPES = (
     "TeamsTab.Create,"
     "TeamsTab.ReadWrite.All,"
     "Group.ReadWrite.All,"
+    "TeamMember.Read.All,"
     "User.ReadBasic.All,"
     "Mail.Send,"
     "offline_access"
