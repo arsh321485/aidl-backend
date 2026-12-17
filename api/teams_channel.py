@@ -298,11 +298,14 @@ def home_link(org: Organization, token: str = "") -> str:
 
 def refresh_home_link(org: Organization, every: timedelta = APP_TAB_RECHECK) -> bool:
     """Post the card again once the AIDL app's tab turns up in the channel. True if it did."""
+    from .admin_setup import update
+
     if not (settings.TEAMS_CHANNEL_TAB and settings.TEAMS_APP_ID and org.teams_team_id and channel_id(org)):
         return False
     if app_tab_link(org) or not _app_tab_check_due(org, every) or not find_app_tab(org):
         return False
     publish_home(org)
+    update(org, teams_app_home_refreshed="1")
     return True
 
 
@@ -334,13 +337,18 @@ def publish_home(org: Organization, token: str = "", settle: bool = False) -> di
 def ensure_home(org: Organization) -> None:
     """Post the home card if sign-in couldn't: without it the channel is empty. Once the
     AIDL app's tab is added to the channel, the card is posted again to open it."""
+    from .admin_setup import state, update
+    from . import teams_app_install
+
     if not org.teams_team_id or not channel_id(org):
         return
     if not org.teams_welcome_message_id:
         publish_home(org)
     else:
-        refresh_home_link(org)
-    from . import teams_app_install
+        refreshed = refresh_home_link(org)
+        if not refreshed and app_tab_link(org) and not state(org).get("teams_app_home_refreshed"):
+            publish_home(org)
+            update(org, teams_app_home_refreshed="1")
 
     teams_app_install.run_if_due(org)  # waiting for a Teams admin's approval, or a retry
 
