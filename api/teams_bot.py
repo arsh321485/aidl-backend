@@ -635,7 +635,7 @@ def process(activity: dict) -> dict | None:
         return None
     if kind == "message":
         if capture(activity, user, org) is not None:
-            _greet(org, user, replying=True)
+            _reply(org, user)
     return None
 
 
@@ -654,3 +654,28 @@ def _greet(org: Organization, user: AIDLUser, replying: bool = False) -> None:
     send_private(org, user, "connected", "You're connected",
                  f"{org.name}'s AIDL admin is still setting things up. Your cards will arrive in this chat.",
                  sleep=False)
+
+
+def _reply(org: Organization, user: AIDLUser) -> None:
+    """Someone messaged the bot: admins get the Admin Center link, learners get their progress."""
+    from . import teams_channel
+
+    conv = conversation_for(user)
+    if conv is None:
+        return
+    if user.role == AIDLUser.Role.ADMIN:
+        link = teams_channel.card_link(org, "admin/")
+        card = _card("AIDL Admin Center",
+                     f"Open the Admin Center to manage {org.name}'s AI Driving Licence programme.",
+                     actions=[open_url("Open Admin Center", link)])
+    else:
+        from . import learner_progress
+        p = learner_progress.summary(user, org)
+        link = teams_channel.card_link(org, "me/")
+        body = [{"type": "TextBlock", "text": "AI Driving Licence", "weight": "Bolder", "size": "Medium"}]
+        body.extend(progress_elements(p))
+        body.append({"type": "TextBlock", "text": "Open AIDL to see your cards and licence.", "wrap": True})
+        card = {"$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                "type": "AdaptiveCard", "version": "1.4", "body": body,
+                "actions": [open_url("Open AIDL", link)], "msteams": {"width": "Full"}}
+    _post_activity(conv, _activity(card, "AI Driving Licence"), sleep=False)
