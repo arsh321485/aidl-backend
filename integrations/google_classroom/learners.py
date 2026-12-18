@@ -690,7 +690,7 @@ def licence_text(org: Organization, user: AIDLUser) -> str:
     if user.licence_expires_at:
         lines.append(f"Valid until: {user.licence_expires_at:%d %b %Y}")
     lines += ["", f"📥 Download your licence: {_download_link(org, user)}",
-              "", f"🎁 Your rewards (free partner codes): {rewards.start_url(user)}",
+              *(["", f"🎁 Your rewards (free partner codes): {rewards.start_url(user)}"] if rewards.can_open(user) else []),
               "", "Only you and your teachers can see this."]
     return "\n".join(lines)
 

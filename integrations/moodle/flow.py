@@ -83,8 +83,9 @@ def _licence(user: AIDLUser, org: Organization) -> dict:
         "share_facebook": f"https://www.facebook.com/sharer/sharer.php?u={link}",
         "share_whatsapp": f"https://wa.me/?text={text}%20{link}",
         # 🎁 the rewards page (api/rewards.py): shown by the Gmail panel and the Google Classroom / Workspace
-        # learner pages, which use this context; Moodle's own page doesn't show it yet.
-        "rewards": rewards.start_url(user),
+        # learner pages, which use this context; Moodle's own page doesn't show it yet. Only while the
+        # licence is valid: an expired or suspended licence gets no rewards button.
+        "rewards": rewards.start_url(user) if rewards.can_open(user) else "",
     }
 
 

@@ -53,6 +53,11 @@ def start_url(member: AIDLUser) -> str:
     return f"{settings.BACKEND_URL}/api/rewards/start/?u={uid}&s={_signature(uid)}"
 
 
+def can_open(member: AIDLUser) -> bool:
+    """Rewards are only for a valid licence: no button or link for anyone else."""
+    return licence_status(member) == "ACTIVE"
+
+
 def _token(member: AIDLUser) -> str:
     now = datetime.now(timezone.utc)
     return jwt.encode({"sub": str(member.pk), "type": TOKEN_TYPE, "iat": now, "exp": now + timedelta(hours=TOKEN_HOURS)},
@@ -129,6 +134,8 @@ def rewards_start(request):
     member = AIDLUser.objects.filter(pk=uid, is_active=True).first()
     if member is None:
         return redirect(f"{front}/rewards?error=link")
+    if not can_open(member):  # an old link (e.g. the licence post) after the licence stopped being valid
+        return redirect(f"{front}/rewards?error=licence")
     return redirect(f"{front}/rewards?token={_token(member)}")
 
 

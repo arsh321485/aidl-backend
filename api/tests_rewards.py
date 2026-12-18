@@ -183,3 +183,18 @@ class RewardsLinkTests(TestCase):
         from integrations.google_classroom.learners import licence_text
 
         self.assertIn(self.url, licence_text(self.org, self.member))
+
+    def test_no_rewards_button_or_link_once_the_licence_is_not_valid(self):
+        from integrations.google_classroom.learners import licence_text
+        from integrations.moodle.flow import _licence
+
+        AIDLUser.objects.filter(pk=self.member.pk).update(licence_expires_at=timezone.now() - timedelta(days=1))
+        self.member.refresh_from_db()
+        self.assertEqual(_licence(self.member, self.org)["rewards"], "")  # no 🎁 button in the panels
+        self.assertNotIn("rewards", licence_text(self.org, self.member).lower())  # nor in a new licence post
+
+    def test_an_old_link_after_the_licence_expired_opens_no_rewards(self):
+        AIDLUser.objects.filter(pk=self.member.pk).update(licence_expires_at=timezone.now() - timedelta(days=1))
+        url = urlparse(self.url)
+        resp = self.client.get(url.path + "?" + url.query)
+        self.assertEqual(resp["Location"], f"{FRONT}/rewards?error=licence")  # no token: the page only says it's locked
