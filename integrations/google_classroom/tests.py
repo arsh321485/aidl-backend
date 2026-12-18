@@ -1753,6 +1753,37 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
         self.assertContains(page, "AI Basics")
         self.assertContains(page, "Not started")
 
+    def test_team_page_shows_licences_valid_renewing_and_expired(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        teacher, ravi, _m = self._school()
+        org = Organization.objects.get(pk=teacher.organization_id)
+        org.plan = "basic"
+        org.save()
+        ravi.licence_issued, ravi.licence_number = True, "AIDL-0000-0003"
+
+        def page(days_left, pending):
+            ravi.licence_expires_at = timezone.now() + timedelta(days=days_left)
+            ravi.save()
+            with mock.patch("api.aup_store.pending_points", return_value=pending), \
+                    mock.patch("api.aup_store.required_points", return_value={1: "a", 2: "b"}):
+                return self.client.get("/api/google-classroom/admin/team/"), self.client.get("/api/google-classroom/admin/")
+
+        team, home = page(60, [])  # no agreements recorded here: an old-flow licence, which keeps its label
+        self.assertContains(team, "Licensed (before acknowledgement rule)")
+        self.assertNotContains(team, "Renewing")
+        self.assertNotContains(home, "</b> renewing")
+        team, home = page(5, [2])
+        self.assertContains(team, "Renewing · 1 of 2 cards left · due")
+        self.assertEqual((team.context["renewing"], team.context["licensed"]), (1, 0))
+        self.assertContains(home, "<b>1</b> renewing")
+        team, home = page(-1, [1, 2])
+        self.assertContains(team, "Licence expired")
+        self.assertEqual(team.context["expired"], 1)
+        self.assertContains(home, "</b> expired")
+
     def test_remove_and_add_back_a_learner(self):
         _t, ravi, _m = self._school()
         resp = self.client.post("/api/google-classroom/admin/team/action/",

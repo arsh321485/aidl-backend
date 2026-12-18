@@ -56,7 +56,10 @@ def home(org: Organization, user: AIDLUser) -> dict:
     from .aidl_class import STEPS
 
     people = licensing.learners(org)
-    members, licensed = people.count(), people.filter(licence_issued=True).count()
+    members = people.count()
+    kinds = [s["kind"] for s in (licence_state(p, org) for p in people.filter(licence_issued=True)) if s]
+    renewing, expired = kinds.count("renewing"), kinds.count("expired")
+    licensed = len(kinds) - renewing - expired  # valid licences needing nothing
     admins = AIDLUser.objects.filter(organization_id=str(org.pk), role=AIDLUser.Role.ADMIN, is_active=True).count()
     setup = onboarding.summary(org)
     # The setup is 2 steps (onboarding.py); "started" follows by itself and isn't a step.
@@ -72,7 +75,7 @@ def home(org: Organization, user: AIDLUser) -> dict:
         "company_set": bool(aup_store.company(org)), "logo_allowed": org.plan in ("basic", "enterprise"),
         "can_policy": perms["can_policy"], "can_apps": perms["can_apps"],
         "steps": steps, "done_count": done, "steps_total": len(STEPS), "setup": setup,
-        "members": members, "licensed": licensed, "admins_count": admins,
+        "members": members, "licensed": licensed, "renewing": renewing, "expired": expired, "admins_count": admins,
         "classes_in_aidl": GoogleCourse.objects.filter(organization_id=str(org.pk), in_programme=True).count(),
         "plan": usage(org), "can": can(org, user),
         "aidl_class": aidl_class_info(org),
@@ -95,12 +98,42 @@ def team(org: Organization) -> dict:
     for s in GoogleStudent.objects.filter(organization_id=str(org.pk)).exclude(aidl_user_id=""):
         if s.course_id in names:
             classes.setdefault(s.aidl_user_id, []).append(names[s.course_id])
+    data["renewing"] = data["expired"] = 0
     for row in data["rows"]:
         row["classes"] = sorted(set(classes.get(str(row["member"].pk), [])))
         row["status_label"] = licensing.STATUS_LABELS[row["status"]]
+        state = licence_state(row["member"], org)
+        if state and not (state["kind"] == "valid" and row["status"] == "legacy"):  # keep the old-flow note
+            row["status_label"], row["licence_state"] = state["label"], state["kind"]
+            if state["kind"] in ("renewing", "expired"):
+                data[state["kind"]] += 1
+    # "licensed" = licences that are valid and need nothing: renewing and expired are counted apart
+    data["licensed"] = max(0, data.get("licensed", 0) - data["renewing"] - data["expired"])
+    data["rows"].sort(key=lambda r: {"expired": 0, "renewing": 1}.get(r.get("licence_state"), 2))
     data["removed_people"] = list(licensing.removed_learners(org).order_by("full_name"))
     data["plan"] = usage(org)
     return data
+
+
+def licence_state(user: AIDLUser, org: Organization) -> dict | None:
+    """A licence holder's place in the 3-month renewal (api/licence_renewal.py), for the Team page:
+    {"kind": "valid" | "renewing" | "expired", "label": ...}; None without a licence. Renewing students
+    answer the "🔄 Renew" policy questions in Classwork (learners.py); their reminders go out by themselves."""
+    if not user.licence_issued:
+        return None
+    from django.utils import timezone
+
+    from api import aup_store, licence_renewal
+
+    expires = user.licence_expires_at
+    if expires is not None and expires < timezone.now():
+        return {"kind": "expired", "label": f"⛔ Licence expired · {expires:%d %b %Y}"}
+    left = len(aup_store.pending_points(user, org))
+    if left and licence_renewal.needs_renewal(user, org):
+        total = len(aup_store.required_points(org))
+        return {"kind": "renewing", "label": f"🔄 Renewing · {left} of {total} card{'' if total == 1 else 's'} "
+                                             f"left · due {expires:%d %b %Y}"}
+    return {"kind": "valid", "label": "🪪 Licensed" + (f" · valid until {expires:%d %b %Y}" if expires else "")}
 
 
 def _person(org: Organization, user_id: str) -> AIDLUser | None:
