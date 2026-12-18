@@ -272,19 +272,27 @@ def enabled(org: Organization | None) -> bool:
                 and is_teams(org) and org.teams_team_id and channel_id(org))
 
 
-def run(org: Organization) -> str:
-    """Do whatever is still missing. Returns the status saved in progress()."""
+def run(org: Organization, *, post_home: bool = False) -> str:
+    """Do whatever is still missing. Returns the status saved in progress().
+    ``post_home``: post the home card after finishing if the channel has none
+    (sign-in defers it so there is only ever one card, with the right link)."""
     if not enabled(org):
         return ""
     if not _lock(org):
         return progress(org).get("status", "")
     try:
-        return _run(org)
+        status = _run(org)
     except Exception:  # noqa: BLE001 — never break sign-in or the hourly job
         logger.exception("AIDL Teams app install failed for org %s", org.pk)
-        return _save(org, "failed", error="unexpected")
+        status = _save(org, "failed", error="unexpected")
     finally:
         _unlock(org)
+    if post_home:
+        from . import teams_channel
+        org.refresh_from_db(fields=["teams_welcome_message_id"])
+        if not org.teams_welcome_message_id:
+            teams_channel.publish_home(org)
+    return status
 
 
 def _run(org: Organization) -> str:

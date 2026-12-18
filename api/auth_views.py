@@ -421,14 +421,24 @@ def teams_callback(request):
         should_send_welcome = bool(send_every_login) or is_new_signup or channel_recreated
         if should_send_welcome and org is not None:
             from .teams_channel import forget_token, publish_home
+            from . import teams_app_install
 
             forget_token(org)
             org.teams_welcome_channel_id = channel_info.get("channel_id") or ""
             if channel_recreated:  # the old card went with the old channel
                 org.teams_welcome_message_id = ""
             org.save(update_fields=["teams_welcome_channel_id", "teams_welcome_message_id", "updated_at"])
-            welcome_result = publish_home(org, ms_token, settle=True)
-            welcome_card_sent = bool(welcome_result and welcome_result.get("ok"))
+
+            auto_install = teams_app_install.enabled(org)
+            if auto_install:
+                # Auto-install posts the home card after the tab is ready, so don't
+                # post one now that would need replacing seconds later.
+                from .slack_modals import in_background
+                in_background(teams_app_install.run, org, post_home=True)
+                welcome_card_sent = True  # will come from auto-install
+            else:
+                welcome_result = publish_home(org, ms_token, settle=True)
+                welcome_card_sent = bool(welcome_result and welcome_result.get("ok"))
             if not welcome_card_sent:
                 welcome_card_error = (
                     (welcome_result or {}).get("error")
@@ -438,14 +448,6 @@ def teams_callback(request):
                 logging.getLogger(__name__).warning("Teams home card not posted for org %s: %s", org.pk, welcome_card_error)
                 # The channel has nothing to open AIDL from: go to the Admin Center.
                 landing_url = f"{settings.BACKEND_URL}{reverse('teams-app-admin')}"
-            else:
-                # Install the AIDL Teams app + its channel tab (TEAMS_AUTO_INSTALL); the card
-                # keeps its current link until the tab is really there.
-                from . import teams_app_install
-                from .slack_modals import in_background
-
-                if teams_app_install.enabled(org):
-                    in_background(teams_app_install.run, org)
         tab_info = channel_info.get("channel_tabs") or {}
         channel_tabs_created = len(tab_info.get("tabs_created") or [])
 
