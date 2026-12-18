@@ -777,6 +777,12 @@ class RewardOffer(models.Model):
     starts_at = models.DateTimeField(null=True, blank=True)  # empty = straight away
     ends_at = models.DateTimeField(null=True, blank=True)  # empty = no end date
     sort_order = models.IntegerField(default=0)  # lower comes first
+    # Codes the daily agent collects (reward_sources.py, `manage.py fetch_reward_codes`): the coupon
+    # website it came from ("GrabOn"), the page, and when the agent last saw it there. Empty source =
+    # added by hand in the admin; the agent never changes those.
+    source = models.CharField(max_length=40, blank=True, default="")
+    source_url = models.URLField(max_length=500, blank=True, default="")
+    last_seen_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

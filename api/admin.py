@@ -127,12 +127,18 @@ class RewardOfferAdmin(admin.ModelAdmin):
     rewards page to everyone with an active licence in the offer's countries."""
 
     form = RewardOfferForm
-    list_display = ("brand", "title", "code", "country_names", "is_active", "starts_at", "ends_at", "sort_order")
-    list_filter = ("is_active", RewardCountryFilter)
+    list_display = ("brand", "title", "code", "country_names", "is_active", "starts_at", "ends_at", "sort_order",
+                    "source_name", "last_seen_at")
+    list_filter = ("is_active", RewardCountryFilter, "source")
     list_editable = ("is_active", "sort_order")
     search_fields = ("brand", "title", "code")
     fields = ("brand", "title", "description", "code", "link", "countries", "is_active", "starts_at", "ends_at",
-              "sort_order")
+              "sort_order", "source", "source_url", "last_seen_at")
+    readonly_fields = ("source", "source_url", "last_seen_at")  # filled by the daily agent
+
+    @admin.display(description="Added by")
+    def source_name(self, obj):
+        return f"Agent ({obj.source})" if obj.source else "AIDL team"
 
     @admin.display(description="Countries")
     def country_names(self, obj):
