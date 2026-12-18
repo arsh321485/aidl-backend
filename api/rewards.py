@@ -11,9 +11,10 @@ start_url(member), a link that doesn't expire. Opening it goes through GET /api/
 which sends the person to the website with a short-lived, rewards-only token; the page then
 reads GET /api/rewards/?token=.
 
-By country: each offer has countries (empty = everywhere). The page sends ?country= (its guess from
-the browser, or what the person picked); they see that country's codes and the "every country" ones,
-then the coupon and deal sites for their country (deal_sites.py).
+By country: each offer has countries (empty = everywhere). Nobody picks a country: it is the one the
+person gave at sign-up, else their company's (policy setup), else the page's guess from the browser
+(?country=). They see that country's codes and the "every country" ones, then the coupon and deal
+sites for their country (deal_sites.py).
 """
 
 from __future__ import annotations
@@ -81,13 +82,28 @@ def for_country(offers, code: str) -> list:
     return [o for o in offers if not o.countries or (code and code in o.countries.split(","))]
 
 
+def _code(value: str) -> str:
+    """A country code from deal_sites.COUNTRIES for a name ("India") or a code ("in"); '' when unknown."""
+    value = (value or "").strip()
+    if value.upper() in deal_sites.COUNTRIES:
+        return value.upper()
+    return {name.lower(): c for c, name in deal_sites.COUNTRIES.items()}.get(value.lower(), "")
+
+
+def _org_country(member: AIDLUser) -> str:
+    """The company's country from its policy setup (Gmail / Classroom), when it chose exactly one we know."""
+    from . import aup_store
+    from .models import Organization
+
+    org = Organization.objects.filter(pk=member.organization_id).first() if member.organization_id else None
+    codes = {c for c in (_code(n) for n in aup_store.company(org).get("countries") or []) if c}
+    return codes.pop() if len(codes) == 1 else ""
+
+
 def _country(request, member: AIDLUser) -> str:
-    """The country to show: ?country= when it's one we know, else the person's own (website sign-up)."""
-    code = (request.GET.get("country") or "").strip().upper()
-    if code in deal_sites.COUNTRIES:
-        return code
-    by_name = {name.lower(): c for c, name in deal_sites.COUNTRIES.items()}
-    return by_name.get((member.country or "").strip().lower(), "")
+    """The country the codes are for. People don't pick it: it is their own from sign-up, else their
+    company's, else the page's guess from the browser (?country=, time zone or language)."""
+    return _code(member.country) or _org_country(member) or _code(request.GET.get("country") or "")
 
 
 def _offer(o: RewardOffer) -> dict:
@@ -131,7 +147,7 @@ def rewards_api(request):
     if state == "ACTIVE":
         code = _country(request, member)
         body["country"] = code
-        body["countries"] = [{"code": c, "name": n} for c, n in sorted(deal_sites.COUNTRIES.items(), key=lambda c: c[1])]
+        body["country_name"] = deal_sites.COUNTRIES.get(code, "")
         body["offers"] = [_offer(o) for o in for_country(current_offers(), code)]
         body["deal_sites"] = deal_sites.for_country(code)
         body["expires_at"] = member.licence_expires_at.isoformat() if member.licence_expires_at else None

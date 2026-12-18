@@ -121,8 +121,8 @@ class RewardsTests(TestCase):
 
         data, india = codes("IN")
         self.assertEqual(india, ["AIDLCANVA", "MEESHO100"])
-        self.assertEqual(data["country"], "IN")
-        self.assertIn({"code": "IN", "name": "India"}, data["countries"])
+        self.assertEqual((data["country"], data["country_name"]), ("IN", "India"))
+        self.assertNotIn("countries", data)  # no list to pick from any more
         self.assertEqual(data["deal_sites"][0]["name"], "GrabOn")  # India's own sites first
         self.assertTrue(any(s["name"] == "PayPal Honey" for s in data["deal_sites"]))  # then every country's
         self.assertEqual(codes("it")[1], ["AIDLCANVA", "ZAL10"])
@@ -134,6 +134,24 @@ class RewardsTests(TestCase):
         AIDLUser.objects.filter(pk=self.member.pk).update(country="India")
         data = self._get(rewards._token(self.member)).json()
         self.assertEqual((data["country"], [o["code"] for o in data["offers"]]), ("IN", ["MEESHO100"]))
+
+    def test_the_sign_up_country_wins_over_the_browser_guess(self):
+        RewardOffer.objects.create(brand="Meesho", title="Rs 100 off", code="MEESHO100", countries="IN")
+        AIDLUser.objects.filter(pk=self.member.pk).update(country="India")
+        data = self.client.get("/api/rewards/", {"token": rewards._token(self.member), "country": "DE"}).json()
+        self.assertEqual((data["country"], [o["code"] for o in data["offers"]]), ("IN", ["MEESHO100"]))
+
+    def test_country_from_the_company_policy_setup_when_the_person_has_none(self):
+        from . import aup_store
+
+        org = self.org
+        RewardOffer.objects.create(brand="Noon", title="10% off", code="NOON10", countries="BH")
+        aup_store.save_company(org, ["Bahrain"], "Education")
+        data = self.client.get("/api/rewards/", {"token": rewards._token(self.member), "country": "IN"}).json()
+        self.assertEqual((data["country"], [o["code"] for o in data["offers"]]), ("BH", ["NOON10"]))
+        aup_store.save_company(org, ["Bahrain", "India"], "Education")  # several: the browser's guess decides
+        data = self.client.get("/api/rewards/", {"token": rewards._token(self.member), "country": "IN"}).json()
+        self.assertEqual(data["country"], "IN")
 
     def test_admin_saves_ticked_countries(self):
         from .admin import RewardOfferForm
