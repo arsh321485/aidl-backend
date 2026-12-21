@@ -393,7 +393,13 @@ def summary_text(org: Organization, steps: dict) -> str:
     else:
         lines.append("Setup is done and the programme has started. Teachers have nothing else to do: "
                      "just tell your students about AIDL.")
-    lines += ["", "Only teachers see this (it's a draft)."]
+    # Plain addresses, not a link attachment: Classroom won't add attachments to a draft that already
+    # exists, but it turns addresses in the text into links, so classes set up before get them too.
+    lines += ["",
+              f"📨 Invite students (select all students of your classes, or paste emails): "
+              f"{_url('google-classroom-classes')}",
+              f"🏠 AIDL Admin Center (whole school, students, policy): {_url('google-classroom-admin')}",
+              "", "Only teachers see this (it's a draft)."]
     return "\n".join(lines)
 
 
