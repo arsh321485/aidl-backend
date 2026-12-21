@@ -21,6 +21,7 @@ class FakeGraph:
 
     def __init__(self, *, teams_admin=True):
         self.teams_admin = teams_admin
+        self._pkg_ver = teams_app_install.package_version()
         self.catalog: list[dict] = []
         self.installed: list[str] = []
         self.tabs = [{"id": "web-1", "configuration": {"entityId": "aidl_app"},
@@ -52,7 +53,7 @@ class FakeGraph:
             return self.R(200, {"value": self.catalog})
         if url.endswith(f"/teams/{TEAM}/installedApps"):
             return self.R(200, {"value": [{"id": "inst-" + i, "teamsApp": {"id": i},
-                                           "teamsAppDefinition": {"version": "1.0.0" if self.old_app else "2.0.1"}}
+                                           "teamsAppDefinition": {"version": "1.0.0" if self.old_app else self._pkg_ver}}
                                           for i in self.installed]})
         if url.endswith(f"/channels/{CHANNEL}/tabs"):
             return self.R(200, {"value": self.tabs})
@@ -64,7 +65,7 @@ class FakeGraph:
             if "requiresReview=true" not in url and not self.teams_admin:
                 return self.R(403, {"error": {"code": "Forbidden"}})
             state = "submitted" if "requiresReview=true" in url else "published"
-            self.catalog[0]["appDefinitions"].append({"publishingState": state, "version": "2.0.1"})
+            self.catalog[0]["appDefinitions"].append({"publishingState": state, "version": self._pkg_ver})
             return self.R(201)
         if url.endswith("/upgrade"):
             self.old_app = False
@@ -209,8 +210,9 @@ class TeamsAppInstallTests(TestCase):
         self.assertEqual([t["configuration"]["entityId"] for t in self.graph.tabs], ["aidl_tab"])
 
     def test_an_up_to_date_catalog_is_left_alone(self):
+        ver = teams_app_install.package_version()
         self.graph.catalog.append({"id": CATALOG_ID, "externalId": APP_ID,
-                                   "appDefinitions": [{"publishingState": "published", "version": "2.0.1"}]})
+                                   "appDefinitions": [{"publishingState": "published", "version": ver}]})
         self.graph.installed.append(CATALOG_ID)
         teams_app_install.run(self.org)
         self.assertEqual(self.graph.writes("/appDefinitions") + self.graph.writes("/upgrade"), 0)
@@ -314,9 +316,10 @@ class TeamsAppInstallTests(TestCase):
         self.assertEqual(len(self.graph.calls), before)
 
     def test_a_new_version_waiting_for_approval_stays_submitted_each_hour(self):
+        ver = teams_app_install.package_version()
         self.graph.catalog.append({"id": CATALOG_ID, "externalId": APP_ID, "appDefinitions": [
             {"publishingState": "published", "version": "1.0.0"},
-            {"publishingState": "submitted", "version": "2.0.1"}]})
+            {"publishingState": "submitted", "version": ver}]})
         self.graph.installed.append(CATALOG_ID)
         self.assertEqual(teams_app_install.run(self.org), "submitted")
         self.assertEqual(self.graph.writes("/appDefinitions") + self.graph.writes("/upgrade"), 0)
