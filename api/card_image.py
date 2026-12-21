@@ -731,8 +731,12 @@ def logo_watermark(img: Image.Image, logo: Image.Image, *, angle: float = 28, wi
                    opacity: float = 0.10) -> None:
     """The company logo, slanted and faint, across `img`: as large as fits, so
     the whole logo stays visible on short cards too."""
+    aspect = logo.width / max(1, logo.height)
     w = img.width * width_ratio
     h = logo.height * w / logo.width
+    if aspect > 3:
+        h = max(h, img.height * 0.18)
+        w = logo.width * h / logo.height
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     fit = min(1, img.width / (w * cos + h * sin), img.height / (w * sin + h * cos))
     mark = logo.resize((max(1, int(w * fit)), max(1, int(h * fit))), Image.LANCZOS)
