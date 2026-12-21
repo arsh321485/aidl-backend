@@ -978,8 +978,11 @@ def team(request, user, org):
 
         def add_all():
             for uid in picked:
-                add_team_member(token, team_id=org.teams_team_id, aad_user_id=uid)
-                teams_channel.join(org, eligible[uid], token)
+                result = add_team_member(token, team_id=org.teams_team_id, aad_user_id=uid)
+                if result.get("ok"):
+                    teams_channel.join(org, eligible[uid], token)
+                else:
+                    logger.warning("Add people: could not add %s to team: %s", uid, result.get("error"))
 
         in_background(add_all)
         return _flash(request, f"Adding {len(picked)} {'person' if len(picked) == 1 else 'people'} to the AIDL team. "
