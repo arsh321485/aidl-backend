@@ -42,7 +42,7 @@ from .licence_image import brand_logo, text_watermark
 KINDS = ("highway_code", "traffic_light")  # + "aup-<n>", "pkg-<card no>", "paw-<id>" and "nug-<source>-<n>" (nuggets.py)
 # Bump when a card's look changes: the image links change, so Slack fetches
 # the new pictures instead of showing the copies it already has.
-DESIGN_VERSION = "16"
+DESIGN_VERSION = "17"
 
 
 def valid_kind(kind: str) -> bool:
@@ -74,7 +74,7 @@ _AIDL_LOGO = Path(__file__).resolve().parent / "static" / "aidl" / "logo-transpa
 AIDL_DOMAIN = "aidrivinglicence.ai"
 FOOTER_LOGO, WATERMARK_LOGO = 36, 300  # widths, the same on every card
 WATERMARK_OPACITY = 0.12
-COMPANY_MARK = {"angle": 35, "width_ratio": 1.0, "opacity": 0.26}  # the company logo behind every card
+COMPANY_MARK = {"angle": 35, "width_ratio": 1.0, "opacity": 0.40}  # the company logo behind every card
 # Pale panels: the watermark shows through them, or tinted rows would hide it.
 PANELS = ("#FDECEA", "#FFF6DD", "#EAF8EF", CREAM, YELLOW_SOFT)
 
@@ -735,7 +735,7 @@ def logo_watermark(img: Image.Image, logo: Image.Image, *, angle: float = 28, wi
     w = img.width * width_ratio
     h = logo.height * w / logo.width
     if aspect > 3:
-        h = max(h, img.height * 0.18)
+        h = max(h, img.height * 0.25)
         w = logo.width * h / logo.height
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     fit = min(1, img.width / (w * cos + h * sin), img.height / (w * sin + h * cos))
