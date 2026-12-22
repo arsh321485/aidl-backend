@@ -217,6 +217,21 @@ class AtollsReaderTests(TestCase):
         self.assertEqual([(f.code, f.brand) for f in rs.read_spot(page)], [("APP15", "Nike"), ("NIKE20", "Nike")])
         self.assertEqual(rs.spot_shops(page), ["nike", "adidas", "airasia.com"])
 
+    def test_coupon_network_reads_the_pages_shop_and_keeps_its_own_codes(self):
+        def btn(code, title, store="Noon", slug="noon", kind="open", tag="div"):
+            return (f'<{tag} class="coupon-code-button" id="b" data-code="{code}" data-id="1" data-title="{title}" '
+                    f'data-url= "https://coupon.bh/out/coupon/1" data-store="{store}" '
+                    f'data-store-url="https://coupon.bh/{slug}" data-coupon-type={kind} data-button-label=>')
+
+        page = "".join([btn("SWW1", "15% off best sellers"), btn("CBH", "Extra 20% off"), btn("", "Sale", kind="no_coupon"),
+                        btn("NEW10", "10% off first order", tag="a"), btn("OMD21", "10% off", "Level Shoes", "levelshoes")])
+        found = rs.read_couponnet(page)
+        self.assertEqual([(f.code, f.brand) for f in found], [("SWW1", "Noon"), ("CBH", "Noon"), ("NEW10", "Noon")])
+        bahrain = next(s for s in rs.SOURCES if s.name == "Coupon.bh")
+        self.assertEqual(bahrain.country, "BH")
+        self.assertEqual([f.code for f in rs.pick(found, timezone.now(), bahrain)], ["SWW1", "CBH", "NEW10"])
+        self.assertEqual(rs.couponnet_shops(page), ["noon", "levelshoes"])
+
     def test_every_country_website_has_a_known_country(self):
         from . import deal_sites
 

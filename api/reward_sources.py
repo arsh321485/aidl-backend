@@ -9,7 +9,8 @@ people in that country:
 * Other countries (ATOLLS_SITES: the Pepper deal communities such as mydealz and hotukdeals, Coupons.com and
   CupoNation): one shared reader, because those websites share one layout. Their shops aren't listed here:
   each day the agent takes the website's most popular shops (SHOPS_PER_SITE) from its main coupon page.
-  The Philippines (SPOT.ph) works the same way with its own reader.
+  The Philippines (SPOT.ph) and the Gulf + Egypt (the coupon.ae network: COUPONNET_SITES) work the same way,
+  each with its own reader.
 
 * no duplicates: one row per shop + code, whichever website found it; a code seen again is updated (and gets
   that website's country too, when another country's website lists the same code).
@@ -290,6 +291,46 @@ def spot_shops(page: str) -> list[str]:
     return out
 
 
+def _couponnet_offers(page: str) -> list[dict]:
+    """coupon.ae / coupon.bh / coupon.sa…: every offer button's data-… values, in page order."""
+    out = []
+    for tag in re.findall(r'<(?:a|div)\s[^>]*\bdata-code="[^"]*"[^>]*>', page):
+        d = dict(re.findall(r'data-([a-z-]+)="([^"]*)"', tag))
+        kind = re.search(r'data-coupon-type="?([a-z_]+)', tag)
+        d["coupon-type"] = kind.group(1) if kind else ""
+        out.append(d)
+    return out
+
+
+def read_couponnet(page: str) -> list[Found]:
+    """The coupon.ae network (UAE, Bahrain, Kuwait, Qatar, Saudi, Egypt): each offer's button carries
+    data-code, -title, -store and -coupon-type ("no_coupon" = a deal). Only the page's own shop (the store
+    most offers are for); no end dates are given, so a code stays until it leaves the page."""
+    offers = _couponnet_offers(page)
+    names = [_clean(o.get("store", "")) for o in offers]
+    shop = max(set(names), key=names.count) if names else ""
+    return [Found(_clean(o.get("code", "")), _clean(o.get("title", "")), None, name)
+            for o, name in zip(offers, names)
+            if name == shop and o.get("coupon-type") != "no_coupon" and o.get("code")]
+
+
+def couponnet_shops(page: str) -> list[str]:
+    """The shops a coupon.ae-network main page shows offers for, in order ("noon", "booking.com")."""
+    out = []
+    for o in _couponnet_offers(page):
+        slug = o.get("store-url", "").rstrip("/").rsplit("/", 1)[-1]
+        if slug and slug not in out and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", slug):
+            out.append(slug)
+    return out
+
+
+# The coupon.ae network: one website per country, same layout and reader.
+COUPONNET_SITES = [("Coupon.ae", "AE", "coupon.ae"), ("Coupon.bh", "BH", "coupon.bh"),
+                   ("Coupon.com.kw", "KW", "coupon.com.kw"), ("Coupon.qa", "QA", "coupon.qa"),
+                   ("Coupon.sa", "SA", "coupon.sa"), ("Coupon.com.eg", "EG", "coupon.com.eg")]
+# Their own codes (CAE, CBH, CKSA, UBCAE5…) are KEPT, unlike GrabOn's: the shops give them to the website to
+# use at checkout, they work for anyone, and they are most of the codes there (AIDL's choice, 2026-12-22).
+
 # Codes made for these coupon websites themselves ("cuponation20dez", "8HUKDEXP2026"): left out, like GrabOn's.
 ATOLLS_OWN_MARKS = ("CUPONATION", "MYDEALZ", "HUKD", "HOTUK", "DEALABS", "PEPPER", "CHOLLO", "PROMODESC",
                     "COUPONSCOM", "PREISJ")
@@ -323,7 +364,8 @@ SOURCES = [
       for name, country, page, index in ATOLLS_SITES] + [
     Source("SPOT.ph", "PH", "https://coupons.spot.ph/{slug}", read_spot, index="https://coupons.spot.ph/",
            find_shops=spot_shops, own_marks=("SPOT",)),
-]
+] + [Source(name, country, f"https://{host}/{{slug}}", read_couponnet, index=f"https://{host}/",
+            find_shops=couponnet_shops) for name, country, host in COUPONNET_SITES]
 
 
 # ---------- fetching and saving ----------
