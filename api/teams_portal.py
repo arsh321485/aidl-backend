@@ -944,7 +944,8 @@ def _add_admin(request, user, org, chosen, allowed, back, forget_primary_admin):
     text += (f" An invite email went to {target.email} (ask them to check spam)." if sent
              else " The invite email could not be sent, so tell them yourself.")
     if not joined.get("ok"):
-        text += " Microsoft didn't let AIDL add them to the AIDL team: add them in Teams."
+        reason = joined.get("detail", joined.get("error", ""))
+        text += f" Microsoft didn't let AIDL add them to the AIDL team — add them in Teams yourself. ({reason})" if reason else " Microsoft didn't let AIDL add them to the AIDL team: add them in Teams."
     return _flash(request, text, back)
 
 

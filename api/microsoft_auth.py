@@ -839,9 +839,18 @@ def send_mail_via_graph(
 
 def add_team_member(access_token: str, *, team_id: str, aad_user_id: str) -> dict:
     """Add an existing tenant user (by Azure AD object id) to a Team as a
-    regular member (not owner)."""
+    regular member (not owner).  Tries the Teams conversation-member endpoint
+    first; on a permission error falls back to the Group members endpoint
+    (needs Group.ReadWrite.All, which is already consented)."""
     if not access_token or not team_id or not aad_user_id:
         return {"ok": False, "error": "missing_params"}
+    headers = _graph_headers(access_token)
+
+    def _already(detail: str) -> bool:
+        low = detail.lower()
+        return "already exist" in low or "duplicate" in low
+
+    # --- attempt 1: Teams conversation-member endpoint ---
     url = f"{GRAPH_BASE}/teams/{team_id}/members"
     payload = {
         "@odata.type": "#microsoft.graph.aadUserConversationMember",
@@ -849,21 +858,29 @@ def add_team_member(access_token: str, *, team_id: str, aad_user_id: str) -> dic
         "user@odata.bind": f"https://graph.microsoft.com/v1.0/users('{aad_user_id}')",
     }
     try:
-        response = requests.post(
-            url,
-            headers=_graph_headers(access_token),
-            json=payload,
-            timeout=30,
-        )
-        # Already a member -> Graph returns 400 with a "UnknownError"/duplicate
-        # message; treat that as success rather than a failed invite.
-        if response.status_code >= 400:
-            detail = (response.text or "")[:500]
-            if "already exist" in detail.lower() or "duplicate" in detail.lower():
-                return {"ok": True, "already_member": True}
-            logger.warning("add team member HTTP %s: %s", response.status_code, detail)
-            return {"ok": False, "error": f"graph_http_{response.status_code}", "detail": detail}
-        return {"ok": True, "member": response.json() if response.content else {}}
+        response = requests.post(url, headers=headers, json=payload, timeout=30)
+        if response.status_code < 400:
+            return {"ok": True, "member": response.json() if response.content else {}}
+        detail = (response.text or "")[:500]
+        if _already(detail):
+            return {"ok": True, "already_member": True}
+        logger.warning("add team member (teams endpoint) HTTP %s: %s", response.status_code, detail)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("add team member failed: %s", exc)
+        logger.warning("add team member (teams endpoint) failed: %s", exc)
+        detail = str(exc)
+
+    # --- attempt 2: Group members/$ref (uses Group.ReadWrite.All) ---
+    group_url = f"{GRAPH_BASE}/groups/{team_id}/members/$ref"
+    group_payload = {"@odata.id": f"https://graph.microsoft.com/v1.0/directoryObjects/{aad_user_id}"}
+    try:
+        resp2 = requests.post(group_url, headers=headers, json=group_payload, timeout=30)
+        if resp2.status_code < 400 or resp2.status_code == 204:
+            return {"ok": True, "member": {}, "via": "group"}
+        detail2 = (resp2.text or "")[:500]
+        if _already(detail2):
+            return {"ok": True, "already_member": True}
+        logger.warning("add team member (group endpoint) HTTP %s: %s", resp2.status_code, detail2)
+        return {"ok": False, "error": f"graph_http_{resp2.status_code}", "detail": detail2}
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("add team member (group endpoint) failed: %s", exc)
         return {"ok": False, "error": "exception", "detail": str(exc)}
