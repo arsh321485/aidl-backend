@@ -42,7 +42,7 @@ from .licence_image import brand_logo, text_watermark
 KINDS = ("highway_code", "traffic_light")  # + "aup-<n>", "pkg-<card no>", "paw-<id>" and "nug-<source>-<n>" (nuggets.py)
 # Bump when a card's look changes: the image links change, so Slack fetches
 # the new pictures instead of showing the copies it already has.
-DESIGN_VERSION = "17"
+DESIGN_VERSION = "18"
 
 
 def valid_kind(kind: str) -> bool:
@@ -769,13 +769,10 @@ def _add_logo(img: Image.Image) -> None:
 
 
 def _watermark(body: Image.Image, org, kind: str = "") -> None:
-    """Behind every card: the company's logo, else its name. Trial: AIDL's
+    """Behind every card: the company name in clean text. Trial: AIDL's
     logo, except on policy cards, which never carry it."""
-    logo = brand_logo(org)
-    if logo is not None:
-        logo_watermark(body, logo, **COMPANY_MARK)
-    elif _paid(org):
-        text_watermark(body, org.name, angle=COMPANY_MARK["angle"], opacity=0.09, width_ratio=0.9, spacing=0.02,
+    if _paid(org):
+        text_watermark(body, org.name, angle=COMPANY_MARK["angle"], opacity=0.12, width_ratio=0.9, spacing=0.02,
                        font=ImageFont.truetype(str(_FONTS / "Bungee-Regular.ttf"), 200))
     elif not _is_policy(kind):
         _aidl_watermark(body)

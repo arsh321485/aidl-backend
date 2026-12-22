@@ -4932,7 +4932,7 @@ class AupUploadTests(TestCase):
         up.refresh_from_db()
         aup_upload.publish(self.org, up, self.owner)
         self.org.refresh_from_db()
-        with patch("api.card_image.logo_watermark", wraps=card_image.logo_watermark) as wm:
+        with patch("api.card_image.text_watermark", wraps=card_image.text_watermark) as wm:
             png = card_image.render("aup-1", self.org)
         self.assertEqual(png[1:4], b"PNG")
         wm.assert_called_once()
@@ -5124,12 +5124,12 @@ class CardDesignSystemTests(SimpleTestCase):
     def test_watermark_by_plan(self):
         from . import card_image as ci
 
-        cases = ((self._org(plan="trial", logo=self._logo()), 0, 0), (self._org(plan="basic"), 1, 0),
-                 (self._org(plan="enterprise", logo=self._logo()), 0, 1))
-        for org, by_name, by_logo in cases:
-            with patch("api.card_image.text_watermark") as name, patch("api.card_image.logo_watermark") as logo:
+        cases = ((self._org(plan="trial", logo=self._logo()), 0), (self._org(plan="basic"), 1),
+                 (self._org(plan="enterprise", logo=self._logo()), 1))
+        for org, by_name in cases:
+            with patch("api.card_image.text_watermark") as name:
                 ci.render("traffic_light", org)
-            self.assertEqual((name.call_count, logo.call_count), (by_name, by_logo), org.plan)
+            self.assertEqual(name.call_count, by_name, org.plan)
 
     def test_image_link_changes_with_the_company_brand(self):
         from . import card_image as ci
@@ -5250,21 +5250,20 @@ class CardDesignSystemTests(SimpleTestCase):
             self.assertEqual(len(keys), 2, kind)                                 # never another company's cached copy
             self.assertNotEqual(ci.image_url(kind, one), ci.image_url(kind, two))
 
-    def test_every_card_has_the_company_logo_behind_everything(self):
+    def test_every_card_has_the_company_name_behind_everything(self):
         from . import card_image as ci
+        from .licence_image import text_watermark as real_text_wm
 
         org = self._org(plan="enterprise", logo=self._logo())
-        real_draw, real_mark = ci._draw, ci.logo_watermark
+        real_draw = ci._draw
         for kind in self._all_kinds():
             order = []
             with patch("api.card_image._draw", side_effect=lambda *a: (order.append("draw"), real_draw(*a))[1]), \
-                    patch("api.card_image.logo_watermark",
-                          side_effect=lambda *a, **k: (order.append("mark"), real_mark(*a, **k))[1]) as mark, \
-                    patch("api.card_image.text_watermark") as name, patch("api.card_image._aidl_watermark") as aidl:
+                    patch("api.card_image.text_watermark",
+                          side_effect=lambda *a, **k: (order.append("mark"), real_text_wm(*a, **k))[1]) as mark, \
+                    patch("api.card_image._aidl_watermark") as aidl:
                 ci.render(kind, org)
-            self.assertEqual(order, ["draw", "mark", "draw"], kind)              # measured, marked, drawn on top
-            self.assertEqual(mark.call_args.kwargs, ci.COMPANY_MARK)
-            name.assert_not_called()
+            self.assertEqual(order, ["draw", "mark", "draw"], kind)
             aidl.assert_not_called()
 
     def test_watermark_is_each_companys_own(self):
@@ -5289,11 +5288,11 @@ class CardDesignSystemTests(SimpleTestCase):
     def test_no_company_logo_falls_back(self):
         from . import card_image as ci
 
-        for org, calls in ((self._org(plan="trial", logo=self._logo()), (0, 0, 1)), (self._org(), (0, 1, 0))):
-            with patch("api.card_image.logo_watermark") as logo, patch("api.card_image.text_watermark") as name, \
+        for org, calls in ((self._org(plan="trial", logo=self._logo()), (0, 1)), (self._org(), (1, 0))):
+            with patch("api.card_image.text_watermark") as name, \
                     patch("api.card_image._aidl_watermark") as aidl:
                 ci.render("pkg-006", org)
-            self.assertEqual((logo.call_count, name.call_count, aidl.call_count), calls, org.plan)
+            self.assertEqual((name.call_count, aidl.call_count), calls, org.plan)
 
     def test_watermark_shows_through_pale_panels_only(self):
         import io
@@ -5304,7 +5303,7 @@ class CardDesignSystemTests(SimpleTestCase):
 
         org = self._org(plan="enterprise", logo=self._logo())
         marked = Image.open(io.BytesIO(ci.render("traffic_light", org))).convert("RGB")
-        with patch("api.card_image.logo_watermark"):
+        with patch("api.card_image.text_watermark"):
             plain = Image.open(io.BytesIO(ci.render("traffic_light", org))).convert("RGB")
         s, rows = ci.S, (ci.PAD + 190, 330, ci.W - ci.PAD, 700)
         box = tuple(v * s for v in rows)
