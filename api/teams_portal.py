@@ -977,17 +977,32 @@ def team(request, user, org):
             return _flash(request, f"{len(picked)} selected, but only {u['free']} seats left on your {u['label']} plan "
                                    f"({u['used']} of {u['limit']} used). Remove some people or upgrade.", back)
 
-        def add_all():
-            for uid in picked:
-                result = add_team_member(token, team_id=org.teams_team_id, aad_user_id=uid)
-                if result.get("ok"):
-                    teams_channel.join(org, eligible[uid], token)
-                else:
-                    logger.warning("Add people: could not add %s to team: %s", uid, result.get("error"))
+        added_uids, failed_names = [], []
+        for uid in picked:
+            result = add_team_member(token, team_id=org.teams_team_id, aad_user_id=uid)
+            if result.get("ok"):
+                added_uids.append(uid)
+            else:
+                failed_names.append(eligible[uid].get("name", uid))
+                logger.warning("Add people: could not add %s to team: %s — %s", uid,
+                               result.get("error"), result.get("detail", ""))
 
-        in_background(add_all)
-        return _flash(request, f"Adding {len(picked)} {'person' if len(picked) == 1 else 'people'} to the AIDL team. "
-                               "They'll get their welcome in a moment.", back)
+        if added_uids:
+            def welcome():
+                for uid in added_uids:
+                    teams_channel.join(org, eligible[uid], token)
+            in_background(welcome)
+
+        if not failed_names:
+            text = (f"Adding {len(added_uids)} {'person' if len(added_uids) == 1 else 'people'} to the AIDL team. "
+                    "They'll get their welcome in a moment.")
+        elif added_uids:
+            text = (f"Added {len(added_uids)}, but could not add {', '.join(failed_names)} to the Teams team. "
+                    "Try signing out and back in, then retry.")
+        else:
+            text = (f"Could not add anyone to the Teams team ({', '.join(failed_names)}). "
+                    "Sign out and sign back in to refresh permissions, then try again.")
+        return _flash(request, text, back)
     token = teams_channel.token_for(org)
     people = (directory_users(token) if token else None) if can["can_team"] else []
     known = _known_ids(org)
