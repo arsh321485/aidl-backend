@@ -1,7 +1,8 @@
 """Daily job: collect free voucher codes from the coupon websites into the rewards page (api/reward_sources.py).
 
 Run once a day by the server's scheduler (cron):  python manage.py fetch_reward_codes
-Try one shop only:                                 python manage.py fetch_reward_codes --store myntra
+Try one shop only (India):                         python manage.py fetch_reward_codes --store myntra
+Try some websites only:                            python manage.py fetch_reward_codes --source mydealz --source GrabOn
 """
 
 from django.core.management.base import BaseCommand
@@ -11,17 +12,24 @@ class Command(BaseCommand):
     help = "Collect free voucher codes from the coupon websites for the rewards page"
 
     def add_arguments(self, parser):
-        parser.add_argument("--store", action="append", help="only this shop (a key of STORES); can repeat")
+        parser.add_argument("--store", action="append", help="only this India shop (a key of STORES); can repeat")
+        parser.add_argument("--source", action="append", help="only this website (a SOURCES name); can repeat")
 
     def handle(self, *args, **options):
-        from api.reward_sources import STORES, run
+        from api.reward_sources import SOURCES, STORES, run
 
         stores = options.get("store")
         unknown = [s for s in stores or [] if s not in STORES]
         if unknown:
             self.stderr.write(f"Unknown shop(s): {', '.join(unknown)}. Known: {', '.join(STORES)}")
             return
-        report = run(stores=stores)
+        names = {s.name.lower(): s for s in SOURCES}
+        wanted = [n.lower() for n in options.get("source") or []]
+        unknown = [n for n in wanted if n not in names]
+        if unknown:
+            self.stderr.write(f"Unknown website(s): {', '.join(unknown)}. Known: {', '.join(s.name for s in SOURCES)}")
+            return
+        report = run(sources=[names[n] for n in wanted] or None, stores=stores)
         for name, site in report["sites"].items():
             line = f"{name}: {site['pages']} pages read, {site['codes']} codes"
             if site["failed"]:

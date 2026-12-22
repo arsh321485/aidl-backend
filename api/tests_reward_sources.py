@@ -50,7 +50,7 @@ class ReadersTests(TestCase):
         self.assertIsNone(found[1].ends_on)
 
     def test_codes_tied_to_the_coupon_website_and_expired_boxes_are_left_out(self):
-        grabon, guru = rs.SOURCES
+        grabon, guru = rs.SOURCES[:2]
         now = timezone.now()
         found = [rs.Found(c, "x") for c in ("GRABX15", "GBHK", "SITE38GRB", "GONHK", "MYNTRASAVE")]
         self.assertEqual([f.code for f in rs.pick(found, now, grabon)], ["MYNTRASAVE"])
@@ -90,7 +90,7 @@ class AgentRunTests(TestCase):
 
     def _run(self):
         with mock.patch.object(rs, "fetch", side_effect=lambda url: self.pages.get(url)):
-            return rs.run(stores=["myntra"], pause=0)
+            return rs.run(sources=rs.SOURCES[:2], stores=["myntra"], pause=0)
 
     def test_codes_are_saved_once_for_india_with_the_shop_link(self):
         report = self._run()
@@ -153,3 +153,134 @@ class AgentRunTests(TestCase):
             call_command("fetch_reward_codes", "--store", "myntra", stdout=out)
         self.assertIn("GrabOn: 1 pages read, 2 codes", out.getvalue())
         self.assertIn("Added 3, updated 1, switched off 0", out.getvalue())
+
+
+def atolls_voucher(code, title, shop="Very", slug="very.co.uk", kind=0, ends=f"{NEXT_YEAR}-12-31T23:59:59.000Z",
+                   starts="2026-01-01T00:00:00.000Z", exclusive=False) -> dict:
+    return {"idPool": f"{shop}-{code}-{title}", "voucherType": kind, "code": code, "title": title, "endTime": ends,
+            "startTime": starts, "exclusiveVoucher": exclusive, "published": True,
+            "retailer": {"name": shop, "landingPage": {"url": slug}}}
+
+
+def atolls_page(*vouchers: dict) -> str:
+    """A Pepper / CupoNation page: its data comes as self.__next_f.push([1, "…"]) pieces, split anywhere."""
+    import json
+
+    data = "0:" + json.dumps({"offers": [{"voucher": v} for v in vouchers]})
+    half = len(data) // 2
+    return "".join(f"<script>self.__next_f.push([1,{json.dumps(part)}])</script>" for part in (data[:half], data[half:]))
+
+
+class AtollsReaderTests(TestCase):
+    def test_reads_codes_and_skips_deals_unique_exclusive_future_and_other_shops(self):
+        page = atolls_page(atolls_voucher("NEW20", "20% off fashion"),
+                           atolls_voucher(None, "Up to 60% off sale", kind=1),
+                           atolls_voucher("Unique Codes", "One per visitor", kind=5),
+                           atolls_voucher("HUKD15", "Our own code", exclusive=True),
+                           atolls_voucher("LATER10", "Starts next year", starts=f"{NEXT_YEAR}-06-01T00:00:00.000Z"),
+                           atolls_voucher("XEXOY", "10% off kitchen"),
+                           atolls_voucher("OTHER5", "Another shop", shop="Argos", slug="argos"))
+        found = rs.read_atolls(page)
+        self.assertEqual([(f.code, f.brand) for f in found], [("NEW20", "Very"), ("XEXOY", "Very")])
+        self.assertEqual(found[0].ends_on.date().isoformat(), f"{NEXT_YEAR}-12-31")
+
+    def test_main_page_gives_the_shops_in_order_once_each(self):
+        page = atolls_page(atolls_voucher("A1", "x", shop="Very", slug="very.co.uk"),
+                           atolls_voucher("B1", "x", shop="OTTO", slug="otto-de"),
+                           atolls_voucher("A2", "x", shop="Very", slug="very.co.uk"))
+        self.assertEqual(rs.atolls_shops(page), ["very.co.uk", "otto-de"])
+        self.assertEqual(rs.atolls_shops("<html>no data</html>"), [])
+
+    def test_shop_link_only_when_the_page_address_names_the_shop(self):
+        self.assertEqual(rs.shop_link("very.co.uk"), "https://very.co.uk")
+        self.assertEqual(rs.shop_link("otto-de"), "https://www.otto.de")
+        self.assertEqual(rs.shop_link("the-iconic-coupon"), "")
+        self.assertEqual(rs.shop_link("coupon-codes/target"), "")
+
+    def test_referral_codes_plain_words_and_the_websites_own_codes_are_left_out(self):
+        site = next(s for s in rs.SOURCES if s.name == "CupoNation BR")
+        found = [rs.Found(c, "x") for c in ("bensaraa1218", "Newsletter", "Siehe Details", "cuponation20dez",
+                                            "CuponationPJ30", "Comeback10", "NIKE20")]
+        self.assertEqual([f.code for f in rs.pick(found, timezone.now(), site)], ["Comeback10", "NIKE20"])
+
+    def test_spot_reads_real_codes_of_the_pages_shop_and_lists_shops(self):
+        import json
+
+        def offer(i, code, shop="Nike", route="/nike", key="code", exclusive=False):
+            return {"offer": {"id": str(i), "headline": f"Offer {i}", "code": code, "isExclusive": exclusive,
+                              "offerType": {"key": key}, "merchant": {"name": shop, "route": route}}}
+
+        data = "1:" + json.dumps([offer(1, "APP15"), offer(2, "No Code Required"), offer(3, "SALE", key="sale"),
+                                  offer(4, "MINE10", exclusive=True), offer(5, "ADI10", "Adidas", "/adidas"),
+                                  offer(6, "NIKE20"), offer(7, "AIR12", "AirAsia", "/airasia.com")])
+        page = f"<script>self.__next_f.push([1,{json.dumps(data)}])</script>"
+        self.assertEqual([(f.code, f.brand) for f in rs.read_spot(page)], [("APP15", "Nike"), ("NIKE20", "Nike")])
+        self.assertEqual(rs.spot_shops(page), ["nike", "adidas", "airasia.com"])
+
+    def test_every_country_website_has_a_known_country(self):
+        from . import deal_sites
+
+        for s in rs.SOURCES:
+            self.assertIn(s.country, deal_sites.COUNTRIES, s.name)
+
+
+class AtollsRunTests(TestCase):
+    """run() for two countries' websites with their pages served from memory."""
+
+    def setUp(self):
+        self.uk = next(s for s in rs.SOURCES if s.name == "hotukdeals")
+        self.de = next(s for s in rs.SOURCES if s.name == "mydealz")
+        self.pages = {
+            self.uk.index: atolls_page(atolls_voucher("X", "x", shop="Very", slug="very.co.uk")),
+            "https://www.hotukdeals.com/vouchers/very.co.uk": atolls_page(atolls_voucher("NEW20", "20% off"),
+                                                                          atolls_voucher("TEMU30", "30% off", shop="Very")),
+            self.de.index: atolls_page(atolls_voucher("X", "x", shop="Very", slug="very-de")),
+            "https://www.mydealz.de/gutscheine/very-de": atolls_page(atolls_voucher("TEMU30", "30% Rabatt", slug="very-de")),
+        }
+
+    def _run(self, sources=None):
+        with mock.patch.object(rs, "fetch", side_effect=lambda url: self.pages.get(url)):
+            return rs.run(sources=sources or [self.uk, self.de], pause=0)
+
+    def test_codes_are_saved_for_the_websites_country_and_shared_codes_get_both(self):
+        report = self._run()
+        self.assertEqual(report["sites"]["hotukdeals"], {"pages": 1, "failed": [], "codes": 2})
+        new20 = RewardOffer.objects.get(code="NEW20")
+        self.assertEqual((new20.brand, new20.countries, new20.link, new20.source),
+                         ("Very", "GB", "https://very.co.uk", "hotukdeals"))
+        self.assertEqual(sorted(RewardOffer.objects.get(code="TEMU30").countries.split(",")), ["DE", "GB"])
+        from . import rewards
+
+        self.assertEqual(sorted(o.code for o in rewards.for_country(rewards.current_offers(), "GB")), ["NEW20", "TEMU30"])
+        self.assertEqual([o.code for o in rewards.for_country(rewards.current_offers(), "DE")], ["TEMU30"])
+        self.assertEqual(rewards.for_country(rewards.current_offers(), "IN"), [])
+
+    def test_a_code_gone_in_one_country_is_switched_off_without_touching_another_countrys(self):
+        self._run()
+        RewardOffer.objects.create(brand="Very", code="DEONLY", title="x", countries="DE", source="mydealz",
+                                   last_seen_at=timezone.now() - timedelta(days=1))
+        self.pages["https://www.hotukdeals.com/vouchers/very.co.uk"] = atolls_page(atolls_voucher("NEW20", "20% off"))
+        report = self._run(sources=[self.uk])
+        self.assertEqual(report["switched_off"], 1)  # TEMU30 isn't on the UK page today; the German row stays on
+        self.assertTrue(RewardOffer.objects.get(code="DEONLY").is_active)
+        self.assertEqual(RewardOffer.objects.filter(is_active=True).count(), 2)
+
+    def test_a_main_page_that_cant_be_read_changes_nothing(self):
+        self._run()
+        del self.pages[self.uk.index]
+        report = self._run(sources=[self.uk])
+        self.assertEqual(report["sites"]["hotukdeals"]["failed"], ["main page"])
+        self.assertEqual(report["switched_off"], 0)
+        self.assertEqual(RewardOffer.objects.filter(is_active=True).count(), 2)
+
+    def test_the_command_can_run_one_website(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        out = StringIO()
+        with mock.patch.object(rs, "fetch", side_effect=lambda url: self.pages.get(url)), \
+                mock.patch.object(rs, "PAUSE_SECONDS", 0):
+            call_command("fetch_reward_codes", "--source", "hotukdeals", stdout=out)
+        self.assertIn("hotukdeals: 1 pages read, 2 codes", out.getvalue())
+        self.assertNotIn("GrabOn", out.getvalue())

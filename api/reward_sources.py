@@ -1,25 +1,36 @@
 """The rewards agent: collects free voucher codes from coupon websites once a day (`manage.py fetch_reward_codes`).
 
-For each coupon website (SOURCES) and each shop (STORES) it opens the shop's coupon page, reads the codes with
-that website's reader (one small function per website, because every website lays its page out differently)
-and saves them as RewardOffer rows for the website's country, so they show on the rewards page (rewards.py):
+For each coupon website (SOURCES) and each shop it opens the shop's coupon page, reads the codes with that
+website's reader (one small function per website, because every website lays its page out differently) and
+saves them as RewardOffer rows for the website's country, so they show on the rewards page (rewards.py) only to
+people in that country:
 
-* no duplicates: one row per shop + code, whichever website found it; a code seen again is updated.
+* India (GrabOn, CouponzGuru): the shops in STORES.
+* Other countries (ATOLLS_SITES: the Pepper deal communities such as mydealz and hotukdeals, Coupons.com and
+  CupoNation): one shared reader, because those websites share one layout. Their shops aren't listed here:
+  each day the agent takes the website's most popular shops (SHOPS_PER_SITE) from its main coupon page.
+  The Philippines (SPOT.ph) works the same way with its own reader.
+
+* no duplicates: one row per shop + code, whichever website found it; a code seen again is updated (and gets
+  that website's country too, when another country's website lists the same code).
 * a code gone from every page that was read today is switched off; expired codes disappear by their end date.
 * codes the AIDL team added by hand (source "") are never changed.
 * codes made for the coupon website itself (GRABX15, GURUNHK…) are left out: they rarely work from our page.
 * a page that can't be read (site down, blocked, new layout) changes nothing for that shop, and the report says
   so: a website whose readers find 0 codes needs its reader looked at.
 
-Only websites whose robots.txt allows these pages are used, with a pause between pages.
+Only websites whose robots.txt allows these pages are used, with a pause between pages of one website (the
+websites are read side by side, each one page at a time).
 """
 
 from __future__ import annotations
 
 import html
+import json
 import logging
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
@@ -31,6 +42,7 @@ from .models import RewardOffer
 logger = logging.getLogger(__name__)
 
 PER_STORE = 10  # codes kept per shop and website: the websites list their best codes first
+SHOPS_PER_SITE = 12  # shops read each day on a website that picks its own popular shops (ATOLLS_SITES)
 PAUSE_SECONDS = 2.0  # between pages, to be polite to the websites
 TIMEOUT = 25
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -61,6 +73,7 @@ class Found:
     code: str
     title: str
     ends_on: datetime | None = None  # end of the last valid day; None = no date given
+    brand: str = ""  # the shop's name, when the page gives it (else the STORES name)
 
 
 @dataclass
@@ -73,8 +86,13 @@ class Source:
     # clicking that website's own link, so they'd fail from our page. Left out when the code contains one.
     own_marks: tuple[str, ...] = ()
     own_prefixes: tuple[str, ...] = ()
+    # A website that picks its own shops: its main coupon page, read first to find today's popular shops,
+    # and the function that finds them there (main page html → shop page slugs, most popular first).
+    index: str = ""
+    find_shops: callable = field(default=None, repr=False)
 
     def site_tied(self, code: str) -> bool:
+        code = code.upper()
         return any(m in code for m in self.own_marks) or code.startswith(self.own_prefixes)
 
     def url(self, slug: str) -> str:
@@ -112,8 +130,11 @@ def _clean(text: str) -> str:
 
 
 def _valid_code(code: str) -> bool:
-    """A real copy-and-paste code: letters and digits, no "Get deal" / placeholders."""
-    return bool(re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{2,31}", code)) and code not in {"TEMPLATE", "NOCODE"}
+    """A real copy-and-paste code: letters and digits, no "Get deal" / "Siehe Details" / placeholders.
+    Mixed case only with a capital and a digit in it ("Comeback10"): plain words ("Newsletter") and people's
+    own referral codes ("bensaraa1218") are left out."""
+    return (bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{2,31}", code)) and code.upper() not in {"TEMPLATE", "NOCODE"}
+            and (code.isupper() or (any(ch.isdigit() for ch in code) and any(ch.isupper() for ch in code))))
 
 
 # ---------- one reader per website ----------
@@ -145,11 +166,163 @@ def read_couponzguru(page: str) -> list[Found]:
     return out
 
 
+def _page_data(page: str) -> str:
+    """The data a Next.js page carries for the browser (self.__next_f.push([1, "…"]) pieces), joined."""
+    out = []
+    for m in re.finditer(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page):
+        try:
+            out.append(json.loads(m.group(1)))
+        except ValueError:
+            continue
+    return "".join(out)
+
+
+def _atolls_vouchers(page: str) -> list[dict]:
+    """Every "voucher" object in the page's data, once each, in page order."""
+    data, decoder, seen, out = _page_data(page), json.JSONDecoder(), set(), []
+    for m in re.finditer(r'"voucher":\s*\{', data):
+        try:
+            v, _ = decoder.raw_decode(data, m.end() - 1)
+        except ValueError:
+            continue
+        if not isinstance(v, dict):
+            continue
+        key = v.get("idPool") or v.get("code") or len(out)
+        if key not in seen:
+            seen.add(key)
+            out.append(v)
+    return out
+
+
+def _obj(value) -> dict:
+    """value when it is an object; {} otherwise (the page data sometimes holds a reference like "$12" instead)."""
+    return value if isinstance(value, dict) else {}
+
+
+def _iso_day(text) -> datetime | None:
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")) if isinstance(text, str) and text else None
+    except ValueError:
+        return None
+
+
+def read_atolls(page: str) -> list[Found]:
+    """Pepper sites (mydealz, hotukdeals, Dealabs…), Coupons.com and CupoNation: one layout. A shop page carries
+    its offers as "voucher" objects: voucherType 0 = a code to copy (1 = a deal with no code, 5 = a code made
+    for each visitor). Codes exclusive to the coupon website are left out, like GrabOn's own codes, and so are
+    ones that haven't started yet."""
+    now = datetime.now(timezone.utc)
+    vouchers = _atolls_vouchers(page)
+    # The page's own shop: the one most offers are for (a shop page also shows a few offers from other shops).
+    names = [_clean(_obj(v.get("retailer")).get("name") or "") for v in vouchers]
+    shop = max(set(names), key=names.count) if names else ""
+    out = []
+    for v, name in zip(vouchers, names):
+        if name != shop or v.get("voucherType") != 0 or v.get("exclusiveVoucher") or not v.get("published", True):
+            continue
+        starts = _iso_day(v.get("startTime"))
+        if starts and starts > now:
+            continue
+        code, title = v.get("code"), v.get("title")
+        if isinstance(code, str) and isinstance(title, str):
+            out.append(Found(_clean(code), _clean(title), _iso_day(v.get("endTime")), name))
+    return out
+
+
+def atolls_shops(page: str) -> list[str]:
+    """The shops a main coupon page shows, most popular first: each offer's shop page (landingPage.url)."""
+    out = []
+    for v in _atolls_vouchers(page):
+        url = _obj(_obj(v.get("retailer")).get("landingPage")).get("url") or ""
+        url = url if isinstance(url, str) else ""
+        if url and url not in out and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./_-]{0,120}", url):
+            out.append(url)
+    return out
+
+
+def shop_link(slug: str) -> str:
+    """The shop's own website when the coupon page's address names it ("very.co.uk", mydealz's "otto-de");
+    else "" (the rewards page then shows the code without a "Use it on" link). Never the coupon website's link."""
+    slug = slug.rsplit("/", 1)[-1]
+    if re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", slug):
+        return f"https://{slug}"
+    m = re.fullmatch(r"([a-z0-9-]+)-(de|com|at|ch|nl|pl|fr|es|it|se)", slug)
+    return f"https://www.{m.group(1)}.{m.group(2)}" if m else ""
+
+
+def _page_objects(page: str, key: str) -> list[dict]:
+    """Every `key` object ("offer") in a Next.js page's data, once each (by id), in page order."""
+    data, decoder, seen, out = _page_data(page), json.JSONDecoder(), set(), []
+    for m in re.finditer(r'"' + key + r'":\s*\{', data):
+        try:
+            v, _ = decoder.raw_decode(data, m.end() - 1)
+        except ValueError:
+            continue
+        if isinstance(v, dict) and v.get("id", len(out)) not in seen:
+            seen.add(v.get("id", len(out)))
+            out.append(v)
+    return out
+
+
+def read_spot(page: str) -> list[Found]:
+    """SPOT.ph Coupons (Philippines): each offer is an "offer" object; offerType.key "code" with a real code
+    (many say "No code required"). No end dates are given: a code stays until it leaves the page."""
+    offers = _page_objects(page, "offer")
+    names = [_clean(_obj(o.get("merchant")).get("name") or "") for o in offers]
+    shop = max(set(names), key=names.count) if names else ""
+    out = []
+    for o, name in zip(offers, names):
+        code, title = o.get("code"), o.get("headline")
+        if (name == shop and _obj(o.get("offerType")).get("key") == "code" and not o.get("isExclusive")
+                and isinstance(code, str) and isinstance(title, str) and _valid_code(_clean(code))):
+            out.append(Found(_clean(code), _clean(title), None, name))
+    return out
+
+
+def spot_shops(page: str) -> list[str]:
+    """The shops SPOT.ph's main page shows offers for, in order ("shein", "airasia.com")."""
+    out = []
+    for o in _page_objects(page, "offer"):
+        route = _obj(o.get("merchant")).get("route")
+        slug = route.strip("/") if isinstance(route, str) else ""
+        if slug and slug not in out and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", slug):
+            out.append(slug)
+    return out
+
+
+# Codes made for these coupon websites themselves ("cuponation20dez", "8HUKDEXP2026"): left out, like GrabOn's.
+ATOLLS_OWN_MARKS = ("CUPONATION", "MYDEALZ", "HUKD", "HOTUK", "DEALABS", "PEPPER", "CHOLLO", "PROMODESC",
+                    "COUPONSCOM", "PREISJ")
+
+# Countries outside India: (website name, country, shop page with {slug}, main coupon page). Same reader.
+ATOLLS_SITES = [
+    ("mydealz", "DE", "https://www.mydealz.de/gutscheine/{slug}", "https://www.mydealz.de/gutscheine"),
+    ("hotukdeals", "GB", "https://www.hotukdeals.com/vouchers/{slug}", "https://www.hotukdeals.com/vouchers"),
+    ("Dealabs", "FR", "https://www.dealabs.com/codes-promo/{slug}", "https://www.dealabs.com/codes-promo"),
+    ("Chollometro", "ES", "https://www.chollometro.com/cupones/{slug}", "https://www.chollometro.com/cupones"),
+    ("Pepper NL", "NL", "https://nl.pepper.com/kortingscode/{slug}", "https://nl.pepper.com/kortingscode"),
+    ("Pepper.pl", "PL", "https://www.pepper.pl/kupony/{slug}", "https://www.pepper.pl/kupony"),
+    ("Pepperdeals.se", "SE", "https://www.pepperdeals.se/rabattkoder/{slug}", "https://www.pepperdeals.se/rabattkoder"),
+    ("Promodescuentos", "MX", "https://www.promodescuentos.com/cupones/{slug}", "https://www.promodescuentos.com/cupones"),
+    ("Coupons.com", "US", "https://www.coupons.com/{slug}", "https://www.coupons.com/"),
+    ("CupoNation AU", "AU", "https://www.cuponation.com.au/{slug}", "https://www.cuponation.com.au/"),
+    ("CupoNation NZ", "NZ", "https://www.cuponation.co.nz/{slug}", "https://www.cuponation.co.nz/"),
+    ("CupoNation SG", "SG", "https://www.cuponation.com.sg/{slug}", "https://www.cuponation.com.sg/"),
+    ("CupoNation MY", "MY", "https://www.cuponation.com.my/{slug}", "https://www.cuponation.com.my/"),
+    ("CupoNation ID", "ID", "https://www.cuponation.co.id/{slug}", "https://www.cuponation.co.id/"),
+    ("CupoNation IT", "IT", "https://www.cuponation.it/{slug}", "https://www.cuponation.it/"),
+    ("CupoNation BR", "BR", "https://www.cuponation.com.br/{slug}", "https://www.cuponation.com.br/"),
+]
+
 SOURCES = [
     Source("GrabOn", "IN", "https://www.grabon.in/{slug}-coupons/", read_grabon,
            own_marks=("GRAB", "GRB", "GON"), own_prefixes=("GB",)),
     Source("CouponzGuru", "IN", "https://www.couponzguru.com/{slug}-coupons/", read_couponzguru,
            own_marks=("GURU", "CGU", "CZG"), own_prefixes=("CZ", "CG")),
+] + [Source(name, country, page, read_atolls, index=index, own_marks=ATOLLS_OWN_MARKS)
+      for name, country, page, index in ATOLLS_SITES] + [
+    Source("SPOT.ph", "PH", "https://coupons.spot.ph/{slug}", read_spot, index="https://coupons.spot.ph/",
+           find_shops=spot_shops, own_marks=("SPOT",)),
 ]
 
 
@@ -185,9 +358,11 @@ def pick(found: list[Found], now: datetime, source: Source | None = None) -> lis
 
 def save(source: Source, slug: str, found: list[Found], now: datetime) -> tuple[int, int]:
     """Save one page's codes. Returns (added, updated)."""
-    brand, shop = STORES[slug]
     added = updated = 0
     for f in found:
+        brand, shop = STORES[slug] if slug in STORES and not source.index else (f.brand, shop_link(slug))
+        if not brand:
+            continue
         row = RewardOffer.objects.filter(brand__iexact=brand, code__iexact=f.code).first()
         if row is None:
             RewardOffer.objects.create(brand=brand, code=f.code, title=f.title[:120], link=shop,
@@ -195,50 +370,85 @@ def save(source: Source, slug: str, found: list[Found], now: datetime) -> tuple[
                                        source=source.name, source_url=source.url(slug), last_seen_at=now)
             added += 1
         elif row.source:  # the agent's own row: keep it up to date
+            countries = [c for c in row.countries.split(",") if c]
+            if source.country not in countries:  # the same code on another country's website
+                countries.append(source.country)
             row.title, row.ends_at, row.last_seen_at, row.is_active = f.title[:120], f.ends_on, now, True
-            row.save(update_fields=["title", "ends_at", "last_seen_at", "is_active", "updated_at"])
+            row.countries = ",".join(countries)
+            row.save(update_fields=["title", "ends_at", "last_seen_at", "is_active", "countries", "updated_at"])
             updated += 1
         # else: added by the AIDL team by hand: left as it is
     return added, updated
 
 
-def switch_off_gone(brands: set[str], started: datetime) -> int:
-    """The agent's codes for shops read today that no page showed today: no longer offered."""
-    gone = RewardOffer.objects.filter(is_active=True, brand__in=brands).exclude(source="").filter(
-        last_seen_at__lt=started)
-    return gone.update(is_active=False)
+def switch_off_gone(read: set[tuple[str, str]], started: datetime) -> int:
+    """The agent's codes for the shops read today (shop name, country) that no page showed today: no longer
+    offered. By country, so a shop read in one country doesn't switch off its codes in another."""
+    gone = 0
+    for brand, country in read:
+        rows = RewardOffer.objects.filter(is_active=True, brand=brand, last_seen_at__lt=started).exclude(source="")
+        ids = [r.pk for r in rows if country in r.countries.split(",")]
+        gone += RewardOffer.objects.filter(pk__in=ids).update(is_active=False)
+    return gone
+
+
+def shops_for(source: Source, stores: list[str] | None) -> list[str] | None:
+    """The shop pages to read on this website today; None when its main page can't be read."""
+    if not source.index:
+        return stores or list(STORES)
+    page = fetch(source.index)
+    return None if page is None else (source.find_shops or atolls_shops)(page)[:SHOPS_PER_SITE]
+
+
+def collect(source: Source, stores: list[str] | None, started: datetime, pause: float) -> tuple[dict, list]:
+    """Read one website (one page at a time, with a pause): (its report, [(shop page, codes picked)])."""
+    site = {"pages": 0, "failed": [], "codes": 0}
+    pages: list[tuple[str, list[Found]]] = []
+    try:
+        slugs = shops_for(source, stores)
+    except Exception:  # a main page in a new layout mustn't stop the other websites
+        logger.exception("rewards agent: %s main page could not be read", source.name)
+        slugs = None
+    if slugs is None:
+        site["failed"].append("main page")
+        return site, pages
+    for i, slug in enumerate(slugs):
+        if (i or source.index) and pause:
+            time.sleep(pause)
+        page = fetch(source.url(slug))
+        if page is None:
+            site["failed"].append(slug)
+            continue
+        try:
+            found = pick(source.read(page), started, source)
+        except Exception:  # a reader that breaks on a new layout mustn't stop the others
+            logger.exception("rewards agent: %s reader failed on %s", source.name, slug)
+            site["failed"].append(slug)
+            continue
+        site["pages"] += 1
+        site["codes"] += len(found)
+        pages.append((slug, found))
+    return site, pages
 
 
 def run(sources: list[Source] | None = None, stores: list[str] | None = None, pause: float = PAUSE_SECONDS) -> dict:
     """Read every website's page for every shop, save the codes, switch off the ones gone. Returns a report:
-    {"added", "updated", "switched_off", "sites": {name: {"pages", "failed", "codes"}}}."""
-    sources, stores = sources or SOURCES, stores or list(STORES)
+    {"added", "updated", "switched_off", "sites": {name: {"pages", "failed", "codes"}}}.
+    `stores` limits India's websites to those STORES shops (the others pick their own shops)."""
+    sources = sources or SOURCES
     started = django_timezone.now()
     report = {"added": 0, "updated": 0, "switched_off": 0, "sites": {}}
-    read_brands: set[str] = set()
-    first = True
-    for source in sources:
-        site = report["sites"][source.name] = {"pages": 0, "failed": [], "codes": 0}
-        for slug in stores:
-            if not first and pause:
-                time.sleep(pause)
-            first = False
-            page = fetch(source.url(slug))
-            if page is None:
-                site["failed"].append(slug)
-                continue
-            try:
-                found = pick(source.read(page), started, source)
-            except Exception:  # a reader that breaks on a new layout mustn't stop the others
-                logger.exception("rewards agent: %s reader failed on %s", source.name, slug)
-                site["failed"].append(slug)
-                continue
-            site["pages"] += 1
-            site["codes"] += len(found)
+    read: set[tuple[str, str]] = set()
+    with ThreadPoolExecutor(max_workers=min(8, len(sources))) as pool:  # websites side by side
+        results = list(pool.map(lambda s: collect(s, stores, started, pause), sources))
+    for source, (site, pages) in zip(sources, results):  # saving stays on this thread (one database connection)
+        report["sites"][source.name] = site
+        for slug, found in pages:
             if found:  # a page with no codes at all is more likely a new layout than a shop with none
-                read_brands.add(STORES[slug][0])
+                brands = {STORES[slug][0]} if slug in STORES and not source.index else {f.brand for f in found}
+                read |= {(b, source.country) for b in brands if b}
             added, updated = save(source, slug, found, started)
             report["added"] += added
             report["updated"] += updated
-    report["switched_off"] = switch_off_gone(read_brands, started)
+    report["switched_off"] = switch_off_gone(read, started)
     return report
