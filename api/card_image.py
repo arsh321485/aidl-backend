@@ -42,7 +42,7 @@ from .licence_image import brand_logo, text_watermark
 KINDS = ("highway_code", "traffic_light")  # + "aup-<n>", "pkg-<card no>", "paw-<id>" and "nug-<source>-<n>" (nuggets.py)
 # Bump when a card's look changes: the image links change, so Slack fetches
 # the new pictures instead of showing the copies it already has.
-DESIGN_VERSION = "18"
+DESIGN_VERSION = "19"
 
 
 def valid_kind(kind: str) -> bool:
@@ -74,7 +74,7 @@ _AIDL_LOGO = Path(__file__).resolve().parent / "static" / "aidl" / "logo-transpa
 AIDL_DOMAIN = "aidrivinglicence.ai"
 FOOTER_LOGO, WATERMARK_LOGO = 36, 300  # widths, the same on every card
 WATERMARK_OPACITY = 0.12
-COMPANY_MARK = {"angle": 35, "width_ratio": 1.0, "opacity": 0.40}  # the company logo behind every card
+COMPANY_MARK = {"angle": 30, "width_ratio": 1.0, "opacity": 0.35}  # the company logo behind every card
 # Pale panels: the watermark shows through them, or tinted rows would hide it.
 PANELS = ("#FDECEA", "#FFF6DD", "#EAF8EF", CREAM, YELLOW_SOFT)
 
@@ -728,14 +728,14 @@ def _nugget(d, org, source: str, idx: int) -> float:
 # ---------- the finished card ----------
 
 def logo_watermark(img: Image.Image, logo: Image.Image, *, angle: float = 28, width_ratio: float = 0.7,
-                   opacity: float = 0.10) -> None:
-    """The company logo, slanted and faint, across `img`: as large as fits, so
-    the whole logo stays visible on short cards too."""
+                   opacity: float = 0.10, **_kw) -> None:
+    """The company logo, slanted and faint, across `img` — as large as fits so
+    even wide text logos stay readable."""
     aspect = logo.width / max(1, logo.height)
     w = img.width * width_ratio
     h = logo.height * w / logo.width
     if aspect > 3:
-        h = max(h, img.height * 0.25)
+        h = max(h, img.height * 0.40)
         w = logo.width * h / logo.height
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     fit = min(1, img.width / (w * cos + h * sin), img.height / (w * sin + h * cos))
@@ -769,10 +769,13 @@ def _add_logo(img: Image.Image) -> None:
 
 
 def _watermark(body: Image.Image, org, kind: str = "") -> None:
-    """Behind every card: the company name in clean text. Trial: AIDL's
-    logo, except on policy cards, which never carry it."""
-    if _paid(org):
-        text_watermark(body, org.name, angle=COMPANY_MARK["angle"], opacity=0.12, width_ratio=0.9, spacing=0.02,
+    """Behind every card: the company's logo (monochrome gray), else its name.
+    Trial: AIDL's logo, except on policy cards, which never carry it."""
+    logo = brand_logo(org)
+    if logo is not None:
+        logo_watermark(body, logo, **COMPANY_MARK)
+    elif _paid(org):
+        text_watermark(body, org.name, angle=COMPANY_MARK["angle"], opacity=0.09, width_ratio=0.9, spacing=0.02,
                        font=ImageFont.truetype(str(_FONTS / "Bungee-Regular.ttf"), 200))
     elif not _is_policy(kind):
         _aidl_watermark(body)
