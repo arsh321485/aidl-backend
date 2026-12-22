@@ -42,7 +42,7 @@ from .licence_image import brand_logo, text_watermark
 KINDS = ("highway_code", "traffic_light")  # + "aup-<n>", "pkg-<card no>", "paw-<id>" and "nug-<source>-<n>" (nuggets.py)
 # Bump when a card's look changes: the image links change, so Slack fetches
 # the new pictures instead of showing the copies it already has.
-DESIGN_VERSION = "19"
+DESIGN_VERSION = "20"
 
 
 def valid_kind(kind: str) -> bool:
@@ -727,10 +727,27 @@ def _nugget(d, org, source: str, idx: int) -> float:
 
 # ---------- the finished card ----------
 
+def _strip_background(logo: Image.Image, threshold: int = 230) -> Image.Image:
+    """Remove near-white pixels from a logo so only the design remains —
+    logos uploaded with a white background become transparent, giving a
+    cleaner watermark."""
+    logo = logo.convert("RGBA")
+    r, g, b, a = logo.split()
+    white = ImageChops.lighter(
+        ImageChops.lighter(r.point(lambda v: 255 if v > threshold else 0),
+                           g.point(lambda v: 255 if v > threshold else 0)),
+        b.point(lambda v: 255 if v > threshold else 0),
+    ).point(lambda v: 0 if v == 255 else 255)
+    logo.putalpha(ImageChops.darker(a, white))
+    bbox = logo.getbbox()
+    return logo.crop(bbox) if bbox else logo
+
+
 def logo_watermark(img: Image.Image, logo: Image.Image, *, angle: float = 28, width_ratio: float = 0.7,
                    opacity: float = 0.10, **_kw) -> None:
     """The company logo, slanted and faint, across `img` — as large as fits so
     even wide text logos stay readable."""
+    logo = _strip_background(logo)
     aspect = logo.width / max(1, logo.height)
     w = img.width * width_ratio
     h = logo.height * w / logo.width
