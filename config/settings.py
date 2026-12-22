@@ -302,8 +302,8 @@ PAID_LICENCE_DAYS = int(os.getenv("PAID_LICENCE_DAYS", "365"))
 ORG_LICENCE_DAYS = int(os.getenv("ORG_LICENCE_DAYS", "90"))
 PLAN_PRICES = {
     "trial": os.getenv("PLAN_PRICE_TRIAL", "Free"),
-    "basic": os.getenv("PLAN_PRICE_BASIC", ""),
-    "enterprise": os.getenv("PLAN_PRICE_ENTERPRISE", ""),
+    "basic": os.getenv("PLAN_PRICE_BASIC", "$6 per user / year"),
+    "enterprise": os.getenv("PLAN_PRICE_ENTERPRISE", "$12 per user / year"),
 }
 AUTH_CAPTCHA = os.getenv("AUTH_CAPTCHA", "True").lower() in ("1", "true", "yes")
 AUTH_EMAIL_OTP = os.getenv("AUTH_EMAIL_OTP", "True").lower() in ("1", "true", "yes")
