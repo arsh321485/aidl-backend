@@ -4,15 +4,10 @@
   {% if classroom_link %}<a class="btn sm go back-to-classroom" href="{{ classroom_link }}" style="margin-left:auto">↩ Back to Google Classroom</a>{% endif %}
 </nav>
 {% else %}
-<nav class="row" aria-label="Admin Center" style="font-size:14px">
-  <a class="btn sm{% if tab == 'home' %} go{% endif %}" href="{% url 'google-classroom-admin' %}">🏠 Admin Center</a>
-  <a class="btn sm{% if tab == 'classes' %} go{% endif %}" href="{% url 'google-classroom-classes' %}">🏫 Classes</a>
-  <a class="btn sm{% if tab == 'school' %} go{% endif %}" href="{% url 'google-classroom-admin-school' %}">🌐 Whole school</a>
-  <a class="btn sm{% if tab == 'team' %} go{% endif %}" href="{% url 'google-classroom-admin-team' %}">👥 Students</a>
-  <a class="btn sm{% if tab == 'policy' %} go{% endif %}" href="{% url 'google-classroom-setup-policy' %}">📌 Policy</a>
-  {% if classroom_link %}<a class="btn sm go back-to-classroom" href="{{ classroom_link }}" style="margin-left:auto">↩ Back to Google Classroom</a>{% endif %}
-  <form method="post" action="{% url 'google-classroom-classes-signout' %}"{% if not classroom_link %} style="margin-left:auto"{% endif %}>{% csrf_token %}<button class="btn sm">Sign out</button></form>
-</nav>
+{# No page tabs: admins move between steps from the AIDL class in Google Classroom, #}
+{# whose Classwork links open each page directly. #}
+<nav class="row" aria-label="AIDL" style="font-size:14px">
+  {% if classroom_link %}<a class="btn sm go back-to-classroom" href="{{ classroom_link }}" style="margin-left:auto">↩ Back to Google Classroom</a>{% endif %}</nav>
 {% endif %}
 <script>
 /* Steps open from Google Classroom in a new tab, so "Back" closes this tab and
