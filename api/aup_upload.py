@@ -41,6 +41,13 @@ TYPES = ("pdf", "docx", "txt", "md")
 POINTS = 14
 _MIN_TEXT = 200  # fewer characters than this: a scanned PDF or an empty file
 _LIMITS = {"headline": 90, "summary": 320, "item": 170, "quote": 400}
+_AUP_SIGNALS = [
+    "acceptable use", "policy", "aup", "ai use", "ai usage", "artificial intelligence",
+    "generative ai", "data protection", "information security", "cyber security",
+    "cybersecurity", "code of conduct", "terms of use", "responsible use",
+    "data classification", "it security", "access control", "password",
+    "data handling", "compliance", "governance", "privacy",
+]
 
 
 class UploadError(Exception):
@@ -93,7 +100,20 @@ def extract_text(file_name: str, data: bytes) -> str:
     if len(text) < _MIN_TEXT:
         raise UploadError("AIDL found almost no text in that file. If it's a scanned PDF, upload the Word "
                           "version or a PDF with selectable text.")
+    if not _looks_like_aup(text):
+        raise UploadError(
+            "That file doesn't look like an AI or IT policy. "
+            "Please upload your Acceptable Use Policy, AI policy, IT security policy "
+            "or a similar document that covers how your organisation uses technology and AI."
+        )
     return text
+
+
+def _looks_like_aup(text: str) -> bool:
+    """True when the text contains enough policy-related language to be a
+    plausible AUP, AI policy or IT security policy."""
+    lower = text[:8000].lower()
+    return sum(1 for s in _AUP_SIGNALS if s in lower) >= 2
 
 
 def _pdf_text(data: bytes) -> str:
@@ -105,6 +125,10 @@ def _pdf_text(data: bytes) -> str:
             reader.decrypt("")
         except Exception:  # noqa: BLE001
             raise UploadError("That PDF is password-protected. Upload a copy without a password.") from None
+    max_pages = settings.AUP_UPLOAD_MAX_PAGES
+    if len(reader.pages) > max_pages:
+        raise UploadError(f"That PDF has {len(reader.pages)} pages — the limit is {max_pages}. "
+                          "Upload a shorter version of your policy.")
     return "\n\n".join((page.extract_text() or "") for page in reader.pages)
 
 

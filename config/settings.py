@@ -479,6 +479,7 @@ OPENAI_TEMPERATURE = float(os.environ["OPENAI_TEMPERATURE"]) if os.getenv("OPENA
 # Uploaded AUPs: plans that may upload (comma-separated), file size, and how much text goes to the model.
 AUP_UPLOAD_PLANS = {p.strip() for p in os.getenv("AUP_UPLOAD_PLANS", "basic,enterprise").split(",") if p.strip()}
 AUP_UPLOAD_MAX_BYTES = int(os.getenv("AUP_UPLOAD_MAX_BYTES", str(10 * 1024 * 1024)))
+AUP_UPLOAD_MAX_PAGES = int(os.getenv("AUP_UPLOAD_MAX_PAGES", "10"))
 AUP_UPLOAD_MAX_CHARS = int(os.getenv("AUP_UPLOAD_MAX_CHARS", "120000"))
 # Regulator card (regulators.py): show regulator entries that haven't been through AIDL's compliance review yet,
 # marked DRAFT. For AIDL's own test workspaces only — leave off for customers.

@@ -4800,7 +4800,7 @@ class AupUploadTests(TestCase):
     def test_reads_pdf_docx_and_text(self):
         from .aup_upload import extract_text
 
-        long = "Only approved generative AI tools may be used for work. " * 5
+        long = "Acceptable Use Policy. Only approved generative AI tools may be used for work. " * 3
         self.assertIn("approved generative AI tools", extract_text("p.pdf", _pdf(long)))
         self.assertIn("Passwords must never be shared", extract_text("p.docx", _docx(_POLICY.splitlines())))
         self.assertIn("Acme Ltd", extract_text("p.txt", _POLICY.encode()))
@@ -4824,6 +4824,43 @@ class AupUploadTests(TestCase):
         with self.settings(AUP_UPLOAD_MAX_BYTES=100), self.assertRaises(UploadError) as err:
             extract_text("p.txt", b"x" * 500)
         self.assertIn("too big", err.exception.message)
+
+    def test_pdf_page_limit(self):
+        import io
+
+        from .aup_upload import UploadError, extract_text
+
+        def _multi_page_pdf(n_pages):
+            """A PDF with *n_pages* pages, each containing policy text."""
+            from pypdf import PdfWriter
+            writer = PdfWriter()
+            for _ in range(n_pages):
+                writer.add_blank_page(612, 792)
+            buf = io.BytesIO()
+            writer.write(buf)
+            return buf.getvalue()
+
+        with self.settings(AUP_UPLOAD_MAX_PAGES=10), self.assertRaises(UploadError) as err:
+            extract_text("policy.pdf", _multi_page_pdf(11))
+        self.assertIn("11 pages", err.exception.message)
+        self.assertIn("limit is 10", err.exception.message)
+
+    def test_non_policy_file_is_refused(self):
+        from .aup_upload import UploadError, extract_text
+
+        recipe = ("Grandma's Chocolate Cake Recipe\n"
+                   "Ingredients: 2 cups flour, 1 cup sugar, 3 eggs, butter.\n"
+                   "Preheat the oven to 350 degrees. Mix the dry ingredients.\n"
+                   "Bake for 30 minutes until golden brown.\n") * 10
+        with self.assertRaises(UploadError) as err:
+            extract_text("recipe.txt", recipe.encode())
+        self.assertIn("doesn't look like", err.exception.message)
+        self.assertIn("Acceptable Use Policy", err.exception.message)
+
+    def test_valid_policy_text_is_accepted(self):
+        from .aup_upload import extract_text
+
+        self.assertIn("Acceptable Use Policy", extract_text("p.txt", _POLICY.encode()))
 
     # who can upload
     def test_only_paid_plans_and_only_when_configured(self):
