@@ -2012,6 +2012,12 @@ class GoogleClassroomPolicy(GoogleClassroomAdminCenter):
         resp = self.client.post("/api/google-classroom/admin/logo/", {"file": buf}, follow=True)
         self.assertContains(resp, "Your logo is saved")
         self.assertTrue(Organization.objects.get(pk=teacher.organization_id).logo_data)
+        # Uploaded: the page shows the logo, and the file picker only after "Upload another logo".
+        page = self.client.get("/api/google-classroom/admin/logo/")
+        self.assertContains(page, "Upload another logo")
+        self.assertContains(page, "data:image/png;base64,")
+        self.assertNotContains(page, 'type="file"')
+        self.assertContains(self.client.get("/api/google-classroom/admin/logo/?new=1"), 'type="file"')
 
     def test_add_an_ai_app(self):
         from api.slack_cards import AI_CATEGORIES, DATA_ALLOWED

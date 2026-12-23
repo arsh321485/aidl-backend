@@ -213,7 +213,9 @@ def logo(request, user, org):
         return _message(request, "A paid feature", "Your school's logo on cards and licences is part of the Basic "
                         "and Advanced plans.")
     if request.method != "POST":
-        return _render(request, user, org, "policy/logo.html", tab="home")
+        # Uploaded already: the logo itself, with "Upload another logo" (?new=1) for a new one.
+        logo = f"data:image/png;base64,{org.logo_data}" if org.logo_data and not request.GET.get("new") else ""
+        return _render(request, user, org, "policy/logo.html", tab="home", logo=logo)
     upfile = request.FILES.get("file")
     if upfile is None or upfile.size > LOGO_MAX_BYTES:
         return _back("google-classroom-admin-logo", "Choose a PNG or JPG image under 5 MB.")

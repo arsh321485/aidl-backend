@@ -10,8 +10,8 @@
   {% if not has_logo %}<p class="muted">Tip: add your school logo in the Admin Center first. It goes on every card.</p>{% endif %}
   <form method="post" enctype="multipart/form-data" style="margin-top:12px">
     {% csrf_token %}
-    <div class="field"><label for="file">Your AI policy (PDF, Word or text file)</label><input id="file" type="file" name="file" accept=".pdf,.docx,.txt,.md" required></div>
-    <button class="btn go">Write my cards</button>
+    {% include "google_classroom/policy/_file.html" with label="Your AI policy (PDF, Word or text file)" accept=".pdf,.docx,.txt,.md" %}
+    <button class="btn go" data-busy="⏳ Uploading…">Upload and write my cards</button>
   </form>
 </section>
 {% elif processing %}

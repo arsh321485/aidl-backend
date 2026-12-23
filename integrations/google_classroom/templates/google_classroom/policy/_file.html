@@ -1,0 +1,24 @@
+{# One file picker (id "file"): once a file is chosen, its name and "Choose another file" replace "Choose File". #}
+{# label, accept; the form's button carries data-busy: its text while the file is being sent. #}
+<div class="field">
+  <label for="file">{{ label }}</label>
+  <input id="file" type="file" name="file" accept="{{ accept }}" required>
+  <div id="file-chosen" class="row" style="display:none"><b id="file-name" style="overflow-wrap:anywhere"></b> <button type="button" class="btn sm" id="file-again">Choose another file</button></div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {  // the form's button comes after this
+  var input = document.getElementById("file"), chosen = document.getElementById("file-chosen");
+  function show() {
+    var f = input.files && input.files[0];
+    input.style.display = f ? "none" : "";
+    chosen.style.display = f ? "" : "none";
+    document.getElementById("file-name").textContent = f ? "✅ " + f.name : "";
+  }
+  input.addEventListener("change", show);
+  document.getElementById("file-again").addEventListener("click", function () { input.click(); });
+  var send = input.form.querySelector("button[data-busy]"), label = send.textContent;
+  input.form.addEventListener("submit", function () { send.textContent = send.getAttribute("data-busy"); send.disabled = true; });
+  window.addEventListener("pageshow", function () { send.textContent = label; send.disabled = false; show(); });  // also after the Back button
+  show();
+});
+</script>
