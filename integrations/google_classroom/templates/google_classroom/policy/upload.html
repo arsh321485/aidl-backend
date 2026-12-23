@@ -16,8 +16,18 @@
 </section>
 {% elif processing %}
 <section class="box">
-  <h1>⏳ AIDL is writing your 14 cards</h1>
-  <p style="margin-top:6px">From {{ upload.file_name }}. This usually takes a few minutes. You can close this page, and AIDL will email you when the cards are ready to review.</p>
+  <style>
+    .cards-wait { display:flex; gap:16px; align-items:center; margin-top:14px; }
+    .cards-spin { flex:none; width:38px; height:38px; border:5px solid #e6dcb8; border-top-color:var(--ink); border-radius:50%; animation:cards-spin .9s linear infinite; }
+    @keyframes cards-spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .cards-spin { animation-duration:4s; } }
+  </style>
+  <h1>AIDL is writing your 14 cards</h1>
+  <p class="muted" style="margin-top:6px">From {{ upload.file_name }}</p>
+  <div class="cards-wait" role="status">
+    <span class="cards-spin" aria-hidden="true"></span>
+    <p><b>Please stay on this page.</b><br>Your cards will appear here by themselves in a few minutes.</p>
+  </div>
 </section>
 {% elif failed %}
 <section class="box">
@@ -61,4 +71,4 @@
 </section>
 {% endif %}
 {% endblock %}
-{% block script %}{% if processing %}<script>setTimeout(function () { location.reload(); }, 15000);</script>{% endif %}{% endblock %}
+{% block script %}{% if processing %}<script>setTimeout(function () { location.reload(); }, 8000);</script>{% endif %}{% endblock %}
