@@ -398,7 +398,6 @@ def summary_text(org: Organization, steps: dict) -> str:
     lines += ["",
               f"📨 Invite students (select all students of your classes, or paste emails): "
               f"{_url('google-classroom-classes')}",
-              f"🏠 AIDL Admin Center (whole school, students, policy): {_url('google-classroom-admin')}",
               "", "Only teachers see this (it's a draft)."]
     return "\n".join(lines)
 
