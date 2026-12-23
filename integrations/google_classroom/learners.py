@@ -43,6 +43,7 @@ TOPIC = "🎓 Your AI Driving Licence"
 GOT_IT = "✅ Got it"
 AGREE = "✅ I agree"
 LICENCE_ITEM_TITLE = "🪪 Get your AI Driving Licence"
+LICENCE_ITEM_VERSION = 2  # 2: the link opens AIDL's own page first (views.licence)
 
 
 def _cards(org: Organization) -> list[dict]:
@@ -620,13 +621,22 @@ def _sync_licence_item(row: AidlClass, token: str) -> bool:
         return False
     ids = dict(row.step_ids or {})
     items = [m for m in classroom_api.list_materials(token, row.course_id) if m.get("title") == LICENCE_ITEM_TITLE]
+    if items and ids.get("licence_v") != LICENCE_ITEM_VERSION:  # Classroom can't change an item's link: make it again
+        for old in items:
+            try:
+                classroom_api.delete_material(token, row.course_id, old["id"])
+            except GoogleError as exc:
+                if exc.code != "not_found":
+                    raise
+        items = []
     made = not items
     if made:
         ids["licence_item"] = classroom_api.create_class_material(
             token, row.course_id, LICENCE_ITEM_TITLE,
             "Finished all your cards? Open the link and sign in with your school Google account to make your avatar "
             "and get your own AI Driving Licence. You can come back here any time to see or download it.",
-            link=_url("google-classroom-learn"), topic_id=row.cards_topic_id).get("id", "")
+            link=_url("google-classroom-licence"), topic_id=row.cards_topic_id).get("id", "")
+        ids["licence_v"] = LICENCE_ITEM_VERSION
     else:
         keep = next((m for m in items if m.get("id") == ids.get("licence_item")), items[0])
         ids["licence_item"] = keep["id"]

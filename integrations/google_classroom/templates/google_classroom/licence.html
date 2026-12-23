@@ -1,0 +1,17 @@
+{% extends "teams_app/base.html" %}
+{% block title %}Get your AI Driving Licence · AIDL{% endblock %}
+{% block body %}
+<section class="box">
+  <h1>🪪 Get your AI Driving Licence</h1>
+  <p style="margin-top:8px">Finished all your cards in Google Classroom? Make your avatar and get your own licence here.</p>
+  <div class="row" style="margin-top:14px">
+    {% if student %}
+    <a class="btn go" href="{% url 'google-classroom-learn' %}">Continue as {{ student.full_name|default:student.email }}</a>
+    <a class="btn" href="{% url 'google-classroom-licence-go' %}">Use another account</a>
+    {% else %}
+    <a class="btn go" href="{% url 'google-classroom-licence-go' %}">Continue with Google</a>
+    {% endif %}
+  </div>
+  <p class="muted" style="margin-top:12px">Use the same school Google account as in Google Classroom.</p>
+</section>
+{% endblock %}

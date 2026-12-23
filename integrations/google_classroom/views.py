@@ -70,6 +70,7 @@ logger = logging.getLogger(__name__)
 
 MODE = "google_classroom"
 CLASSES = "google_classroom:classes"  # the OAuth state payload of a step-2 connect
+LICENCE = "google_classroom:licence"  # ... of a student from the class's "Get your AI Driving Licence" item
 LEARN = "google_classroom:learn"  # ... of a step-4 learner sign-in (the shared link)
 SCHOOL = "google_classroom:school"  # ... of an IT admin connecting the whole school ("|<link token>", school_views)
 
@@ -103,14 +104,14 @@ def callback(request):
     if not state_error and (payload or "").startswith(SCHOOL + "|"):  # an IT admin connecting the whole school
         return _school_callback(request, payload.split("|", 1)[1])
     for_classes = payload == CLASSES
-    fail = _classes_error if for_classes else _learn_error if payload == LEARN else _error
+    fail = _classes_error if for_classes else _learn_error if payload in (LEARN, LICENCE) else _error
 
     if request.GET.get("error"):
         return fail(request, request.GET["error"], "Google sign-in was cancelled.")
     code = request.GET.get("code")
     if not code:
         return fail(request, "code_missing", "Google did not return a sign-in code.")
-    if state_error or payload not in (MODE, CLASSES, LEARN):  # unknown, expired, reused, or another platform's state
+    if state_error or payload not in (MODE, CLASSES, LEARN, LICENCE):  # unknown, expired, reused, or another platform's state
         return fail(request, state_error or "invalid_state", "Your sign-in session expired. Please try again.")
     if not google_oauth.configured():
         return fail(request, "google_not_configured", "Google Classroom sign-in isn't set up on the server yet.")
@@ -118,8 +119,8 @@ def callback(request):
     try:
         if for_classes:
             return _connect_classes(request, code)
-        if payload == LEARN:
-            return _learner_signed_in(request, code)
+        if payload in (LEARN, LICENCE):
+            return _learner_signed_in(request, code, for_licence=payload == LICENCE)
         tokens = google_oauth.exchange_tokens(code)
         profile = google_oauth.verify_id_token(tokens["id_token"])
         user, org = sign_in(profile, _enroll_as(enroll_as))
@@ -435,10 +436,11 @@ def _learn_error(request, code: str, description: str):
     return _message(request, "Can't open AIDL", description, 400, retry_url=reverse("google-classroom-learn"))
 
 
-def _learner_signed_in(request, code: str):
+def _learner_signed_in(request, code: str, for_licence: bool = False):
     profile = google_oauth.verify_id_token(google_oauth.exchange_code(code))
     user = find_user(profile)
-    retry = reverse("google-classroom-learn")
+    learn_url = reverse("google-classroom-learn")
+    retry = reverse("google-classroom-licence") if for_licence else learn_url
     if user is None or not user.organization_id:
         return _message(request, "You're not in AIDL yet",
                         "Your teacher hasn't added your Google Classroom class to AIDL yet, or you signed in with "
@@ -446,8 +448,33 @@ def _learner_signed_in(request, code: str):
     if not user.is_active:
         return _message(request, "Can't open AIDL", "Your AIDL account is switched off. Ask your teacher.", 403,
                         retry_url=retry)
-    target = reverse("google-classroom-admin") if user.role == AIDLUser.Role.ADMIN else retry
+    if for_licence and user.role == AIDLUser.Role.ADMIN:
+        if not user.licence_issued:  # their admin sign-in, if any, stays as it is
+            return _message(request, "That's an admin account", f"{user.email} is an AIDL admin, not a student. Sign in "
+                            "with the student account that's in the AIDL class.", 403, retry_url=retry)
+        return session.set_session(request, redirect(f"{learn_url}?me=1"), user)  # an admin who also took the cards
+    target = reverse("google-classroom-admin") if user.role == AIDLUser.Role.ADMIN else learn_url
     return session.set_session(request, redirect(target), user)
+
+
+@never_cache
+@require_GET
+def licence(request):
+    """The class's "Get your AI Driving Licence" link. A page of our own, not straight to Google, so Classroom
+    shows its title; and it always says whose licence opens, because browsers are shared (an admin's or
+    another student's sign-in may still be there)."""
+    user = session.signed_in(request)
+    student = user if user and user.role != AIDLUser.Role.ADMIN else None
+    return render(request, "google_classroom/licence.html", {"user": None, "org": None, "student": student})
+
+
+@never_cache
+@require_GET
+def licence_go(request):
+    if not google_oauth.configured():
+        return _message(request, "Can't open AIDL", "Google sign-in isn't set up on the server yet.", 503,
+                        retry_url=reverse("google-classroom-licence"))
+    return HttpResponseRedirect(google_oauth.auth_url(create_oauth_state("organization", payload=LICENCE)))
 
 
 @never_cache
@@ -461,7 +488,7 @@ def learn(request):
                             retry_url=reverse("google-classroom-learn"))
         state = create_oauth_state("organization", payload=LEARN)
         return HttpResponseRedirect(google_oauth.auth_url(state))
-    if user.role == AIDLUser.Role.ADMIN:
+    if user.role == AIDLUser.Role.ADMIN and not (request.GET.get("me") and user.licence_issued):
         return redirect("google-classroom-admin")
     org = get_organization_for_user(user)
     if org is None:

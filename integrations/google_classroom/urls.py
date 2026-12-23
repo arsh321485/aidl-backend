@@ -24,6 +24,8 @@ urlpatterns = [
     path("api/classes/sync/", views.api_classes_sync, name="google-classroom-api-classes-sync"),
     path("api/classes/choose/", views.api_classes_choose, name="google-classroom-api-classes-choose"),
     # step 4: learners
+    path("licence/", views.licence, name="google-classroom-licence"),
+    path("licence/go/", views.licence_go, name="google-classroom-licence-go"),
     path("learn/", views.learn, name="google-classroom-learn"),
     path("learn/action/", views.learn_action, name="google-classroom-learn-action"),
     # step 5: Admin Center

@@ -802,7 +802,7 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         (item,) = self._licence_items()  # two licences, one item
         self.assertEqual((item["state"], item["topicId"]), ("PUBLISHED", "t2"))
         self.assertNotIn("assigneeMode", item)
-        self.assertEqual(item["materials"][0]["link"]["url"], "https://backend.test/api/google-classroom/learn/")
+        self.assertEqual(item["materials"][0]["link"]["url"], "https://backend.test/api/google-classroom/licence/")
         self.assertFalse([m for m in self.fake.materials.values() if "individualStudentsOptions" in m])
         self.assertEqual(self.fake.created[-2:], ["🪪 Get your AI Driving Licence", "👋 Welcome to AIDL · start here"])
 
@@ -846,6 +846,39 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         page = self.client.get("/api/google-classroom/learn/")
         self.assertContains(page, AIDLUser.objects.get(microsoft_id="google:s7").licence_number)
         self.assertContains(page, "Download licence")
+
+    def test_the_licence_link_never_uses_the_admins_sign_in(self):
+        from integrations.google_classroom.models import AidlClass
+
+        self._school_with_a_student()
+        self._start()
+        (old,) = self._licence_items()
+        page = self.client.get("/api/google-classroom/licence/")  # the admin is signed in in this browser
+        self.assertContains(page, "<title>Get your AI Driving Licence")
+        self.assertContains(page, "Continue with Google")
+        self.assertNotContains(page, "Continue as")
+
+        def google(sub, email):
+            go = self.client.get("/api/google-classroom/licence/go/")
+            q = {k: v[0] for k, v in parse_qs(urlparse(go["Location"]).query).items()}
+            self.assertEqual(q["prompt"], "select_account")
+            tokens = {"id_token": self._id_token(sub=sub, email=email), "access_token": "a"}
+            with mock.patch("integrations.google_classroom.google_oauth.exchange_tokens", return_value=tokens):
+                return self.client.get("/api/google-classroom/callback/", {"code": "abc", "state": q["state"]})
+
+        admin = AIDLUser.objects.get(role=AIDLUser.Role.ADMIN)
+        self.assertContains(google(admin.microsoft_id.removeprefix("google:"), admin.email),
+                            "admin account", status_code=403)
+        # A class with the first version of the item gets the new link, once.
+        row = AidlClass.objects.get()
+        row.step_ids = {k: v for k, v in row.step_ids.items() if k != "licence_v"}
+        row.save(update_fields=["step_ids"])
+        self._sync()
+        self._sync()
+        self.assertEqual(len(self._licence_items()), 1)
+        self.assertEqual(self.fake.created.count(old["title"]), 2)
+        self.assertEqual(google("s7", "zoya@school.edu")["Location"], "/api/google-classroom/learn/")
+        self.assertContains(self.client.get("/api/google-classroom/licence/"), "Continue as Zoya Khan")
 
     def test_student_progress_item_opens_the_list(self):
         from integrations.google_classroom.models import AidlClass
