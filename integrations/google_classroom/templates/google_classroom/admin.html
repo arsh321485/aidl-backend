@@ -61,10 +61,11 @@
   <div class="row">
     <a class="btn go" href="{% url 'google-classroom-classes' %}">📨 Invite students</a>
     <a class="btn" href="{% url 'google-classroom-admin-school' %}">🌐 Whole school</a>
-    <a class="btn" href="{% url 'google-classroom-admin-team' %}">👥 Student progress</a>
   </div>
 </section>
 
+{# The policy and the school details are Classwork's Step 1 and 2: here only without an AIDL class to hold them. #}
+{% if not aidl_class.link %}
 <section class="box flat{% if steps.policy %} done{% endif %}">
   <h2>{% if steps.policy %}✅ {% endif %}📌 Your AI policy</h2>
   <p class="muted">{% if steps.policy %}In use: {{ policy_approved }} policy card{{ policy_approved|pluralize }} your students agree to.{% else %}Not in use yet.{% endif %}</p>
@@ -75,13 +76,14 @@
   </div>
   {% endif %}
 </section>
+{% endif %}
 
 <section class="box flat">
-  <h2>Reports</h2>
+  <h2>📊 Reports</h2>
   <div class="row">
     <a class="btn" href="{% url 'google-classroom-admin-team' %}">👥 Student progress</a>
     <a class="btn" href="{% url 'google-classroom-admin-coverage' %}">⬇ Export coverage (CSV)</a>
-    <a class="btn" href="{% url 'google-classroom-setup' %}">🏫 School details</a>
+    {% if not aidl_class.link %}<a class="btn" href="{% url 'google-classroom-setup' %}">🏫 School details</a>{% endif %}
   </div>
 </section>
 {% endif %}

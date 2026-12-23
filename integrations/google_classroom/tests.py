@@ -586,19 +586,15 @@ class GoogleClassroomAidlClass(GoogleClassroomClasses):
         self.client.cookies["aidl_gclassroom_step"] = "4"
         self.assertContains(self.client.get("/api/google-classroom/admin/setup/"), "About how many students?")
 
-    def test_setup_done_post_links_only_what_the_plan_includes(self):
+    def test_setup_done_post_has_one_link_the_admin_center(self):
         from integrations.google_classroom.aidl_class import summary_text
 
         self._sign_in(granted=ALL_SCOPES)
         org = Organization.objects.get()
-        done, not_done = {"details": True, "policy": True}, {"details": True, "policy": False}
-        progress, logo, school = "/admin/team/", "/admin/logo/", "/admin/school/"
-        for plan, shown in (("trial", (progress,)), ("basic", (progress, logo)),
-                            ("enterprise", (progress, logo, school))):
-            org.plan = plan
-            text = summary_text(org, done)
-            self.assertEqual([p for p in (progress, logo, school) if p in text], list(shown), plan)
-            self.assertNotIn("/admin/team/", summary_text(org, not_done))
+        done = summary_text(org, {"details": True, "policy": True})
+        self.assertEqual(done.count("https://"), 1)
+        self.assertIn("https://backend.test/api/google-classroom/admin/", done)
+        self.assertNotIn("/api/google-classroom/admin/", summary_text(org, {"details": True, "policy": False}))
 
     def test_admin_center_is_never_empty_after_a_step_was_opened(self):
         self._sign_in(granted=ALL_SCOPES)
@@ -612,6 +608,8 @@ class GoogleClassroomAidlClass(GoogleClassroomClasses):
         self.assertContains(page, "Invite students")
         self.assertContains(page, "Export coverage")
         self.assertNotContains(page, "Step 1 · School details")
+        for in_the_steps in ("Upload your own policy", "View or change", "🏫 School details"):
+            self.assertNotContains(page, in_the_steps)
         self.assertEqual(self.client.cookies["aidl_gclassroom_step"].value, "")  # and the step is over
 
     def test_an_admin_action_updates_classroom_right_away(self):
