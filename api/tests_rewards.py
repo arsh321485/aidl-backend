@@ -179,19 +179,12 @@ class RewardsLinkTests(TestCase):
 
         self.assertEqual(_licence(self.member, self.org)["rewards"], self.url)
 
-    def test_classroom_licence_post_has_rewards(self):
-        from integrations.google_classroom.learners import licence_text
-
-        self.assertIn(self.url, licence_text(self.org, self.member))
-
     def test_no_rewards_button_or_link_once_the_licence_is_not_valid(self):
-        from integrations.google_classroom.learners import licence_text
         from integrations.moodle.flow import _licence
 
         AIDLUser.objects.filter(pk=self.member.pk).update(licence_expires_at=timezone.now() - timedelta(days=1))
         self.member.refresh_from_db()
         self.assertEqual(_licence(self.member, self.org)["rewards"], "")  # no 🎁 button in the panels
-        self.assertNotIn("rewards", licence_text(self.org, self.member).lower())  # nor in a new licence post
 
     def test_an_old_link_after_the_licence_expired_opens_no_rewards(self):
         AIDLUser.objects.filter(pk=self.member.pk).update(licence_expires_at=timezone.now() - timedelta(days=1))

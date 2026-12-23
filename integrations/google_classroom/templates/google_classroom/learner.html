@@ -1,7 +1,16 @@
 {% extends "teams_app/base.html" %}
 {% block title %}My AI Driving Licence · AIDL{% endblock %}
 {% block body %}
-{% if welcome %}
+{% if checking %}
+<section class="box flat">
+  <h2>🪪 Your licence isn't ready yet</h2>
+  <p>Finish all your cards in Google Classroom first. Just turned in the last one? AIDL is checking your answers now, which takes about a minute.</p>
+  <div class="row">
+    <a class="btn go" href="{% url 'google-classroom-learn' %}">↻ Check again</a>
+    {% if class_link %}<a class="btn" href="{{ class_link }}">Open my cards in Google Classroom</a>{% endif %}
+  </div>
+</section>
+{% elif welcome %}
 <section class="box">
   <h1>👋 Hi {{ first }}, welcome to your AI Driving Licence</h1>
   <p class="muted" style="margin-top:6px">{{ org.name }}{% if course %} · {{ course }}{% endif %} · AI Driving Licence programme</p>
@@ -30,7 +39,6 @@
 <section class="box done">
   <h1>🎉 You're road-ready, {{ first }}!</h1>
   <p class="muted" style="margin-top:6px">Traffic Light, Highway Code and every policy card agreed.</p>
-  {% if classroom_step == "licence" %}<p class="preparing"><span class="spin" aria-hidden="true"></span><b>Putting your licence in Google Classroom…</b> It appears in your AIDL class within about a minute. This page updates by itself.</p>{% endif %}
   <p>Here's your AI Driving Licence{% if person.licence_expires_at %}, valid till <b>{{ person.licence_expires_at|date:"j F Y" }}</b>{% endif %}.</p>
   <img class="lic" src="{{ licence.image }}" alt="AI Driving Licence {{ person.licence_number }}">
   <div class="row" style="margin-top:14px">
@@ -101,8 +109,7 @@
 {% elif stage == "licence" and not person.avatar_data %}
 <section class="box">
   <h2>🎨 One last step: your licence avatar</h2>
-  <p>You've earned your AI Driving Licence, {{ first }}! Create the avatar that goes on it, then come back to this tab and reload.</p>
-  {% if classroom_step == "avatar" %}<p class="preparing"><span class="spin" aria-hidden="true"></span><b>Getting your avatar step ready in Google Classroom…</b> “🧑 Create your licence avatar” appears in your AIDL class within about a minute, or make it here now.</p>{% endif %}
+  <p>You've earned your AI Driving Licence, {{ first }}! Create the avatar that goes on it, then come back to this tab.</p>
   <div class="row">
     <a class="btn go" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>
     <a class="btn" href="{% url 'google-classroom-learn' %}">↻ I've made it</a>
@@ -121,21 +128,10 @@
 </section>
 {% endfor %}
 {% endif %}
-{% if classroom_step %}
-<style>
-.preparing{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:10px 12px;background:#fff8d6;border:2px dashed #d9b400}
-.spin{width:16px;height:16px;border:3px solid #d9c27a;border-top-color:#14140f;border-radius:50%;animation:aidl-spin .8s linear infinite}
-@keyframes aidl-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spin{animation:none}}
-</style>
+{% if stage == "licence" and not person.avatar_data %}
 <script>
-// Reload until the AIDL class has the step, for about 3 minutes; after that the regular sync will post it.
-(function () {
-  var n = +(sessionStorage.getItem('aidlPrepReloads') || 0);
-  if (n < 22) setTimeout(function () { sessionStorage.setItem('aidlPrepReloads', n + 1); location.reload(); }, 8000);
-})();
+// The avatar is made in another tab: show the licence when they come back to this one.
+document.addEventListener("visibilitychange", function () { if (!document.hidden) location.reload(); });
 </script>
-{% else %}
-<script>sessionStorage.removeItem('aidlPrepReloads');</script>
 {% endif %}
 {% endblock %}

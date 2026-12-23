@@ -471,12 +471,16 @@ def learn(request):
     if "blocked" in ctx:
         return _message(request, *ctx["blocked"], retry_url=reverse("google-classroom-learn"))
     from . import learners
+    from .models import AidlClass
 
-    step = learners.classroom_step(org, user)  # the AIDL class is still preparing their avatar step or licence
-    if step:
+    # Opened from the class's "Get your AI Driving Licence" item: answers they just turned in may not be
+    # read yet, so read them now.
+    row = None if user.licence_issued else AidlClass.objects.filter(organization_id=str(org.pk)).first()
+    checking = bool(row and row.course_id and row.cards) and ctx["stage"] != "licence"
+    if checking:
         learners.sync_soon(org)
     return render(request, "google_classroom/learner.html", {
-        **ctx, "person": user, "org": org, "user": None, "course": "", "classroom_step": step,
+        **ctx, "person": user, "org": org, "user": None, "course": "", "checking": checking, "class_link": row.link if checking else "",
         "notice": request.GET.get("notice", "")[:300]})
 
 

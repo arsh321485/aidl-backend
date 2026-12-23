@@ -63,33 +63,6 @@ DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
 DRIVE_FILES = "https://www.googleapis.com/drive/v3/files"
 
 
-def upload_png(access_token: str, name: str, png: bytes) -> str:
-    """A PNG into the teacher's Google Drive (drive.file). Returns the file id."""
-    import json as _json
-
-    boundary = "aidl-licence-boundary"
-    body = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
-            f"{_json.dumps({'name': name, 'mimeType': 'image/png'})}\r\n"
-            f"--{boundary}\r\nContent-Type: image/png\r\n\r\n").encode() + png + f"\r\n--{boundary}--".encode()
-    try:
-        resp = requests.request("POST", DRIVE_UPLOAD, params={"uploadType": "multipart"}, data=body, timeout=30,
-                                headers={"Authorization": f"Bearer {access_token}",
-                                         "Content-Type": f"multipart/related; boundary={boundary}"})
-    except Exception as exc:  # noqa: BLE001
-        raise GoogleError("drive_unreachable", "Could not reach Google Drive.") from exc
-    if not resp.ok:
-        logger.warning("drive upload %s: %s", resp.status_code, resp.text[:200])
-        raise GoogleError("drive_forbidden" if resp.status_code in (401, 403) else "drive_error",
-                          "Google Drive didn't accept the licence picture.")
-    return resp.json().get("id", "")
-
-
-def share_file(access_token: str, file_id: str, email: str) -> None:
-    """Let one person view the file (no email from Google)."""
-    _call(access_token, "POST", f"{DRIVE_FILES}/{file_id}/permissions",
-          params={"sendNotificationEmail": "false"}, body={"role": "reader", "type": "user", "emailAddress": email})
-
-
 def remove_student(access_token: str, course_id: str, user_id: str) -> dict:
     return _call(access_token, "DELETE", f"{API}/courses/{course_id}/students/{user_id}")
 
@@ -156,35 +129,25 @@ def create_draft_material(access_token: str, course_id: str, title: str, descrip
 
 
 def create_class_material(access_token: str, course_id: str, title: str, description: str,
-                          topic_id: str = "") -> dict:
-    """A published Classwork material for every student of the class."""
+                          topic_id: str = "", link: str = "") -> dict:
+    """A published Classwork material for every student of the class. link: a web page attached."""
     body = {"title": title, "description": description, "state": "PUBLISHED"}
     if topic_id:
         body["topicId"] = topic_id
-    return _call(access_token, "POST", f"{API}/courses/{course_id}/courseWorkMaterials", body=body)
+    return _with_link(access_token, course_id, body, link)
 
 
-def create_student_material(access_token: str, course_id: str, title: str, description: str, *, link: str = "",
-                            drive_file_id: str = "", student_ids: list[str], topic_id: str = "") -> dict:
-    """A published Classwork material that only these students (and the teachers) see.
-    link: a web page attached. drive_file_id: a picture attached."""
-    body = {"title": title, "description": description, "state": "PUBLISHED",
-            "assigneeMode": "INDIVIDUAL_STUDENTS", "individualStudentsOptions": {"studentIds": student_ids}}
-    if link:
-        body["materials"] = [{"link": {"url": link}}]
-    elif drive_file_id:
-        body["materials"] = [{"driveFile": {"driveFile": {"id": drive_file_id}, "shareMode": "VIEW"}}]
-    if topic_id:
-        body["topicId"] = topic_id
+def _with_link(access_token: str, course_id: str, body: dict, link: str) -> dict:
+    url = f"{API}/courses/{course_id}/courseWorkMaterials"
+    if not link:
+        return _call(access_token, "POST", url, body=body)
     try:
-        return _call(access_token, "POST", f"{API}/courses/{course_id}/courseWorkMaterials", body=body)
+        return _call(access_token, "POST", url, body={**body, "materials": [{"link": {"url": link}}]})
     except GoogleError as exc:
-        if exc.code == "classroom_forbidden" or not link:
+        if exc.code == "classroom_forbidden":
             raise
         # Classroom may refuse a link it can't load (e.g. http://localhost): put it in the text instead.
-        body.pop("materials")
-        body["description"] = f"{description}\n{link}"
-        return _call(access_token, "POST", f"{API}/courses/{course_id}/courseWorkMaterials", body=body)
+        return _call(access_token, "POST", url, body={**body, "description": f"{body['description']}\n{link}"})
 
 
 def delete_material(access_token: str, course_id: str, material_id: str) -> dict:

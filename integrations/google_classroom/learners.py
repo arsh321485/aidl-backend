@@ -14,10 +14,10 @@ sync(org) then, with the teacher's stored Google access:
      platform (api.licensing.acknowledge, the stage order of
      api.employee_flow.stage); an answer given early counts once the student
      reaches that card
-  4. issues the licence when every card is done (api.licensing). With a licence
-     picture (Drive allowed), the student first gets "Create your licence
-     avatar"; the licence is posted once they save one. It's a Classwork item
-     that only that student (and the teachers) see.
+  4. issues the licence when every card is done (api.licensing). The class has one
+     "🪪 Get your AI Driving Licence" item for everyone: its link opens AIDL, where each
+     student signs in and makes their avatar and gets their own licence. (One item per
+     student filled the teacher's Classwork: Classroom shows teachers every one of them.)
 
 Google Classroom doesn't tell apps when a student answers, so sync runs:
 after admin actions (aidl_class.refresh_later), on the Classes page's
@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import threading
 
-from api import admin_setup, aup_store, card_approval, card_image, rewards
+from api import admin_setup, aup_store, card_approval, card_image
 from api.models import AIDLUser, Organization
 
 from . import classes, classroom_api
@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 TOPIC = "🎓 Your AI Driving Licence"
 GOT_IT = "✅ Got it"
 AGREE = "✅ I agree"
+LICENCE_ITEM_TITLE = "🪪 Get your AI Driving Licence"
 
 
 def _cards(org: Organization) -> list[dict]:
@@ -73,9 +74,8 @@ def _cards(org: Organization) -> list[dict]:
         card["text"] += ("\n\n⏳ After you turn it in, AIDL gets your next card ready. It appears in this class "
                          "within about a minute: refresh the page if you don't see it yet.")
     if out:
-        out[-1]["text"] += ("\n\n⏳ This is your last card. After you turn it in, AIDL gets your licence ready: "
-                            "“🧑 Create your licence avatar” appears in this class within about a minute, then your "
-                            "licence. Refresh the page if you don't see it yet.")
+        out[-1]["text"] += (f"\n\n🪪 This is your last card. After you turn it in, open “{LICENCE_ITEM_TITLE}” in this "
+                            "class to make your avatar and get your licence.")
     return out
 
 
@@ -195,14 +195,21 @@ def _sync(org: Organization) -> dict:
 
         if _ready(org):
             counts["cards_published"] = _publish_cards(row, org, token)
-        if counts["cards_published"] or getattr(row, "cards_tidied", False):
+        try:
+            new_licence_item = _sync_licence_item(row, token)
+        except GoogleError as exc:  # tried again next sync; the answers are still read
+            logger.warning("google classroom: licence item failed for org %s: %s", org.pk, exc.code)
+            new_licence_item = False
+        if counts["cards_published"] or new_licence_item or getattr(row, "cards_tidied", False):
             welcome_on_top(row, org, owner, token)
         else:
             sync_welcome(row, org, owner, token)  # the students' topic appears with the first student
         if _ready(org):
             counts["renewal_questions"] = _publish_renewals(row, org, token)
-            counts["answers"], counts["licences"] = _read_answers(
-                row, org, token, can_drive=google_oauth.DRIVE_SCOPE in (cred.scopes or "").split())
+            counts["answers"], counts["licences"] = _read_answers(row, org, token)
+        from .aidl_class import sync_progress_item
+
+        sync_progress_item(row, org, owner, token)  # classes set up before this item existed get it too
     except GoogleError as exc:
         logger.warning("google classroom: learner sync failed for org %s: %s", org.pk, exc.code)
     row.save()
@@ -553,7 +560,7 @@ def _answered(row: AidlClass, token: str) -> dict[str, set[str]]:
     return out
 
 
-def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool = False) -> tuple[int, int]:
+def _read_answers(row: AidlClass, org: Organization, token: str) -> tuple[int, int]:
     from django.utils import timezone
 
     from api.employee_flow import stage
@@ -564,7 +571,6 @@ def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool
     gids = set().union(*answered.values(), *(a for r in renew_answered.values() for a in r.values()))
     versions = {key: cw.get("version", "1") for key, cw in (row.cards or {}).items()}
     acks = licences = 0
-    posted = dict(row.licences or {})
     for gid in gids:
         # Only Google's students answer questions, so this is someone who joined the AIDL class
         # as a student. They get their cards and licence even if they're also an AIDL admin.
@@ -595,189 +601,70 @@ def _read_answers(row: AidlClass, org: Organization, token: str, can_drive: bool
         if stage(user, org) == "licence" and not user.licence_issued:
             if issue_licence_if_ready(user, org) == "issued":
                 licences += 1
-            user.refresh_from_db()
-        entry = posted.get(str(user.pk))
-        # A licence picture shows the student's avatar, so they make one first (like Slack):
-        # "Create your licence avatar" now, the licence once it's saved.
-        waiting = isinstance(entry, dict) and not entry.get("id")
-        if user.licence_issued and can_drive and not user.avatar_data and (entry is None or waiting):
-            entry = posted[str(user.pk)] = entry or {}
-            _avatar_item(row, user, gid, entry, token)
-            continue
-        ask = entry.get("avatar_ask", "") if waiting else ""
-        if waiting:  # the avatar is saved: the licence goes up now
-            entry = None
-        if isinstance(entry, str):  # posted before the licence picture existed
-            entry = {"id": entry, "image": False}
-        if entry and entry.get("image") and "name" not in entry:  # posted before names were kept
-            entry = posted[str(user.pk)] = {**entry, "name": user.full_name}
-        if entry and entry.get("image") and "avatar" not in entry:  # posted before avatars were kept
-            entry = posted[str(user.pk)] = {**entry, "avatar": avatar_version(user)}
-        if entry and entry.get("image") and "valid" not in entry:  # posted before renewals
-            entry = posted[str(user.pk)] = {**entry, "valid": _valid(user)}
-        # A new name, a new avatar or new post text (LICENCE_POST): the licence is posted again.
-        changed = bool(entry and entry.get("image") and (entry.get("name") != user.full_name
-                                                         or entry.get("avatar") != avatar_version(user)
-                                                         or entry.get("valid") != _valid(user)
-                                                         or entry.get("post", "1") != LICENCE_POST))
-        # A licence posted on the Stream (before it moved to Classwork) is posted again as a Classwork item:
-        # Classroom shows teachers every Stream post, which crowded the teacher's Stream.
-        moved = bool(entry and entry.get("kind") != "material")
-        if user.licence_issued and (entry is None or moved
-                                    or (can_drive and (not entry.get("image") or changed))):
-            new = _post_licence(row, org, user, gid, token, can_drive, replacing=entry is not None)
-            if new:  # else tried again next sync
-                if entry and entry.get("id"):  # the old post gives way (Stream post, no picture yet, old name or avatar)
-                    _remove_licence(row, entry, token)
-                if entry and entry.get("avatar_ask"):
-                    new["avatar_ask"] = entry["avatar_ask"]
-                if ask:  # removed below, now the avatar is saved
-                    new["avatar_ask"] = ask
-                entry = posted[str(user.pk)] = new
-            elif waiting:
-                entry = posted[str(user.pk)] = {"avatar_ask": ask} if ask else {}
-                continue
-        if entry and (entry.get("image") or entry.get("avatar_ask")):
-            _avatar_item(row, user, gid, entry, token)
-    row.licences = posted
     return acks, licences
 
 
-def _valid(user: AIDLUser) -> str:
-    """The licence's expiry as posted: a renewal moves it, and the licence is posted again."""
-    return user.licence_expires_at.isoformat() if user.licence_expires_at else ""
+# ---------- the licence: one Classwork item for the whole class ----------
 
-
-def avatar_version(user: AIDLUser) -> str:
-    from api.licence_image import avatar_version as version
-
-    return version(user)
-
-
+# What AIDL posted for each student before there was one shared item.
 AVATAR_TITLE = "🧑 Create your licence avatar"
-
-
-def _avatar_item(row: AidlClass, user: AIDLUser, gid: str, entry: dict, token: str) -> None:
-    """Like Slack's "Create my avatar": a Classwork item only this student sees,
-    opening AIDL's avatar builder. Once they save an avatar, the licence card
-    is posted again with it (above) and the item goes away."""
-    from api.avatar import start_url
-
-    if not user.avatar_data and not entry.get("avatar_ask"):
-        try:
-            made = classroom_api.create_student_material(
-                token, row.course_id, AVATAR_TITLE,
-                "Put your own avatar on your AI Driving Licence. Open the link, build your avatar and press Save, "
-                "then close that tab. Your licence card here is updated with it.",
-                link=start_url(user), student_ids=[gid], topic_id=row.cards_topic_id)
-            entry["avatar_ask"] = made.get("id", "")
-        except GoogleError as exc:
-            logger.warning("google classroom: avatar item failed for %s: %s", user.pk, exc.code)
-    elif user.avatar_data and entry.get("avatar_ask"):
-        try:
-            classroom_api.delete_material(token, row.course_id, entry["avatar_ask"])
-        except GoogleError as exc:
-            if exc.code != "not_found":
-                logger.info("google classroom: avatar item kept (%s)", exc.code)
-                return
-        entry.pop("avatar_ask")
-
-
-def licence_text(org: Organization, user: AIDLUser) -> str:
-    first = (user.first_name or user.full_name or "there").split()[0]
-    lines = [f"🎉 Well done, {first}! You've earned your AI Driving Licence from {org.name}.",
-             "", f"Licence number: {user.licence_number}"]
-    if user.licence_expires_at:
-        lines.append(f"Valid until: {user.licence_expires_at:%d %b %Y}")
-    lines += ["", f"📥 Download your licence: {_download_link(org, user)}",
-              *(["", f"🎁 Your rewards (free partner codes): {rewards.start_url(user)}"] if rewards.can_open(user) else []),
-              "", "Only you and your teachers can see this."]
-    return "\n".join(lines)
-
-
-def _download_link(org: Organization, user: AIDLUser) -> str:
-    """AIDL's own signed download link: many schools block students from downloading Drive files,
-    so the Drive picture alone can't be saved."""
-    from api import licence_image
-
-    return licence_image.image_url(user.licence_number, download=True, version=licence_image.url_version(user, org))
-
-
 LICENCE_TITLE = "🪪 Your AI Driving Licence"
-# Bump when licence_text() gains something every student should get: their licence post is made again.
-# 2: the "Download your licence" link.
-LICENCE_POST = "2"
 
 
-def _remove_licence(row: AidlClass, entry: dict, token: str) -> None:
-    try:
-        if entry.get("kind") == "material":
-            classroom_api.delete_material(token, row.course_id, entry["id"])
-        else:  # posted on the Stream before
-            classroom_api.delete_announcement(token, row.course_id, entry["id"])
-    except GoogleError:
-        pass
+def _sync_licence_item(row: AidlClass, token: str) -> bool:
+    """Keep one "Get your AI Driving Licence" item in the students' topic once cards are out, and
+    take down the per-student avatar and licence items posted before it. True when it was just made."""
+    from .aidl_class import _url
+
+    if not row.cards:
+        return False
+    ids = dict(row.step_ids or {})
+    items = [m for m in classroom_api.list_materials(token, row.course_id) if m.get("title") == LICENCE_ITEM_TITLE]
+    made = not items
+    if made:
+        ids["licence_item"] = classroom_api.create_class_material(
+            token, row.course_id, LICENCE_ITEM_TITLE,
+            "Finished all your cards? Open the link and sign in with your school Google account to make your avatar "
+            "and get your own AI Driving Licence. You can come back here any time to see or download it.",
+            link=_url("google-classroom-learn"), topic_id=row.cards_topic_id).get("id", "")
+    else:
+        keep = next((m for m in items if m.get("id") == ids.get("licence_item")), items[0])
+        ids["licence_item"] = keep["id"]
+        if row.cards_topic_id and keep.get("topicId") != row.cards_topic_id:  # the topic was made again
+            try:
+                classroom_api.update_material(token, row.course_id, keep["id"], topicId=row.cards_topic_id)
+            except GoogleError as exc:
+                logger.info("google classroom: licence item topic not set (%s)", exc.code)
+    row.step_ids = ids
+    if ids["licence_item"] and row.licences:
+        _remove_student_items(row, token)
+    return made
 
 
-def _licence_picture(org: Organization, user: AIDLUser, gid: str, token: str) -> str:
-    """The licence card (the same design as the website's sample licence) in the
-    teacher's Drive, viewable by the student. Returns the Drive file id."""
-    from api import licence_image
-
-    from .models import GoogleStudent
-
-    file_id = classroom_api.upload_png(token, f"AIDL licence {user.licence_number}.png",
-                                       licence_image.png_for(user, org))
-    email = user.email or (GoogleStudent.objects.filter(google_user_id=gid).values_list("email", flat=True).first()
-                           or "")
-    if email:
-        classroom_api.share_file(token, file_id, email)
-    return file_id
-
-
-def _post_licence(row: AidlClass, org: Organization, user: AIDLUser, gid: str, token: str,
-                  can_drive: bool = False, replacing: bool = False) -> dict | None:
-    """A Classwork item only this student (and the teachers) see, under the cards topic, so it
-    stays off the Stream. {"id": material id, "kind": "material", "image": bool, ...}, or None
-    to try again next sync."""
-    file_id = ""
-    if can_drive:
-        try:
-            file_id = _licence_picture(org, user, gid, token)
-        except GoogleError as exc:
-            logger.warning("google classroom: licence picture failed for %s: %s", user.pk, exc.code)
-            if replacing:
-                return None  # keep the text post they already have
-    try:
-        made = classroom_api.create_student_material(token, row.course_id, LICENCE_TITLE, licence_text(org, user),
-                                                     drive_file_id=file_id, student_ids=[gid],
-                                                     topic_id=row.cards_topic_id)
-    except GoogleError as exc:
-        logger.warning("google classroom: licence post failed for %s: %s", user.pk, exc.code)
-        return None
-    return {"id": made.get("id", ""), "kind": "material", "image": bool(file_id), "name": user.full_name,
-            "avatar": avatar_version(user), "post": LICENCE_POST, "valid": _valid(user)} if made.get("id") else None
+def _remove_student_items(row: AidlClass, token: str) -> None:
+    """The avatar and licence items made for each student go; any Google won't delete now is tried again."""
+    left = {}
+    for uid, entry in (row.licences or {}).items():
+        entry = entry if isinstance(entry, dict) else {"id": entry}  # posted before the licence picture existed
+        on_stream = entry.get("kind") != "material"
+        kept = {}
+        for key in ("id", "avatar_ask"):
+            if not entry.get(key):
+                continue
+            delete = (classroom_api.delete_announcement if key == "id" and on_stream
+                      else classroom_api.delete_material)
+            try:
+                delete(token, row.course_id, entry[key])
+            except GoogleError as exc:
+                if exc.code != "not_found":
+                    logger.info("google classroom: old licence item %s kept (%s)", entry[key], exc.code)
+                    kept[key] = entry[key]
+        if kept:
+            left[uid] = {**kept, **({} if on_stream else {"kind": "material"})}
+    row.licences = left
 
 
-# ---------- "preparing your next step" (the avatar page and the learner page wait on these) ----------
-
-def classroom_step(org: Organization, user: AIDLUser) -> str:
-    """What the student's AIDL class still has to post for them: "avatar" (the Create your licence
-    avatar item), "licence" (the licence post, or its new picture after an avatar change) or "" (nothing
-    is waiting). Only for a licensed student of a school with an AIDL class."""
-    if not user.licence_issued:
-        return ""
-    row = AidlClass.objects.filter(organization_id=str(org.pk)).exclude(course_id="").first()
-    if row is None:
-        return ""
-    entry = (row.licences or {}).get(str(user.pk))
-    entry = entry if isinstance(entry, dict) else ({"id": entry} if entry else {})
-    if not user.avatar_data:
-        return "" if entry.get("avatar_ask") or entry.get("id") else "avatar"
-    if entry.get("id") and (not entry.get("image") or entry.get("avatar") == avatar_version(user)):
-        return ""
-    return "licence"
-
+# ---------- a student is waiting on their licence page ----------
 
 _kicked: dict[str, float] = {}
 _kicked_guard = threading.Lock()

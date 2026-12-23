@@ -233,11 +233,11 @@ def _made_by_aidl(item: dict) -> bool:
 def _is_aidl_material(item: dict) -> bool:
     import re
 
-    from .learners import AVATAR_TITLE, LICENCE_TITLE
+    from .learners import AVATAR_TITLE, LICENCE_ITEM_TITLE, LICENCE_TITLE
 
     title = item.get("title") or ""
     return (title in (WELCOME_TITLE, NO_STUDENTS_TITLE, NO_TEACHERS_TITLE, OTHER_ORG_TITLE, "👥 Add students",
-                      LICENCE_TITLE, AVATAR_TITLE)
+                      LICENCE_TITLE, LICENCE_ITEM_TITLE, AVATAR_TITLE, PROGRESS_TITLE)
             or title.startswith(("📋 Setup progress ·", "🎉 Setup done ·", "⭐ Plan: "))
             or bool(re.match(r"^\S+ Step [1-5] · ", title)))
 
@@ -262,11 +262,13 @@ WELCOME_TITLE = "👋 Welcome to AIDL · start here"
 
 
 def welcome_text(org: Organization, steps: dict) -> str:
+    from .learners import LICENCE_ITEM_TITLE
+
     lines = [f"Welcome to AIDL, your AI Driving Licence from {org.name}.", ""]
     if steps.get("started"):
         lines += ["1. Your cards are below in this topic. Start with 🚦 Traffic Light Check.",
                   "2. Read each card and answer “✅ Got it” or “✅ I agree”, then press Turn in.",
-                  "3. When every card is done, your licence appears here in Classwork."]
+                  f"3. When every card is done, open “{LICENCE_ITEM_TITLE}” here to get your licence."]
     else:
         lines.append("Your teacher is still setting things up. Your cards will appear below in this topic.")
     return "\n".join(lines)
@@ -399,7 +401,7 @@ def summary_text(org: Organization, steps: dict) -> str:
               # One link: the Admin Center has everything that isn't a step (students, progress, logo).
               f"📨 Invite students (select all students of your classes, or paste emails): "
               f"{_url('google-classroom-classes')}" if nxt else
-              f"🏠 AIDL Admin Center (invite students, see their progress, school logo): "
+              f"🏠 AIDL Admin Center (invite students, school logo, plan): "
               f"{_url('google-classroom-admin')}",
               "", "Only teachers see this (it's a draft)."]
     return "\n".join(lines)
@@ -472,6 +474,50 @@ def _sync_steps(row: AidlClass, steps: dict, access_token: str) -> None:
                                                              fields["description"], topic_id=topic_id).get("id", "")
     _sync_no_students_item(org, row, ids, topic_id, access_token)
     row.step_ids = ids
+    _sync_progress_item(row, steps, access_token)
+
+
+# --- "Student progress" (Classwork, teacher-only draft, once setup is done) ---
+
+PROGRESS_TITLE = "👥 Student progress"
+
+
+def _sync_progress_item(row: AidlClass, steps: dict, access_token: str) -> None:
+    """Opens the list of every student: cards done and licence. Made last, so it's on top."""
+    ids = dict(row.step_ids or {})
+    if _next_step(steps):
+        return  # still setting up: nobody to list yet
+    if ids.get("progress"):
+        try:
+            classroom_api.update_material(access_token, row.course_id, ids["progress"], title=PROGRESS_TITLE,
+                                          **({"topicId": row.topic_id} if row.topic_id else {}))
+            return
+        except GoogleError as exc:
+            if exc.code != "not_found":
+                raise
+    # A sync running at the same time may have just made it: use that one.
+    found = next((m for m in classroom_api.list_materials(access_token, row.course_id)
+                  if m.get("title") == PROGRESS_TITLE and m.get("id")), None)
+    text = ("See every student in one list: who has finished their cards and who has their AI Driving Licence. "
+            "You can also download it.\n\nOnly teachers see this (it's a draft).")
+    url = _url("google-classroom-admin-team")
+    if found is None:
+        try:
+            found = classroom_api.create_draft_material(access_token, row.course_id, PROGRESS_TITLE, text, link=url,
+                                                        topic_id=row.topic_id)
+        except GoogleError as exc:
+            if exc.code == "classroom_forbidden":
+                raise
+            found = classroom_api.create_draft_material(access_token, row.course_id, PROGRESS_TITLE,
+                                                        f"{text}\n{url}", topic_id=row.topic_id)
+    ids["progress"] = found.get("id", "")
+    row.step_ids = ids
+
+
+def sync_progress_item(row: AidlClass, org: Organization, user: AIDLUser, access_token: str) -> None:
+    """On each sync, only while the item is missing."""
+    if not (row.step_ids or {}).get("progress"):
+        _sync_progress_item(row, _steps(org, user), access_token)
 
 
 

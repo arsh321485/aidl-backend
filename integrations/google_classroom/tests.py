@@ -363,10 +363,6 @@ class FakeClassroom:
             self.made += 1
             mid = f"m{self.made}"
             self.materials[mid] = dict(json)
-            if json["title"] == "🪪 Your AI Driving Licence":  # the licence: a Classwork item for one student
-                self.licence_items = getattr(self, "licence_items", []) + [
-                    (json["individualStudentsOptions"]["studentIds"], json["description"], json.get("topicId"))]
-                self.licence_materials = getattr(self, "licence_materials", []) + [json.get("materials")]
             resp.json.return_value = {"id": mid, **json}
         elif method == "PATCH" and "/courseWork/" in url:
             self.coursework[url.split("/")[-1]].update(json)
@@ -783,91 +779,91 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._sync()
         zoya.refresh_from_db()
         self.assertTrue(zoya.licence_issued)
-        (ids, text, topic), = self.fake.licence_items
-        self.assertEqual((ids, topic), (["s7"], "t2"))  # in Classwork with the cards, not on the Stream
-        self.assertIn(zoya.licence_number, text)
-        self.assertIn("Only you and your teachers can see this", text)
-        self.assertFalse(any("Licence number" in t for t in self.fake.announcements.values()))
-        self._sync()  # posted once
-        self.assertEqual(len(self.fake.licence_items), 1)
+        self.assertEqual(self.fake.announcements, {})
+        self._sync()
         self.assertEqual(len(self.fake.coursework), 2)  # published once
 
-    def test_the_licence_post_has_the_licence_card_picture(self):
-        self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
-        self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoya Khan"},
-                                                                   "emailAddress": "zoya@school.edu"}}]
+    def _licence_items(self):
+        return [m for m in self.fake.materials.values() if m["title"] == "🪪 Get your AI Driving Licence"]
+
+    def test_one_licence_item_for_the_whole_class(self):
+        self._school_with_a_student()
+        self.fake.students["aidl2"].append({"userId": "s8", "profile": {"name": {"fullName": "Ali Raza"},
+                                                                        "emailAddress": "ali@school.edu"}})
         self._start()
-        self._answer("🚦 Traffic Light Check")
-        self._answer("📖 The Highway Code")
-        self._sync()  # the avatar first
+        for title in ("🚦 Traffic Light Check", "📖 The Highway Code"):
+            self._answer(title)
+            cid = next(i for i, c in self.fake.coursework.items() if c["title"] == title)
+            self.fake.submissions[cid].append({**self.fake.submissions[cid][0], "userId": "s8"})
+        self._sync()
         self._save_avatar("google:s7")
         self._sync()
-        self.assertTrue(self.fake.uploads[0].startswith(b"--aidl-licence-boundary"))
-        self.assertIn(b"\x89PNG", self.fake.uploads[0])
-        self.assertEqual(self.fake.shared, [("f1", "zoya@school.edu")])
-        self.assertEqual(self.fake.licence_materials[-1],
-                         [{"driveFile": {"driveFile": {"id": "f1"}, "shareMode": "VIEW"}}])
+        self.assertEqual(AIDLUser.objects.filter(licence_issued=True).count(), 2)
+        (item,) = self._licence_items()  # two licences, one item
+        self.assertEqual((item["state"], item["topicId"]), ("PUBLISHED", "t2"))
+        self.assertNotIn("assigneeMode", item)
+        self.assertEqual(item["materials"][0]["link"]["url"], "https://backend.test/api/google-classroom/learn/")
+        self.assertFalse([m for m in self.fake.materials.values() if "individualStudentsOptions" in m])
+        self.assertEqual(self.fake.created[-2:], ["🪪 Get your AI Driving Licence", "👋 Welcome to AIDL · start here"])
 
-    def test_the_licence_post_has_a_download_link_and_old_posts_get_it_once(self):
-        # Many schools block students from downloading Drive files, so the post links AIDL's own download.
+    def test_the_old_items_for_each_student_are_taken_down(self):
         from integrations.google_classroom.models import AidlClass
 
-        self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
-        self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoya Khan"},
-                                                                   "emailAddress": "zoya@school.edu"}}]
+        self._school_with_a_student()
         self._start()
-        self._answer("🚦 Traffic Light Check")
-        self._answer("📖 The Highway Code")
-        self._sync()  # the avatar first
-        self._save_avatar("google:s7")
+        self.fake.materials["old1"] = {"title": "🪪 Your AI Driving Licence", "description": "Licence number: 1"}
+        self.fake.materials["old2"] = {"title": "🧑 Create your licence avatar", "description": ""}
+        self.fake.announcements["annold"] = "🎉 Well done, Zoya! ... Licence number: ..."
+        AidlClass.objects.update(licences={"1": {"id": "old1", "kind": "material"}, "2": {"avatar_ask": "old2"},
+                                           "3": "annold"})
         self._sync()
-        posts = [m["description"] for m in self.fake.materials.values() if "Licence number" in m["description"]]
-        self.assertEqual(len(posts), 1)
-        self.assertIn("📥 Download your licence: ", posts[0])
-        self.assertIn("download=1", posts[0])
-        # A post made before the link existed is made again, once.
-        row = AidlClass.objects.get()
-        row.licences = {k: {key: v for key, v in e.items() if key != "post"} for k, e in row.licences.items()}
-        row.save(update_fields=["licences"])
-        self._sync()
-        self.assertEqual(len(self.fake.licence_items), 2)
-        self._sync()
-        self.assertEqual(len(self.fake.licence_items), 2)
+        self.assertFalse({"old1", "old2"} & set(self.fake.materials))
+        self.assertEqual(self.fake.announcements, {})
+        self.assertEqual(AidlClass.objects.get().licences, {})
+        self.assertEqual(len(self._licence_items()), 1)
 
-    def test_preparing_steps_the_avatar_page_and_learner_page_wait_for(self):
-        from api.avatar import _token
+    def test_the_licence_page_from_cards_to_avatar_to_licence(self):
         from integrations.google_classroom import learners
 
-        self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
-        self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoya Khan"},
-                                                                   "emailAddress": "zoya@school.edu"}}]
+        self._school_with_a_student()
         self._start()
-        org = Organization.objects.get()
-        cards = learners._cards(org)
-        self.assertIn("After you turn it in, AIDL gets your next card ready", cards[0]["text"])
-        self.assertIn("This is your last card", cards[-1]["text"])
+        teacher = self.client.cookies.copy()
+        self._sign_in(sub="s7", email="zoya@school.edu")
+        with mock.patch.object(learners, "sync_soon") as soon:
+            page = self.client.get("/api/google-classroom/learn/")
+        self.assertContains(page, "Your licence isn&#x27;t ready yet" if b"isn&#x27;t" in page.content
+                            else "Your licence isn't ready yet")
+        soon.assert_called_once()  # answers just turned in are read now
+        student, self.client.cookies = self.client.cookies, teacher
         self._answer("🚦 Traffic Light Check")
         self._answer("📖 The Highway Code")
-        self._sync()  # licence issued; "Create your licence avatar" posted
-        zoya = AIDLUser.objects.get(microsoft_id="google:s7")
-        self.assertTrue(zoya.licence_issued)
-        self.assertEqual(learners.classroom_step(org, zoya), "")
-        self._save_avatar("google:s7")
-        zoya.refresh_from_db()
-        self.assertEqual(learners.classroom_step(org, zoya), "licence")  # the licence isn't posted yet
-        with mock.patch.object(learners, "sync_soon") as soon:
-            info = self.client.get("/api/avatar/", {"token": _token(zoya)}).json()
-        self.assertEqual(info["classroom_step"], "licence")
-        soon.assert_called_once()  # the school is synced now, not at the next poll
         self._sync()
-        self.assertEqual(learners.classroom_step(org, zoya), "")
-        with mock.patch.object(learners, "sync_soon") as soon:
-            info = self.client.get("/api/avatar/", {"token": _token(zoya)}).json()
-        self.assertEqual(info["classroom_step"], "")
-        soon.assert_not_called()
-        self.assertFalse(learners.sync_soon(org))  # off in tests
+        self.client.cookies = student
+        page = self.client.get("/api/google-classroom/learn/")
+        self.assertContains(page, "One last step: your licence avatar")
+        self.assertNotContains(page, "ready yet")
+        self._save_avatar("google:s7")
+        page = self.client.get("/api/google-classroom/learn/")
+        self.assertContains(page, AIDLUser.objects.get(microsoft_id="google:s7").licence_number)
+        self.assertContains(page, "Download licence")
 
-    def test_a_new_google_name_is_followed_and_the_licence_posted_again(self):
+    def test_student_progress_item_opens_the_list(self):
+        from integrations.google_classroom.models import AidlClass
+
+        self._school_with_a_student()
+        AidlClass.objects.update()  # nothing yet: setup isn't done
+        self.assertFalse([m for m in self.fake.materials.values() if m["title"].startswith("👥")])
+        self._start()
+        steps = {"details": True, "policy": True}
+        with mock.patch("integrations.google_classroom.aidl_class._steps", return_value=steps):
+            self._sync()
+            self._sync()
+        (item,) = [m for m in self.fake.materials.values() if m["title"] == "👥 Student progress"]
+        self.assertEqual((item["state"], item["topicId"]), ("DRAFT", "t1"))
+        self.assertEqual(item["materials"][0]["link"]["url"],
+                         "https://backend.test/api/google-classroom/admin/team/")
+
+    def test_a_new_google_name_is_followed(self):
         self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
         self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoyakhan"},
                                                                    "emailAddress": "zoya@school.edu"}}]
@@ -877,50 +873,10 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._sync()  # the avatar first
         self._save_avatar("google:s7")
         self._sync()
-        self.assertEqual(len(self.fake.uploads), 1)
         self.fake.students["aidl2"][0]["profile"]["name"]["fullName"] = "Zoya Khan"
         self._sync()
         zoya = AIDLUser.objects.get(microsoft_id="google:s7")
         self.assertEqual((zoya.first_name, zoya.last_name, zoya.full_name), ("Zoya", "Khan", "Zoya Khan"))
-        self.assertEqual(len(self.fake.uploads), 2)  # a new licence picture
-        self.assertEqual(len(self.fake.licence_items), 2)
-        self.assertEqual(sum(1 for m in self.fake.materials.values() if "Licence number" in m["description"]), 1)
-        self._sync()  # once
-        self.assertEqual(len(self.fake.uploads), 2)
-
-    def test_avatar_like_slack_then_the_licence_card_is_drawn_again(self):
-        import base64
-        import io
-
-        from PIL import Image
-
-        self._sign_in(granted=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
-        self.fake.students["aidl2"] = [{"userId": "s7", "profile": {"name": {"fullName": "Zoya Khan"},
-                                                                   "emailAddress": "zoya@school.edu"}}]
-        self._start()
-        self._answer("🚦 Traffic Light Check")
-        self._answer("📖 The Highway Code")
-        self._sync()
-        zoya = AIDLUser.objects.get(microsoft_id="google:s7")
-        (ask,) = [m for m in self.fake.materials.values() if m["title"] == "🧑 Create your licence avatar"]
-        self.assertEqual((ask["assigneeMode"], ask["individualStudentsOptions"]), ("INDIVIDUAL_STUDENTS",
-                                                                                  {"studentIds": ["s7"]}))
-        self.assertIn(f"/api/avatar/start/?u={zoya.pk}", ask["materials"][0]["link"]["url"])
-        self._sync()  # asked once
-        self.assertEqual(sum(1 for m in self.fake.materials.values() if m["title"].startswith("🧑")), 1)
-        # No licence until the avatar is saved.
-        self.assertFalse(getattr(self.fake, "uploads", []))
-        self.assertFalse([m for m in self.fake.materials.values() if "Licence number" in m["description"]])
-
-        buf = io.BytesIO()
-        Image.new("RGBA", (40, 40), "#2EC866").save(buf, "PNG")
-        AIDLUser.objects.filter(pk=zoya.pk).update(avatar_data=base64.b64encode(buf.getvalue()).decode())
-        self._sync()
-        self.assertEqual(len(self.fake.uploads), 1)  # the licence card, with the avatar
-        self.assertEqual(sum(1 for m in self.fake.materials.values() if "Licence number" in m["description"]), 1)
-        self.assertFalse([m for m in self.fake.materials.values() if m["title"].startswith("🧑")])
-        self._sync()  # once
-        self.assertEqual(len(self.fake.uploads), 1)
 
     def test_upgrading_on_the_website_updates_the_plan_item(self):
         from api.models import Organization
@@ -951,23 +907,6 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertTrue(plan["title"].startswith("⭐ Plan: Trial"))
         self.assertTrue(plan["title"].endswith("⏳ Basic requested"))
         self.assertIn("You asked for Basic", plan["description"])
-
-    def test_a_text_only_licence_post_is_replaced_once_drive_is_allowed(self):
-        from integrations.google_classroom.models import AidlClass, GoogleCredential
-
-        self._school_with_a_student()
-        self._start()
-        self._answer("🚦 Traffic Light Check")
-        self._answer("📖 The Highway Code")
-        self._sync()
-        self.assertEqual(self.fake.licence_materials, [None])  # no Drive permission yet: text only
-        old = next(iter(AidlClass.objects.get().licences.values()))["id"]
-        GoogleCredential.objects.update(scopes=f"{ALL_SCOPES} https://www.googleapis.com/auth/drive.file")
-        self._sync()
-        self.assertNotIn(old, self.fake.materials)
-        self.assertEqual(len(self.fake.licence_materials), 2)
-        self._sync()  # once
-        self.assertEqual(len(self.fake.licence_materials), 2)
 
     def test_duplicate_welcomes_from_side_by_side_syncs_are_cleaned_to_one(self):
         from integrations.google_classroom.models import AidlClass
@@ -1019,7 +958,7 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._start()
         self.assertEqual(self.fake.announcements, {})
         items = [m["title"] for m in self.fake.materials.values() if m.get("topicId") == "t2"]
-        self.assertEqual(items, ["👋 Welcome to AIDL · start here"])  # once
+        self.assertEqual(sorted(items), ["👋 Welcome to AIDL · start here", "🪪 Get your AI Driving Licence"])  # once
         # Posted after the cards, so it lists above them (Classwork shows the newest first).
         created = self.fake.created
         self.assertGreater(len(created) - 1 - created[::-1].index("👋 Welcome to AIDL · start here"),
@@ -1056,27 +995,6 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertFalse([m for m in self.fake.materials.values() if m["title"].startswith("👋")])
         self.assertEqual([t["name"] for t in self.fake.topics], ["🚦 AIDL Admin Center"])
 
-    def test_a_licence_posted_on_the_stream_moves_to_classwork(self):
-        from integrations.google_classroom.models import AidlClass
-
-        self._school_with_a_student()
-        self._start()
-        self._answer("🚦 Traffic Light Check")
-        self._answer("📖 The Highway Code")
-        self._sync()
-        # As it was before: the licence was a Stream post, which teachers see too.
-        row = AidlClass.objects.get()
-        (uid, entry), = row.licences.items()
-        self.fake.announcements["annold"] = "🎉 Well done, Zoya! ... Licence number: ..."
-        row.licences = {uid: {"id": "annold", "image": False}}
-        row.save(update_fields=["licences"])
-        self._sync()
-        self.assertNotIn("annold", self.fake.announcements)
-        self.assertEqual(AidlClass.objects.get().licences[uid]["kind"], "material")
-        self.assertEqual(len(self.fake.licence_items), 2)
-        self._sync()  # once
-        self.assertEqual(len(self.fake.licence_items), 2)
-
     def test_a_student_who_is_also_an_aidl_admin_still_gets_the_licence(self):
         self._school_with_a_student()
         self._start()
@@ -1086,8 +1004,6 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._sync()
         zoya = AIDLUser.objects.get(microsoft_id="google:s7")
         self.assertTrue(zoya.licence_issued)
-        (ids, _text, _topic), = self.fake.licence_items
-        self.assertEqual(ids, ["s7"])
 
     def test_renewal_needs_new_answers_on_the_renew_questions(self):
         # The policy questions still hold the answers given for the licence: a renewal must not reuse them.

@@ -1,5 +1,5 @@
 {% extends "teams_app/base.html" %}
-{% block title %}Team · AIDL{% endblock %}
+{% block title %}Student progress · AIDL{% endblock %}
 {% block body %}
 {% with tab="team" %}{% include "google_classroom/_nav.html" %}{% endwith %}
 
@@ -16,7 +16,9 @@
 
 <section class="box flat">
   {% if rows %}
-  <div class="scroll"><table>
+  <input type="search" id="find" placeholder="Search a student by name, email or status" aria-label="Search students" style="margin-bottom:12px">
+  <p id="none" class="muted" hidden>No student matches.</p>
+  <div class="scroll"><table id="people">
     <thead><tr><th>Learner</th><th>Class</th><th>Status</th><th>🚦</th><th>📖</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
@@ -40,6 +42,22 @@
   <p>No learners yet. <a href="{% url 'google-classroom-classes' %}">Add a class</a> and its students join.</p>
   {% endif %}
 </section>
+
+<script>
+(function () {
+  var find = document.getElementById("find");
+  if (!find) return;
+  var rows = [].slice.call(document.querySelectorAll("#people tbody tr"));
+  find.addEventListener("input", function () {
+    var q = find.value.trim().toLowerCase(), shown = 0;
+    rows.forEach(function (r) {
+      r.hidden = r.textContent.toLowerCase().indexOf(q) < 0;
+      if (!r.hidden) shown++;
+    });
+    document.getElementById("none").hidden = shown > 0;
+  });
+})();
+</script>
 
 {% if removed_people %}
 <section class="box flat">

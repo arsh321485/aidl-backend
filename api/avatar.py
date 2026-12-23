@@ -29,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from django.conf import settings
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone as django_timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
@@ -38,7 +39,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .models import AIDLUser, Organization
+from .models import AIDLUser
 
 logger = logging.getLogger(__name__)
 MAX_UPLOAD = 2 * 1024 * 1024
@@ -122,18 +123,13 @@ def _after_save(member: AIDLUser) -> None:
 
 def _return_url(member: AIDLUser) -> str:
     """Teams people go back to their AIDL page; Slack and Moodle people just close the tab
-    (their AIDL page is still open in the other one). Google Classroom students go back to
-    the AIDL class, where their licence is posted in Classwork.
+    (their AIDL page is still open in the other one). Google Classroom students go on to
+    their AIDL page, which shows the licence.
     Google Workspace people go back to Gmail, where AIDL is in the side panel; someone the
     admin added from outside the company has no panel, so they go back to their AIDL page,
     which then shows the licence."""
     if _is_classroom(member):
-        from integrations.google_classroom.models import AidlClass
-
-        link = (AidlClass.objects.filter(organization_id=str(member.organization_id))
-                .values_list("link", flat=True).first())
-        if link:
-            return link
+        return f"{settings.BACKEND_URL}{reverse('google-classroom-learn')}"
     if member.microsoft_id.startswith(("google:", "gworkspace:")):
         from integrations.google_workspace import links
         from integrations.google_workspace.mail import _has_panel, gmail_url
@@ -148,22 +144,6 @@ def _return_url(member: AIDLUser) -> str:
 
 def _is_classroom(member: AIDLUser) -> bool:
     return getattr(member, "provider", "") == "google_classroom" and bool(member.organization_id)
-
-
-def _classroom_step(member: AIDLUser) -> str:
-    """For a Google Classroom student: what their AIDL class is still preparing ("licence", "avatar" or
-    ""). While something is waiting, the school is synced now rather than at the next poll."""
-    if not (_is_classroom(member) and member.licence_issued):
-        return ""
-    from integrations.google_classroom import learners
-
-    org = Organization.objects.filter(pk=member.organization_id).first()
-    if org is None:
-        return ""
-    step = learners.classroom_step(org, member)
-    if step:
-        learners.sync_soon(org)
-    return step
 
 
 # ---------- views ----------
@@ -197,7 +177,7 @@ def avatar_api(request):
             config = None
         return Response({"name": member.full_name or member.email, "has_avatar": bool(member.avatar_data),
                          "config": config, "licensed": member.licence_issued, "return_url": _return_url(member),
-                         "locked": locked(member), "classroom_step": _classroom_step(member)})
+                         "locked": locked(member)})
     if locked(member):
         return Response({"detail": ALREADY_CHANGED}, status=status.HTTP_409_CONFLICT)
     raw = str(request.data.get("png") or "")
@@ -220,10 +200,7 @@ def avatar_api(request):
     _after_save(member)
     if member.microsoft_id.startswith("slack:"):
         message = "Your avatar is saved — your AI Driving License is in Slack."
-    elif _is_classroom(member):  # the licence is posted by a Classroom sync, started now (_classroom_step)
-        message = "Your avatar is saved. AIDL is now putting your AI Driving Licence in Google Classroom."
     else:
         message = "Your avatar is saved — your AI Driving Licence is ready in AIDL."
     return Response({"ok": True, "licensed": member.licence_issued, "return_url": _return_url(member),
-                     "locked": locked(member), "message": message if member.licence_issued else "Your avatar is saved.",
-                     "classroom_step": _classroom_step(member)})
+                     "locked": locked(member), "message": message if member.licence_issued else "Your avatar is saved."})
