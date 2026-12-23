@@ -108,10 +108,23 @@ class GoogleClassroomSignIn(TestCase):
         # The same browser opens the Admin Center without signing in again.
         self.assertContains(self.client.get("/api/google-classroom/admin/"), "Admin Center")
 
+    def test_admin_is_asked_for_an_avatar_only_until_the_account_has_one(self):
+        r = self._sign_in()
+        self.assertNotIn("has_avatar", r)
+        png = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJ"
+               "RU5ErkJggg==")
+        saved = self.client.post("/api/avatar/", {"token": r["avatar_token"], "png": png, "config": {"skin": "a"}},
+                                 content_type="application/json")
+        self.assertEqual(saved.status_code, 200, saved.content)
+        r = self._sign_in()  # any browser, any time later
+        self.assertEqual(r["has_avatar"], "1")
+        self.assertNotIn("avatar_token", r)
+
     def test_learner_gets_no_admin_center_link(self):
         self._sign_in()
         r = self._sign_in(sub="222", email="ravi@school.edu")
         self.assertNotIn("admin_center_url", r)
+        self.assertNotIn("avatar_token", r)
 
     def test_individual_gets_no_admin_center_link(self):
         r = self._sign_in(enroll_as="individual")

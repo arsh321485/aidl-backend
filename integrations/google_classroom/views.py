@@ -162,6 +162,14 @@ def _redirect(request, user: AIDLUser):
         open_url = f"{settings.BACKEND_URL.rstrip('/')}{reverse('google-classroom-open')}"
         query["admin_center_url"] = f"{open_url}?{urlencode({'email': user.email})}"
         query["open_admin_center"] = "1"
+        # The website asks a new admin for their avatar once: it's kept on their account, so
+        # another browser doesn't ask again. The token only lets the website save it.
+        if user.avatar_data:
+            query["has_avatar"] = "1"
+        else:
+            from api.avatar import _token as avatar_token
+
+            query["avatar_token"] = avatar_token(user)
     response = HttpResponseRedirect(f"{settings.AUTH_SUCCESS_REDIRECT}?{urlencode(query)}")
     return session.set_session(request, response, user) if user.organization_id else response
 
