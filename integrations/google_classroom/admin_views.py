@@ -85,8 +85,11 @@ def home(request, user, org):
     if setup:  # the school details come first
         return redirect(setup)
     auto_start(org, user)
-    return _render(request, user, org, "admin.html", **admin_center.home(org, user),
-                   learn_url=request.build_absolute_uri(reverse("google-classroom-learn")))
+    # Always the whole Admin Center, also after a setup step was opened from Classwork: that step's
+    # cookie (one step per page, a day long) used to leave this page empty.
+    return session.clear_focus_step(_render(
+        request, user, org, "admin.html", **{**admin_center.home(org, user), "focus_step": 0, "focus_title": ""},
+        learn_url=request.build_absolute_uri(reverse("google-classroom-learn"))))
 
 
 @_admin_page

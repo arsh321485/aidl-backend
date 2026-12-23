@@ -270,8 +270,7 @@ def classes_page(request):
         "data": classes.for_teacher(user), "connect_url": reverse("google-classroom-classes-connect"), "tab": "classes",
         "other_classes": classes.other_classes(user), "invite": _invite_context(user),
         "has_aidl_class": bool(classes.aidl_course_id(user.organization_id)),
-        "classroom_link": aidl_class.info(org)["link"] if (org := get_organization_for_user(user)) else "",
-        **session.focus_context(request)})
+        "classroom_link": aidl_class.info(org)["link"] if (org := get_organization_for_user(user)) else ""})
 
 
 @require_GET

@@ -586,6 +586,17 @@ class GoogleClassroomAidlClass(GoogleClassroomClasses):
         self.client.cookies["aidl_gclassroom_step"] = "4"
         self.assertContains(self.client.get("/api/google-classroom/admin/setup/"), "About how many students?")
 
+    def test_admin_center_is_never_empty_after_a_step_was_opened(self):
+        self._sign_in(granted=ALL_SCOPES)
+        self._details_done()
+        self.client.get("/api/google-classroom/admin/step/1/")
+        self.assertNotContains(self.client.get("/api/google-classroom/classes/"), "Step 1 · School details")
+        page = self.client.get("/api/google-classroom/admin/")
+        self.assertContains(page, "Invite students")
+        self.assertContains(page, "Export coverage")
+        self.assertNotContains(page, "Step 1 · School details")
+        self.assertEqual(self.client.cookies["aidl_gclassroom_step"].value, "")  # and the step is over
+
     def test_an_admin_action_updates_classroom_right_away(self):
         self._sign_in(granted=ALL_SCOPES)
         with mock.patch("integrations.google_classroom.google_oauth.refresh_access_token", return_value="access-9"):
