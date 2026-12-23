@@ -71,9 +71,11 @@ def _back(name: str, notice: str):
 
 
 def _render(request, user, org, template: str, **ctx):
+    # "Step n" on top only on the setup and policy pages, not on e.g. Student progress opened later.
+    in_step = template.startswith(("setup/", "policy/")) and template != "policy/logo.html"
     return render(request, f"google_classroom/{template}", {
         "user": None, "org": org, "person": user, "classroom_link": admin_center.aidl_class_info(org)["link"],
-        **session.focus_context(request),
+        **(session.focus_context(request) if in_step else {"focus_step": 0, "focus_title": ""}),
         "notice": request.GET.get("notice", "")[:300], **ctx})
 
 

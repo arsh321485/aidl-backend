@@ -398,8 +398,22 @@ def summary_text(org: Organization, steps: dict) -> str:
     lines += ["",
               f"📨 Invite students (select all students of your classes, or paste emails): "
               f"{_url('google-classroom-classes')}",
+              *([] if nxt else _done_links(org)),
               "", "Only teachers see this (it's a draft)."]
     return "\n".join(lines)
+
+
+def _done_links(org: Organization) -> list[str]:
+    """Once the setup is done: the admin pages with no Classwork item of their own. Only what
+    the school's plan includes, so no link opens a "paid feature" page."""
+    from . import school_directory
+
+    lines = [f"👥 Student progress (who has finished, licences): {_url('google-classroom-admin-team')}"]
+    if org.plan in ("basic", "enterprise"):
+        lines.append(f"🖼 School logo (on every card and licence): {_url('google-classroom-admin-logo')}")
+    if school_directory.allowed(org) and school_directory.school_domain(org):
+        lines.append(f"🌐 Add the whole school at once: {_url('google-classroom-admin-school')}")
+    return lines
 
 
 # --- the 5 steps (Classwork, teacher-only drafts) ---

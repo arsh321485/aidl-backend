@@ -586,10 +586,27 @@ class GoogleClassroomAidlClass(GoogleClassroomClasses):
         self.client.cookies["aidl_gclassroom_step"] = "4"
         self.assertContains(self.client.get("/api/google-classroom/admin/setup/"), "About how many students?")
 
+    def test_setup_done_post_links_only_what_the_plan_includes(self):
+        from integrations.google_classroom.aidl_class import summary_text
+
+        self._sign_in(granted=ALL_SCOPES)
+        org = Organization.objects.get()
+        done, not_done = {"details": True, "policy": True}, {"details": True, "policy": False}
+        progress, logo, school = "/admin/team/", "/admin/logo/", "/admin/school/"
+        for plan, shown in (("trial", (progress,)), ("basic", (progress, logo)),
+                            ("enterprise", (progress, logo, school))):
+            org.plan = plan
+            text = summary_text(org, done)
+            self.assertEqual([p for p in (progress, logo, school) if p in text], list(shown), plan)
+            self.assertNotIn("/admin/team/", summary_text(org, not_done))
+
     def test_admin_center_is_never_empty_after_a_step_was_opened(self):
         self._sign_in(granted=ALL_SCOPES)
         self._details_done()
         self.client.get("/api/google-classroom/admin/step/1/")
+        team = self.client.get("/api/google-classroom/admin/team/")
+        self.assertNotContains(team, "Step 1 · School details")
+        self.assertContains(team, "Coverage report")
         self.assertNotContains(self.client.get("/api/google-classroom/classes/"), "Step 1 · School details")
         page = self.client.get("/api/google-classroom/admin/")
         self.assertContains(page, "Invite students")

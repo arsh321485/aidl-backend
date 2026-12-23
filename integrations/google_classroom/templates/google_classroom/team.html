@@ -4,7 +4,10 @@
 {% with tab="team" %}{% include "google_classroom/_nav.html" %}{% endwith %}
 
 <section class="box">
-  <h1>Team progress</h1>
+  <div class="spread">
+    <h1>Student progress</h1>
+    <a class="btn sm" href="{% url 'google-classroom-admin-coverage' %}">⬇ Coverage report (CSV)</a>
+  </div>
   <p class="muted" style="margin-top:8px">{{ members }} learner{{ members|pluralize }} · {{ licensed }} licensed ·
     {{ traffic_light }} did the Traffic Light Check · {{ highway_code }} did the Highway Code · {{ not_started }} not started
     · {{ plan.used }} / {{ plan.limit }} seats{% if renewing %} · <b>{{ renewing }}</b> renewing{% endif %}{% if expired %} · <b style="color:#C5221F">{{ expired }}</b> expired{% endif %}</p>
