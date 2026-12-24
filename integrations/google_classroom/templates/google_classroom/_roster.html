@@ -1,0 +1,17 @@
+{# The AIDL class's students: from AIDL's own list first, then live (views.classes_roster), which adds who was invited. #}
+<p class="muted">{% if c.section %}{{ c.section }} · {% endif %}{% if c.room %}Room {{ c.room }} · {% endif %}{{ c.student_count }} student{{ c.student_count|pluralize }}{% if c.waiting_count %} · {{ c.waiting_count }} invited, waiting to join{% endif %}</p>
+{% if c.students or c.joining or c.waiting %}
+<div class="scroll" style="margin-top:8px"><table>
+  <thead><tr><th>Name</th><th>Email</th><th>AIDL</th></tr></thead>
+  <tbody>
+  {% for s in c.students %}<tr><td>{{ s.name|default:"—" }}</td><td>{{ s.email|default:"—" }}</td>
+    <td>{% if s.aidl_status == "added" %}✅ Learner{% elif s.aidl_status == "no_seat" %}⚠️ No free seat{% elif s.aidl_status == "other_org" %}In another AIDL organization{% elif s.aidl_status == "removed" %}Not in the programme{% elif s.aidl_status == "inactive" %}Switched off{% else %}—{% endif %}</td></tr>
+  {% endfor %}{% for s in c.joining %}<tr><td>{{ s.name|default:"—" }}</td><td>{{ s.email|default:"—" }}</td><td>⏳ Joined, adding to AIDL…</td></tr>
+  {% endfor %}{% for s in c.waiting %}<tr><td>{{ s.name|default:"Invited student" }}</td><td>{{ s.email|default:"—" }}</td><td>📨 Invited, waiting to join</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% if c.waiting_count > c.waiting|length %}<p class="muted" style="margin-top:6px">Showing {{ c.waiting|length }} of {{ c.waiting_count }} invited students.</p>{% endif %}
+{% if c.waiting %}<p class="muted" style="margin-top:6px">Invited students become learners when they press <b>Join</b> in Google's mail or in Google Classroom. This list updates by itself.</p>{% endif %}
+{% else %}
+<p class="muted" style="margin-top:8px">{% if c.live %}No students in this class yet.{% else %}No students have joined yet.<span data-checking> Checking invitations…</span>{% endif %}</p>
+{% endif %}

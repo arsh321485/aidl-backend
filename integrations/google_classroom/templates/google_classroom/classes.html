@@ -84,7 +84,7 @@
   <div class="spread">
     <div>
       <h2>{{ c.name }} {% if c.in_programme %}<span class="pill">✅ In AIDL</span>{% endif %}</h2>
-      <p class="muted">{% if c.section %}{{ c.section }} · {% endif %}{% if c.room %}Room {{ c.room }} · {% endif %}{{ c.student_count }} student{{ c.student_count|pluralize }}</p>
+      {% if not c.is_aidl %}<p class="muted">{% if c.section %}{{ c.section }} · {% endif %}{% if c.room %}Room {{ c.room }} · {% endif %}{{ c.student_count }} student{{ c.student_count|pluralize }}</p>{% endif %}
     </div>
     <div class="row" style="flex:0 0 auto">
       {% if not c.in_programme %}<form method="post" action="{% url 'google-classroom-classes-choose' %}">{% csrf_token %}
@@ -94,7 +94,9 @@
       {% if c.link %}<a class="btn sm" href="{{ c.link }}" target="_blank" rel="noopener">Open in Classroom ↗</a>{% endif %}
     </div>
   </div>
-  {% if c.students %}
+  {% if c.is_aidl %}
+  <div id="aidl-roster" aria-live="polite">{% include "google_classroom/_roster.html" %}</div>
+  {% elif c.students %}
   <details style="margin-top:8px"{% if forloop.first %} open{% endif %}>
     <summary>Students</summary>
     <div class="scroll"><table>
@@ -121,6 +123,36 @@
 {% endif %}
 {% endblock %}
 {% block script %}
+<script>
+// The AIDL class's list, live: invited students show at once, and become learners here when they press Join.
+(function () {
+  var box = document.getElementById("aidl-roster");
+  if (!box) return;
+  var started = Date.now(), timer = 0, last = "", busy = false;
+  function later() {
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(ask, Date.now() - started < 180000 ? 5000 : 20000);
+  }
+  function ask() {
+    if (busy) return;
+    busy = true;
+    fetch("{% url 'google-classroom-classes-roster' %}", { credentials: "same-origin" }).then(function (r) {
+      if (r.status === 403 || r.status === 404) return null;   // signed out: the next click says so
+      if (!r.ok) throw new Error(r.status);
+      return r.text().then(function (html) {
+        if (html !== last) { box.innerHTML = last = html; }
+        var note = box.querySelector("[data-checking]");
+        if (note) note.remove();                                // Google couldn't be asked just now
+        busy = false; later();
+      });
+    }).catch(function () { busy = false; later(); });
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { started = Date.now(); clearTimeout(timer); ask(); }
+  });
+  ask();
+})();
+</script>
 <script>
 // "Select all students": tick every class that still has students to invite (and untick them again).
 (function () {

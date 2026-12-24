@@ -1522,6 +1522,47 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertEqual(len(self.fake.invitations), 2)
         self.assertContains(resp, "0 students invited")
 
+    def test_invited_students_show_on_the_classes_page_until_they_join(self):
+        from integrations.google_classroom import classes, learners
+        from integrations.google_classroom.models import GoogleCredential
+
+        classes._people.clear()
+        self._school_with_a_student()
+        self._enterprise()
+        GoogleCredential.objects.update(scopes=f"{ALL_SCOPES} https://www.googleapis.com/auth/classroom.rosters")
+        self._sync()
+        roster = "/api/google-classroom/classes/roster/"
+        page = self.client.get("/api/google-classroom/classes/")
+        self.assertContains(page, 'id="aidl-roster"')
+        self.assertContains(page, "Zoya Khan")
+        # Invited: there straight away, with their name.
+        self.fake.invitations = [{"id": "i1", "courseId": "aidl2", "userId": "s9", "role": "STUDENT"},
+                                 {"id": "i2", "courseId": "aidl2", "userId": "t9", "role": "TEACHER"}]
+        self.fake.profiles = {"s9": {"name": {"fullName": "Aman <b>Verma"}, "emailAddress": "Aman@school.edu"}}
+        with mock.patch.object(learners, "sync_soon") as soon:
+            live = self.client.get(roster)
+        self.assertContains(live, "Aman &lt;b&gt;Verma")
+        self.assertContains(live, "aman@school.edu")
+        self.assertContains(live, "1 student · 1 invited, waiting to join")  # the invited teacher isn't a student
+        soon.assert_not_called()
+        # Pressed Join: a sync starts, and the next look shows a learner.
+        self.fake.invitations = []
+        self.fake.students["aidl2"].append({"userId": "s9", "profile": {"name": {"fullName": "Aman Verma"},
+                                                                        "emailAddress": "aman@school.edu"}})
+        with mock.patch.object(learners, "sync_soon") as soon:
+            self.assertContains(self.client.get(roster), "Joined, adding to AIDL")
+        soon.assert_called_once()
+        self._sync()
+        live = self.client.get(roster)
+        self.assertContains(live, "✅ Learner", count=2)
+        self.assertNotContains(live, "waiting to join")
+        # Google can't be asked: AIDL's own list still shows. Signed out: nothing.
+        with mock.patch.object(classes.classroom_api, "list_students",
+                               side_effect=classes.GoogleError("classroom_unreachable", "x")):
+            self.assertContains(self.client.get(roster), "Zoya Khan")
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(roster).status_code, 403)
+
     def test_bulk_invite_is_for_enterprise_only(self):
         from integrations.google_classroom.models import GoogleCredential
 

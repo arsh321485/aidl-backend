@@ -21,7 +21,10 @@ Step 3 rules:
 
 from __future__ import annotations
 
+import logging
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 from django.utils import timezone
 
@@ -31,6 +34,8 @@ from api.models import AIDLUser, Organization
 from . import classroom_api, google_oauth
 from .google_oauth import GoogleError, GoogleProfile
 from .models import GoogleCourse, GoogleCredential, GoogleStudent
+
+logger = logging.getLogger(__name__)
 
 PROVIDER = "google_classroom"
 
@@ -313,10 +318,83 @@ def for_teacher(user: AIDLUser) -> dict:
         "classes_in_programme": sum(1 for c in courses if c.in_programme),
         "classes": [{
             "id": c.course_id, "name": c.name, "section": c.section, "room": c.room, "link": c.link,
-            "student_count": c.student_count, "in_programme": c.in_programme,
+            "student_count": c.student_count, "in_programme": c.in_programme, "is_aidl": c.course_id == aidl,
             "students": students.get(c.course_id, []),
         } for c in courses],
     }
+
+
+# --- the AIDL class's list, live: who joined and who was invited but hasn't pressed Join yet ---
+
+WAITING_SHOWN = 25  # names shown; a whole school can have thousands of open invitations
+_tokens: dict[str, tuple[float, str]] = {}  # saved refresh token -> (good until, access token): the page asks often
+_people: dict[str, dict] = {}  # Google id -> {"name", "email"} of invited people
+
+
+def _access_token(cred: GoogleCredential) -> str:
+    until, token = _tokens.get(cred.refresh_token, (0, ""))
+    if time.monotonic() < until:
+        return token
+    refresh = open_refresh_token(cred.refresh_token)
+    if not refresh:
+        raise GoogleError("reconnect", "Connect Google Classroom first.")
+    token = google_oauth.refresh_access_token(refresh)
+    if len(_tokens) > 500:
+        _tokens.clear()
+    _tokens[cred.refresh_token] = (time.monotonic() + 1800, token)
+    return token
+
+
+def _person(token: str, gid: str) -> dict:
+    if gid not in _people:
+        try:
+            profile = classroom_api.get_user_profile(token, gid)
+        except GoogleError:  # shown without a name; asked again next time
+            return {"name": "", "email": ""}
+        if len(_people) > 5000:
+            _people.clear()
+        _people[gid] = {"name": (profile.get("name") or {}).get("fullName") or "",
+                        "email": (profile.get("emailAddress") or "").lower()}
+    return _people[gid]
+
+
+def live_roster(teacher: AIDLUser) -> dict | None:
+    """The AIDL class as for_teacher() shows it, plus what Google says right now: "waiting" (invited, not joined),
+    "waiting_count" and "joining" (just joined, not AIDL learners yet: a sync is started for them).
+    None when it isn't this teacher's class. When Google can't be asked: "live" False, and only AIDL's own list."""
+    from . import learners
+
+    found = next((c for c in for_teacher(teacher)["classes"] if c["is_aidl"]), None)
+    if found is None:
+        return None
+    found.update(live=False, waiting=[], waiting_count=0, joining=[])
+    cred = GoogleCredential.objects.filter(user_id=str(teacher.pk)).exclude(refresh_token="").first()
+    if cred is None:
+        return found
+    try:
+        token = _access_token(cred)
+        members = classroom_api.list_students(token, found["id"])
+        invited = [i["userId"] for i in classroom_api.list_invitations(token, found["id"])
+                   if i.get("role") == "STUDENT" and i.get("userId")]
+    except GoogleError as exc:
+        _tokens.pop(cred.refresh_token, None)
+        logger.info("google classroom: live class list not read (%s)", exc.code)
+        return found
+    here = {m.get("userId") for m in members}
+    known = {s["id"] for s in found["students"]}
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        waiting = list(pool.map(lambda gid: _person(token, gid), invited[:WAITING_SHOWN]))
+    found.update(
+        live=True, waiting=waiting, waiting_count=len(invited), student_count=len(here),
+        students=[s for s in found["students"] if s["id"] in here],
+        joining=[{"name": ((m.get("profile") or {}).get("name") or {}).get("fullName") or "",
+                  "email": (m.get("profile") or {}).get("emailAddress") or ""}
+                 for m in members if m.get("userId") not in known])
+    if here != known:  # someone joined or left: AIDL follows now, not at the next regular check
+        org = Organization.objects.filter(pk=teacher.organization_id, is_active=True).first()
+        if org is not None:
+            learners.sync_soon(org)
+    return found
 
 
 # --- step 3: invite the students of the teacher's other classes to the AIDL class ---

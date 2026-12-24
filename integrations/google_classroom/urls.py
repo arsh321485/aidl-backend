@@ -13,6 +13,7 @@ urlpatterns = [
     path("admin/setup/done/", setup_views.done, name="google-classroom-setup-done"),
     # step 2: classes + students
     path("classes/", views.classes_page, name="google-classroom-classes"),
+    path("classes/roster/", views.classes_roster, name="google-classroom-classes-roster"),
     path("classes/connect/", views.classes_connect, name="google-classroom-classes-connect"),
     path("classes/sync/", views.classes_sync, name="google-classroom-classes-sync"),
     path("classes/choose/", views.classes_choose, name="google-classroom-classes-choose"),

@@ -45,7 +45,7 @@ import time
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -273,6 +273,20 @@ def classes_page(request):
         "other_classes": classes.other_classes(user), "invite": _invite_context(user),
         "has_aidl_class": bool(classes.aidl_course_id(user.organization_id)),
         "classroom_link": aidl_class.info(org)["link"] if (org := get_organization_for_user(user)) else ""})
+
+
+@never_cache
+@require_GET
+def classes_roster(request):
+    """The AIDL class's card on the classes page, as it is in Google Classroom now. The page asks for it every few
+    seconds, so an invited student shows (and becomes a learner) without a refresh."""
+    user = session.signed_in(request)
+    if user is None or _teacher_refusal(user):
+        return HttpResponse(status=403)
+    course = classes.live_roster(user)
+    if course is None:
+        return HttpResponse(status=404)
+    return render(request, "google_classroom/_roster.html", {"c": course})
 
 
 @require_GET
