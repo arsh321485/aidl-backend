@@ -917,6 +917,9 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._start()
         self._sync()
         self.assertIn("has invited you to join AIDL", welcome())  # what Google's mail says
+        (item,) = [m for m in self.fake.materials.values() if m["title"].startswith("👋")]
+        self.assertNotIn("materials", item)  # no link: the cards are right below it
+        self.assertNotIn("http", item["description"])
         self.assertNotIn("1.", welcome())
         made = self.fake.created.count("👋 Welcome to AIDL · start here")
         with mock.patch("integrations.google_classroom.aidl_class.MAIL_SECONDS", 0):  # the mail has gone

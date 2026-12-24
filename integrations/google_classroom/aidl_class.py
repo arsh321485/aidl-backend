@@ -344,8 +344,7 @@ def _post_welcome(row: AidlClass, org: Organization, steps: dict, access_token: 
     text = mail_text(org)
     ids["welcome_v"], ids["welcome_posted"] = 0, timezone.now().isoformat()  # 0: the class text comes next
     item = classroom_api.create_class_material(
-        access_token, row.course_id, WELCOME_TITLE, text, topic_id=_topic(row, access_token),
-        link=classwork_url(row)).get("id", "")
+        access_token, row.course_id, WELCOME_TITLE, text, topic_id=_topic(row, access_token)).get("id", "")
     ids["welcome_item"] = _one_welcome(row, item, text, access_token)
     row.step_ids = ids
 
