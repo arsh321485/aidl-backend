@@ -43,6 +43,10 @@ TOPIC = "🎓 Your AI Driving Licence"
 GOT_IT = "✅ Got it"
 AGREE = "✅ I agree"
 LICENCE_ITEM_TITLE = "🪪 Get your AI Driving Licence"
+# What happens after the last card. Classroom can't show a loading message, so the cards and the welcome say it.
+LICENCE_NEXT = ("Please wait about 2 minutes while AIDL gets your licence ready, then refresh the Classwork page. "
+                f"“{LICENCE_ITEM_TITLE}” appears there: open it to make your avatar and get your licence.")
+CARDS_TEXT_VERSION = 2  # bump when the text around the cards changes: cards already out get it (answers stay)
 LICENCE_ITEM_VERSION = 3  # 3: an assignment only the students who finished every card see
 
 
@@ -71,12 +75,8 @@ def _cards(org: Organization) -> list[dict]:
                     "text": f"{rules}\n\nRead the rules, then answer “{AGREE}” and turn it in. "
                             "Your agreement is time-stamped and saved to your AIDL record.",
                     "image": card_image.image_url(f"aup-{n}", org)})
-    for card in out[:-1]:
-        card["text"] += ("\n\n⏳ After you turn it in, AIDL gets your next card ready. It appears in this class "
-                         "within about a minute: refresh the page if you don't see it yet.")
-    if out:
-        out[-1]["text"] += (f"\n\n🪪 This is your last card. After you turn it in, “{LICENCE_ITEM_TITLE}” appears in "
-                            "this class within about a minute: open it to make your avatar and get your licence.")
+    for card in out:  # on every card: students may do them in any order, so any can be their last
+        card["text"] += f"\n\n⏳ Was this your last card? {LICENCE_NEXT}"
     return out
 
 
@@ -416,8 +416,15 @@ def _publish_cards(row: AidlClass, org: Organization, token: str) -> int:
     if published:  # a teacher may have deleted a card in Classroom: publish it again
         live = {w["id"]: w for w in classroom_api.list_coursework(token, row.course_id)}
         published = {k: v for k, v in published.items() if v.get("id") in live}
-        titles = {c["key"]: c["title"] for c in _cards(org)}
+        cards = {c["key"]: c for c in _cards(org)}
+        titles = {k: c["title"] for k, c in cards.items()}
+        new_text = (row.step_ids or {}).get("cards_text_v") != CARDS_TEXT_VERSION
         for key, v in published.items():
+            if new_text and key in cards and cards[key]["version"] == v.get("version"):
+                try:
+                    classroom_api.update_coursework(token, row.course_id, v["id"], description=cards[key]["text"])
+                except GoogleError as exc:
+                    logger.info("google classroom: card text not updated (%s)", exc.code)
             if titles.get(key) and live[v["id"]].get("title") != titles[key]:  # renamed: answers stay
                 try:
                     classroom_api.update_coursework(token, row.course_id, v["id"], title=titles[key])
@@ -430,6 +437,7 @@ def _publish_cards(row: AidlClass, org: Organization, token: str) -> int:
                     logger.info("google classroom: card topic not set (%s)", exc.code)
             _assign(row, live[v["id"]], allowed, token)
         row.cards_tidied = _drop_copies(row, org, published, live, token)
+    row.step_ids = {**(row.step_ids or {}), "cards_text_v": CARDS_TEXT_VERSION}
     wanted = _cards(org)
     todo = [c for c in wanted if (published.get(c["key"]) or {}).get("version") != c["version"]]
     row.cards = published

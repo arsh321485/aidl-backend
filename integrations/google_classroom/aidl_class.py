@@ -261,19 +261,41 @@ def _publish(row: AidlClass, org: Organization, user: AIDLUser, access_token: st
 WELCOME_TITLE = "👋 Welcome to AIDL · start here"
 
 
-WELCOME_VERSION = 2  # bump when welcome_text() changes: classes already set up get the new text (no new mail)
+WELCOME_VERSION = 3  # bump when welcome_text() changes: classes already set up get the new text (no new mail)
+MAIL_SECONDS = 120  # how long a new welcome keeps mail_text(), so Google's mail is sent with it
 
 
 def welcome_text(org: Organization, steps: dict) -> str:
-    """Google also mails this text to the class's students, where no cards are around it: it must make
-    sense there too."""
-    lines = [f"Your admin at {org.name} has invited you to join AIDL, the AI Driving Licence programme.", ""]
+    """What students read in Classwork, with the cards below it."""
+    from .learners import LICENCE_NEXT
+
+    lines = [f"Welcome to AIDL, your AI Driving Licence from {org.name}.", ""]
     if steps.get("started"):
-        lines.append("Open it below to join in: your cards are in the class's Classwork tab. Finish them all to get "
-                     "your own AI Driving Licence.")
+        lines += ["1. Your cards are below in this topic. Start with 🚦 Traffic Light Check.",
+                  "2. Read each card and answer “✅ Got it” or “✅ I agree”, then press Turn in.",
+                  f"3. Finished every card? {LICENCE_NEXT}"]
     else:
-        lines.append("Your cards will appear in the class's Classwork tab as soon as your admin starts the programme.")
+        lines.append("Your teacher is still setting things up. Your cards will appear below in this topic.")
     return "\n".join(lines)
+
+
+def mail_text(org: Organization) -> str:
+    """Google mails a new item's text to the class, where no cards are below it. So the welcome is posted
+    with this text, and gets welcome_text() once the mail has gone (editing an item sends no mail)."""
+    return (f"Your admin at {org.name} has invited you to join AIDL, the AI Driving Licence programme.\n\n"
+            "Open it below to join in and start with your cards.")
+
+
+def _mail_going_out(ids: dict) -> bool:
+    from datetime import datetime, timedelta
+
+    from django.utils import timezone
+
+    try:
+        posted = datetime.fromisoformat(ids.get("welcome_posted") or "")
+    except ValueError:
+        return False
+    return timezone.now() < posted + timedelta(seconds=MAIL_SECONDS)
 
 
 def classwork_url(row: AidlClass) -> str:
@@ -301,6 +323,8 @@ def _post_welcome(row: AidlClass, org: Organization, steps: dict, access_token: 
     if not _welcome_wanted(row):  # no student yet: no students' topic in Classwork at all
         _take_down_welcome(row, ids, access_token)
         return
+    if item and not on_top and _mail_going_out(ids):
+        return  # still has the mail's text; sync_welcome changes it a little later
     text = welcome_text(org, steps)
     ids["welcome_v"] = WELCOME_VERSION
     if item:
@@ -315,6 +339,10 @@ def _post_welcome(row: AidlClass, org: Organization, steps: dict, access_token: 
         except GoogleError as exc:
             if exc.code != "not_found":
                 raise
+    from django.utils import timezone
+
+    text = mail_text(org)
+    ids["welcome_v"], ids["welcome_posted"] = 0, timezone.now().isoformat()  # 0: the class text comes next
     item = classroom_api.create_class_material(
         access_token, row.course_id, WELCOME_TITLE, text, topic_id=_topic(row, access_token),
         link=classwork_url(row)).get("id", "")

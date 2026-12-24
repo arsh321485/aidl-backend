@@ -834,26 +834,60 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._sync()
         self.assertEqual(len(self._licence_items()), 1)
 
-    def test_welcome_text_makes_sense_in_googles_mail(self):
+    def test_every_card_says_what_happens_after_the_last_one(self):
         from integrations.google_classroom.models import AidlClass
 
         self._school_with_a_student()
         self._start()
+        self._sync()
+        cards = [c for c in self.fake.coursework.values()]
+        self.assertTrue(all("Please wait about 2 minutes while AIDL gets your licence ready" in c["description"]
+                            for c in cards))
+        # Cards already out get the text once, and keep their answers (not made again).
+        ids, made = set(self.fake.coursework), len(self.fake.created)
+        for c in cards:
+            c["description"] = "old"
+        row = AidlClass.objects.get()
+        row.step_ids = {k: v for k, v in row.step_ids.items() if k != "cards_text_v"}
+        row.save(update_fields=["step_ids"])
+        self._sync()
+        self.assertTrue(all("Please wait about 2 minutes" in c["description"] for c in self.fake.coursework.values()))
+        self.assertEqual((set(self.fake.coursework), len(self.fake.created)), (ids, made))
+
+        def card_edits():
+            return sum(m == "PATCH" and "/courseWork/" in u for m, u in self.fake.calls)
+
+        edits = card_edits()
+        self.assertGreater(edits, 0)
+        self._sync()
+        self.assertEqual(card_edits(), edits)  # once, not on every check
+
+    def test_the_mail_invites_and_the_class_shows_the_steps(self):
+        from integrations.google_classroom.models import AidlClass
+
         def welcome():
             (w,) = [m for m in self.fake.materials.values() if m["title"].startswith("👋")]
-            return w
-        self.assertIn("has invited you to join AIDL", welcome()["description"])
-        self.assertNotIn("1.", welcome()["description"])
-        self.assertEqual(welcome()["materials"][0]["link"]["url"], "https://classroom.google.com/w/aidl2/t/all")
-        # A class set up before gets the new text without being posted (and mailed) again.
-        made = self.fake.created.count("👋 Welcome to AIDL · start here")
-        row = AidlClass.objects.get()
-        row.step_ids = {k: v for k, v in row.step_ids.items() if k != "welcome_v"}
-        row.save(update_fields=["step_ids"])
-        welcome()["description"] = "1. Your cards are below"
+            return w["description"]
+
+        self._school_with_a_student()
+        self._start()
         self._sync()
-        self.assertIn("has invited you to join AIDL", welcome()["description"])
-        self.assertEqual(self.fake.created.count("👋 Welcome to AIDL · start here"), made)
+        self.assertIn("has invited you to join AIDL", welcome())  # what Google's mail says
+        self.assertNotIn("1.", welcome())
+        made = self.fake.created.count("👋 Welcome to AIDL · start here")
+        with mock.patch("integrations.google_classroom.aidl_class.MAIL_SECONDS", 0):  # the mail has gone
+            self._sync()
+            self.assertIn("1. Your cards are below in this topic. Start with 🚦 Traffic Light Check.", welcome())
+            self.assertNotIn("invited", welcome())
+            # A class set up before gets the class text too.
+            row = AidlClass.objects.get()
+            row.step_ids = {**row.step_ids, "welcome_v": 2}
+            row.step_ids.pop("welcome_posted")
+            row.save(update_fields=["step_ids"])
+            next(m for m in self.fake.materials.values() if m["title"].startswith("👋"))["description"] = "invited"
+            self._sync()
+        self.assertIn("1. Your cards are below", welcome())
+        self.assertEqual(self.fake.created.count("👋 Welcome to AIDL · start here"), made)  # not mailed again
 
     def test_the_old_items_for_each_student_are_taken_down(self):
         from integrations.google_classroom.models import AidlClass
@@ -1035,7 +1069,7 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         created = self.fake.created
         self.assertGreater(len(created) - 1 - created[::-1].index("👋 Welcome to AIDL · start here"),
                            created.index("🚦 Traffic Light Check"))
-        self.assertIn("Finish them all", next(
+        self.assertIn("start with your cards", next(
             m for m in self.fake.materials.values() if m["title"].startswith("👋"))["description"])
 
     def test_the_students_topic_shows_only_once_a_student_joins(self):
