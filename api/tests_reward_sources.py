@@ -239,12 +239,57 @@ class AtollsReaderTests(TestCase):
             self.assertIn(s.country, deal_sites.COUNTRIES, s.name)
 
 
+def atolls_offer(code, title, shop="Kiwoko", slug="cupon-kiwoko", kind="code", ends=f"{NEXT_YEAR}-01-08T22:59:00Z",
+                 url="http://www.kiwoko.com/", **extra) -> dict:
+    return {"idPool": f"{shop}-{code}-{title}", "type": kind, "code": code, "title": title, "endTime": ends,
+            "isExclusive": False, "isExpired": False,
+            "retailer": {"name": shop, "rlpUrl": slug, "merchantUrl": url}, **extra}
+
+
+class AtollsOfferReaderTests(TestCase):
+    """The other layout (Radins, Kortingscode.nl, FOCUS Gutscheine, CupoNation UK/ES/SE/MX)."""
+
+    def test_shop_page_codes_even_when_the_data_row_follows_a_text_row_on_the_same_line(self):
+        import json
+
+        row = ["$", "$L1", None, {"page": {"vouchers": [
+            atolls_offer("BIENVENIDO15", "15% off"), atolls_offer(None, "Sale", kind="deal"),
+            atolls_offer("MINE10", "Only here", isExclusive=True), atolls_offer("OLD10", "Ended", isExpired=True),
+            atolls_offer("Unique Codes", "One each"), atolls_offer("NODATE5", "No end date", ends=""),
+            atolls_offer("OTHER5", "Another shop", shop="Temu", slug="cupon-temu")]}}]
+        data = 'a5:T9,<p>x\n  }a6:' + json.dumps(row) + "\n"
+        page = f"<script>self.__next_f.push([1,{json.dumps(data)}])</script>"
+        site = next(s for s in rs.SOURCES if s.name == "CupoNation ES")
+        found = rs.pick(site.read(page), timezone.now(), site)
+        self.assertEqual([(f.code, f.brand, f.link) for f in found],
+                         [("BIENVENIDO15", "Kiwoko", "https://www.kiwoko.com/"), ("NODATE5", "Kiwoko", "https://www.kiwoko.com/")])
+        self.assertEqual(found[0].ends_on.date().isoformat(), f"{NEXT_YEAR}-01-08")
+        self.assertIsNone(found[1].ends_on)
+
+    def test_main_page_gives_the_shops_in_order_once_each(self):
+        import json
+
+        data = {"props": {"widgets": [{"vouchers": [atolls_offer("A1", "x"), atolls_offer("B1", "x", "LG", "code-promo/lg/"),
+                                                    atolls_offer("A2", "y")]}]}}
+        page = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(data)}</script>'
+        self.assertEqual(rs.atolls_offer_shops(page), ["cupon-kiwoko", "code-promo/lg/"])
+        self.assertEqual(rs.atolls_offer_shops("<html>no data</html>"), [])
+
+    def test_a_tracking_link_is_never_used_as_the_shops_address(self):
+        self.assertEqual(rs._own_site("https://www.awin1.com/cread.php?awinmid=1"), "")
+        self.assertEqual(rs._own_site("https://mercadolibre.com/sec/33ieS8g"), "")
+        self.assertEqual(rs._own_site(None), "")
+        self.assertEqual(rs._own_site("https://www.lg.com/fr"), "https://www.lg.com/fr")
+
+
 class AtollsRunTests(TestCase):
     """run() for two countries' websites with their pages served from memory."""
 
     def setUp(self):
-        self.uk = next(s for s in rs.SOURCES if s.name == "hotukdeals")
-        self.de = next(s for s in rs.SOURCES if s.name == "mydealz")
+        self.uk = rs.Source("hotukdeals", "GB", "https://www.hotukdeals.com/vouchers/{slug}", rs.read_atolls,
+                            index="https://www.hotukdeals.com/vouchers")
+        self.de = rs.Source("mydealz", "DE", "https://www.mydealz.de/gutscheine/{slug}", rs.read_atolls,
+                            index="https://www.mydealz.de/gutscheine")
         self.pages = {
             self.uk.index: atolls_page(atolls_voucher("X", "x", shop="Very", slug="very.co.uk")),
             "https://www.hotukdeals.com/vouchers/very.co.uk": atolls_page(atolls_voucher("NEW20", "20% off"),
@@ -295,7 +340,7 @@ class AtollsRunTests(TestCase):
 
         out = StringIO()
         with mock.patch.object(rs, "fetch", side_effect=lambda url: self.pages.get(url)), \
-                mock.patch.object(rs, "PAUSE_SECONDS", 0):
+                mock.patch.object(rs, "PAUSE_SECONDS", 0), mock.patch.object(rs, "SOURCES", [self.uk, self.de]):
             call_command("fetch_reward_codes", "--source", "hotukdeals", stdout=out)
         self.assertIn("hotukdeals: 1 pages read, 2 codes", out.getvalue())
         self.assertNotIn("GrabOn", out.getvalue())

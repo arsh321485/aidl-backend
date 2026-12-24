@@ -6,8 +6,8 @@ saves them as RewardOffer rows for the website's country, so they show on the re
 people in that country:
 
 * India (GrabOn, CouponzGuru): the shops in STORES.
-* Other countries (ATOLLS_SITES: the Pepper deal communities such as mydealz and hotukdeals, Coupons.com and
-  CupoNation): one shared reader, because those websites share one layout. Their shops aren't listed here:
+* Other countries (ATOLLS_SITES: Coupons.com and CupoNation; ATOLLS_OFFER_SITES: the same company's websites in
+  its other layout, for Europe and Mexico): one reader per layout. Their shops aren't listed here:
   each day the agent takes the website's most popular shops (SHOPS_PER_SITE) from its main coupon page.
   The Philippines (SPOT.ph) and the Gulf + Egypt (the coupon.ae network: COUPONNET_SITES) work the same way,
   each with its own reader.
@@ -75,6 +75,7 @@ class Found:
     title: str
     ends_on: datetime | None = None  # end of the last valid day; None = no date given
     brand: str = ""  # the shop's name, when the page gives it (else the STORES name)
+    link: str = ""  # the shop's own website, when the page gives it
 
 
 @dataclass
@@ -241,6 +242,71 @@ def atolls_shops(page: str) -> list[str]:
     return out
 
 
+def _atolls_offers(page: str) -> list[dict]:
+    """The same company's other layout (Radins, Kortingscode.nl, FOCUS Gutscheine…): every offer object in the
+    page's data (one with a "code", a "title" and a "retailer"), once each, in page order. Main pages carry the
+    data in one __NEXT_DATA__ script, shop pages in "id:json" rows (which can follow a text row directly, without
+    a new line); what isn't JSON is skipped."""
+    seen, out = set(), []
+
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("retailer"), dict) and isinstance(o.get("title"), str) and "code" in o:
+                key = o.get("idPool") or (o["title"], str(o["code"]))
+                if key not in seen:
+                    seen.add(key)
+                    out.append(o)
+                return
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    whole = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    texts = [(whole.group(1), 0)] if whole else []
+    data = _page_data(page)
+    texts += [(data, m.end()) for m in re.finditer(r'(?<!["0-9a-f])[0-9a-f]+:(?=\["\$|\[\[|\[\{|\{")', data)]
+    for text, start in texts:
+        try:
+            row, _ = json.JSONDecoder().raw_decode(text, start)
+        except ValueError:
+            continue
+        walk(row)
+    return out
+
+
+def _own_site(url) -> str:
+    """The shop's own address from the page ("http://www.kiwoko.com/", "https://www.lg.com/fr"), as https; ""
+    when anything but a country or language follows it (it may be a tracking or affiliate link: "…/sec/33ieS8g")."""
+    m = re.fullmatch(r"https?://([a-z0-9.-]+\.[a-z]{2,}(?:/[a-z]{2}(?:[-_][a-zA-Z]{2})?)?/?)", url.strip()) if isinstance(url, str) else None
+    return f"https://{m.group(1)}" if m and len(url) <= 150 else ""
+
+
+def read_atolls_offers(page: str) -> list[Found]:
+    """Shop pages in that other layout: type "code" = a code to copy. Only the page's own shop, and no codes that
+    are exclusive to the coupon website or expired."""
+    offers = _atolls_offers(page)
+    names = [_clean(o["retailer"].get("name") or "") for o in offers]
+    shop = max(set(names), key=names.count) if names else ""
+    return [Found(_clean(o["code"]), _clean(o["title"]), _iso_day(o.get("endTime")), name,
+                  _own_site(o["retailer"].get("merchantUrl")))
+            for o, name in zip(offers, names)
+            if name == shop and o.get("type") == "code" and isinstance(o["code"], str)
+            and not o.get("isExclusive") and not o.get("isExpired")]
+
+
+def atolls_offer_shops(page: str) -> list[str]:
+    """The shops a main page in that other layout shows offers for, in order (retailer.rlpUrl)."""
+    out = []
+    for o in _atolls_offers(page):
+        url = o["retailer"].get("rlpUrl")
+        url = url.lstrip("/") if isinstance(url, str) else ""
+        if url and url not in out and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./_-]{0,120}", url):
+            out.append(url)
+    return out
+
+
 def shop_link(slug: str) -> str:
     """The shop's own website when the coupon page's address names it ("very.co.uk", mydealz's "otto-de");
     else "" (the rewards page then shows the code without a "Use it on" link). Never the coupon website's link."""
@@ -333,18 +399,13 @@ COUPONNET_SITES = [("Coupon.ae", "AE", "coupon.ae"), ("Coupon.bh", "BH", "coupon
 
 # Codes made for these coupon websites themselves ("cuponation20dez", "8HUKDEXP2026"): left out, like GrabOn's.
 ATOLLS_OWN_MARKS = ("CUPONATION", "MYDEALZ", "HUKD", "HOTUK", "DEALABS", "PEPPER", "CHOLLO", "PROMODESC",
-                    "COUPONSCOM", "PREISJ")
+                    "COUPONSCOM", "PREISJ", "ATOLLS", "RADINS", "KORTINGSCODE")
 
 # Countries outside India: (website name, country, shop page with {slug}, main coupon page). Same reader.
+# The Pepper communities (mydealz, hotukdeals, Dealabs, Chollometro, Pepper NL/PL, Pepperdeals.se,
+# Promodescuentos) were here until 2026-12-24: they refuse our servers (403 on Render and Contabo), so
+# ATOLLS_OFFER_SITES replaced them. Poland has no website we can read yet.
 ATOLLS_SITES = [
-    ("mydealz", "DE", "https://www.mydealz.de/gutscheine/{slug}", "https://www.mydealz.de/gutscheine"),
-    ("hotukdeals", "GB", "https://www.hotukdeals.com/vouchers/{slug}", "https://www.hotukdeals.com/vouchers"),
-    ("Dealabs", "FR", "https://www.dealabs.com/codes-promo/{slug}", "https://www.dealabs.com/codes-promo"),
-    ("Chollometro", "ES", "https://www.chollometro.com/cupones/{slug}", "https://www.chollometro.com/cupones"),
-    ("Pepper NL", "NL", "https://nl.pepper.com/kortingscode/{slug}", "https://nl.pepper.com/kortingscode"),
-    ("Pepper.pl", "PL", "https://www.pepper.pl/kupony/{slug}", "https://www.pepper.pl/kupony"),
-    ("Pepperdeals.se", "SE", "https://www.pepperdeals.se/rabattkoder/{slug}", "https://www.pepperdeals.se/rabattkoder"),
-    ("Promodescuentos", "MX", "https://www.promodescuentos.com/cupones/{slug}", "https://www.promodescuentos.com/cupones"),
     ("Coupons.com", "US", "https://www.coupons.com/{slug}", "https://www.coupons.com/"),
     ("CupoNation AU", "AU", "https://www.cuponation.com.au/{slug}", "https://www.cuponation.com.au/"),
     ("CupoNation NZ", "NZ", "https://www.cuponation.co.nz/{slug}", "https://www.cuponation.co.nz/"),
@@ -355,6 +416,17 @@ ATOLLS_SITES = [
     ("CupoNation BR", "BR", "https://www.cuponation.com.br/{slug}", "https://www.cuponation.com.br/"),
 ]
 
+# The same company's websites in its other layout (read_atolls_offers), same columns.
+ATOLLS_OFFER_SITES = [
+    ("FOCUS Gutscheine", "DE", "https://gutscheine.focus.de/{slug}", "https://gutscheine.focus.de/"),
+    ("CupoNation UK", "GB", "https://www.cuponation.co.uk/{slug}", "https://www.cuponation.co.uk/"),
+    ("Radins", "FR", "https://www.radins.com/{slug}", "https://www.radins.com/code-promo/"),
+    ("CupoNation ES", "ES", "https://www.cuponation.es/{slug}", "https://www.cuponation.es/"),
+    ("Kortingscode.nl", "NL", "https://www.kortingscode.nl/{slug}", "https://www.kortingscode.nl/"),
+    ("CupoNation SE", "SE", "https://www.cuponation.se/{slug}", "https://www.cuponation.se/"),
+    ("CupoNation MX", "MX", "https://www.cuponation.com.mx/{slug}", "https://www.cuponation.com.mx/"),
+]
+
 SOURCES = [
     Source("GrabOn", "IN", "https://www.grabon.in/{slug}-coupons/", read_grabon,
            own_marks=("GRAB", "GRB", "GON"), own_prefixes=("GB",)),
@@ -362,6 +434,8 @@ SOURCES = [
            own_marks=("GURU", "CGU", "CZG"), own_prefixes=("CZ", "CG")),
 ] + [Source(name, country, page, read_atolls, index=index, own_marks=ATOLLS_OWN_MARKS)
       for name, country, page, index in ATOLLS_SITES] + [
+    Source(name, country, page, read_atolls_offers, index=index, find_shops=atolls_offer_shops,
+           own_marks=ATOLLS_OWN_MARKS) for name, country, page, index in ATOLLS_OFFER_SITES] + [
     Source("SPOT.ph", "PH", "https://coupons.spot.ph/{slug}", read_spot, index="https://coupons.spot.ph/",
            find_shops=spot_shops, own_marks=("SPOT",)),
 ] + [Source(name, country, f"https://{host}/{{slug}}", read_couponnet, index=f"https://{host}/",
@@ -402,7 +476,7 @@ def save(source: Source, slug: str, found: list[Found], now: datetime) -> tuple[
     """Save one page's codes. Returns (added, updated)."""
     added = updated = 0
     for f in found:
-        brand, shop = STORES[slug] if slug in STORES and not source.index else (f.brand, shop_link(slug))
+        brand, shop = STORES[slug] if slug in STORES and not source.index else (f.brand, f.link or shop_link(slug))
         if not brand:
             continue
         row = RewardOffer.objects.filter(brand__iexact=brand, code__iexact=f.code).first()
