@@ -27,6 +27,7 @@ urlpatterns = [
     path("licence/", views.licence, name="google-classroom-licence"),
     path("licence/go/", views.licence_go, name="google-classroom-licence-go"),
     path("learn/", views.learn, name="google-classroom-learn"),
+    path("learn/status/", views.learn_status, name="google-classroom-learn-status"),
     path("learn/action/", views.learn_action, name="google-classroom-learn-action"),
     # step 5: Admin Center
     path("admin/", admin_views.home, name="google-classroom-admin"),

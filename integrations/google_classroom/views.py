@@ -41,6 +41,7 @@ Advanced "whole school" (every student is invited): school_views.py
 from __future__ import annotations
 
 import logging
+import time
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -517,11 +518,40 @@ def learn(request):
     # read yet, so read them now.
     row = None if user.licence_issued else AidlClass.objects.filter(organization_id=str(org.pk)).first()
     checking = bool(row and row.course_id and row.cards) and ctx["stage"] != "licence"
+    opened = time.time()
     if checking:
         learners.sync_soon(org)
     return render(request, "google_classroom/learner.html", {
-        **ctx, "person": user, "org": org, "user": None, "course": "", "checking": checking, "class_link": row.link if checking else "",
+        **ctx, "person": user, "org": org, "user": None, "course": "", "checking": checking,
+        "since": opened, "class_link": (aidl_class.classwork_url(row) or row.link) if checking else "",
         "notice": request.GET.get("notice", "")[:300]})
+
+
+@never_cache
+@require_GET
+def learn_status(request):
+    """The licence page asks this every few seconds while it checks a student's cards: {"done": every card is
+    in, "checked": the answers were read since the page opened (?since=)}."""
+    from api.employee_flow import stage
+
+    from . import learners
+    from .models import AidlClass
+
+    user = session.signed_in(request)
+    org = get_organization_for_user(user) if user else None
+    if user is None or org is None or user.role == AIDLUser.Role.ADMIN or user.slack_left_at:
+        return JsonResponse({"signed_out": True}, status=403)
+    if user.licence_issued or stage(user, org) == "licence":
+        return JsonResponse({"done": True, "checked": True})
+    try:
+        since = float(request.GET.get("since", ""))
+    except ValueError:
+        since = time.time()
+    row = AidlClass.objects.filter(organization_id=str(org.pk)).first()
+    checked = bool(row) and learners.answers_read_since(row, since)
+    if not checked:
+        learners.sync_soon(org)
+    return JsonResponse({"done": False, "checked": checked, "now": time.time()})
 
 
 @never_cache

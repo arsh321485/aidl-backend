@@ -261,7 +261,7 @@ def _publish(row: AidlClass, org: Organization, user: AIDLUser, access_token: st
 WELCOME_TITLE = "👋 Welcome to AIDL · start here"
 
 
-WELCOME_VERSION = 3  # bump when welcome_text() changes: classes already set up get the new text (no new mail)
+WELCOME_VERSION = 4  # bump when welcome_text() changes: classes already set up get the new text (no new mail)
 MAIL_SECONDS = 120  # how long a new welcome keeps mail_text(), so Google's mail is sent with it
 
 

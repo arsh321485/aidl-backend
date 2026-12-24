@@ -15,8 +15,8 @@ sync(org) then, with the teacher's stored Google access:
      api.employee_flow.stage); an answer given early counts once the student
      reaches that card
   4. issues the licence when every card is done (api.licensing). The class has one
-     "🪪 Get your AI Driving Licence" item, shown only to the students who finished every card: its
-     link opens AIDL, where each student signs in and makes their avatar and gets their own licence.
+     "🪪 Get your AI Driving Licence" item, always there: its link opens AIDL, which checks the
+     student's cards, and once all are done they make their avatar and get their own licence.
      (One item per student filled the teacher's Classwork: Classroom shows teachers every one of them.)
 
 Google Classroom doesn't tell apps when a student answers, so sync runs:
@@ -43,11 +43,15 @@ TOPIC = "🎓 Your AI Driving Licence"
 GOT_IT = "✅ Got it"
 AGREE = "✅ I agree"
 LICENCE_ITEM_TITLE = "🪪 Get your AI Driving Licence"
-# What happens after the last card. Classroom can't show a loading message, so the cards and the welcome say it.
-LICENCE_NEXT = ("Please wait about 2 minutes while AIDL gets your licence ready, then refresh the Classwork page. "
-                f"“{LICENCE_ITEM_TITLE}” appears there: open it to make your avatar and get your licence.")
-CARDS_TEXT_VERSION = 2  # bump when the text around the cards changes: cards already out get it (answers stay)
-LICENCE_ITEM_VERSION = 3  # 3: an assignment only the students who finished every card see
+# What to do after the last card, on every card and in the welcome (Classroom can't show a message by itself).
+LICENCE_NEXT = (f"Open “{LICENCE_ITEM_TITLE}” in Classwork: AIDL checks your cards there, then you make your "
+                "avatar and get your licence.")
+CARDS_TEXT_VERSION = 3  # bump when the text around the cards changes: cards already out get it (answers stay)
+LICENCE_ITEM_VERSION = 4  # 4: always there for every student; its page says when cards are left
+LICENCE_ITEM_TEXT = ("Finished all your cards? Open the link and sign in with your school Google account. AIDL checks "
+                     "your cards, then you make your avatar and get your own AI Driving Licence.\n\nCards left? The "
+                     "page tells you to complete them first. You can come back here any time to see or download "
+                     "your licence.")
 
 
 def _cards(org: Organization) -> list[dict]:
@@ -195,6 +199,10 @@ def _sync(org: Organization) -> dict:
         from .aidl_class import sync_welcome, welcome_on_top
 
         if _ready(org):
+            try:
+                _sync_licence_item(row, token)  # before the cards: Classwork lists the newest first, so it's last
+            except GoogleError as exc:  # tried again next sync
+                logger.warning("google classroom: licence item failed for org %s: %s", org.pk, exc.code)
             counts["cards_published"] = _publish_cards(row, org, token)
         if counts["cards_published"] or getattr(row, "cards_tidied", False):
             welcome_on_top(row, org, owner, token)
@@ -203,10 +211,6 @@ def _sync(org: Organization) -> dict:
         if _ready(org):
             counts["renewal_questions"] = _publish_renewals(row, org, token)
             counts["answers"], counts["licences"] = _read_answers(row, org, token)
-        try:
-            _sync_licence_item(row, token)  # after the answers: who just finished sees it straight away
-        except GoogleError as exc:  # tried again next sync
-            logger.warning("google classroom: licence item failed for org %s: %s", org.pk, exc.code)
         from .aidl_class import sync_progress_item
 
         sync_progress_item(row, org, owner, token)  # classes set up before this item existed get it too
@@ -574,6 +578,7 @@ def _read_answers(row: AidlClass, org: Organization, token: str) -> tuple[int, i
     from api.employee_flow import stage
     from api.licensing import acknowledge, acknowledged_items, issue_licence_if_ready
 
+    read_at = timezone.now().isoformat()
     answered = _answered(row, token)
     renew_answered = _renewal_answered(row, token)
     gids = set().union(*answered.values(), *(a for r in renew_answered.values() for a in r.values()))
@@ -609,7 +614,18 @@ def _read_answers(row: AidlClass, org: Organization, token: str) -> tuple[int, i
         if stage(user, org) == "licence" and not user.licence_issued:
             if issue_licence_if_ready(user, org) == "issued":
                 licences += 1
+    row.step_ids = {**(row.step_ids or {}), "answers_read": read_at}  # the licence page waits for this
     return acks, licences
+
+
+def answers_read_since(row: AidlClass, since: float) -> bool:
+    """Has a sync read the class's answers after this moment (Unix time)?"""
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat((row.step_ids or {}).get("answers_read") or "").timestamp() >= since
+    except ValueError:
+        return False
 
 
 # ---------- the licence: one Classwork item for the whole class ----------
@@ -620,13 +636,14 @@ LICENCE_TITLE = "🪪 Your AI Driving Licence"
 
 
 def _sync_licence_item(row: AidlClass, token: str) -> None:
-    """One "Get your AI Driving Licence" item in the students' topic, shown only to the students who finished
-    every card. An assignment, not a material: Google lets apps change who sees an assignment, so it stays one
-    item for the teacher. Items from before (one per student, or one the whole class saw from the start) go."""
+    """One "Get your AI Driving Licence" item in the students' topic, always there for every student the plan let
+    in. Its page (views.learn) checks their cards and says when some are left. An assignment, not a material:
+    Google lets apps change who sees an assignment. Items from before (one per student, or a material) go."""
     from .aidl_class import _url
 
     ids = dict(row.step_ids or {})
-    if ids.get("licence_v") != LICENCE_ITEM_VERSION:
+    new_version = ids.get("licence_v") != LICENCE_ITEM_VERSION
+    if new_version:
         for old in classroom_api.list_materials(token, row.course_id):
             if old.get("title") == LICENCE_ITEM_TITLE:
                 try:
@@ -634,28 +651,21 @@ def _sync_licence_item(row: AidlClass, token: str) -> None:
                 except GoogleError as exc:
                     if exc.code != "not_found":
                         raise
-        ids["licence_v"], ids["licence_item"] = LICENCE_ITEM_VERSION, ""
-        row.step_ids = ids
     if row.licences:
         _remove_student_items(row, token)
 
-    done = _finished_students(row)
-    if not done and not ids.get("licence_item"):
-        return
+    allowed = allowed_students(row)
+    if not allowed:
+        return  # no student yet; an item already there stays as it is, like the cards
     items = [w for w in classroom_api.list_coursework(token, row.course_id) if w.get("title") == LICENCE_ITEM_TITLE]
     keep = next((w for w in items if w["id"] == ids.get("licence_item")), items[0] if items else None)
-    if not done:  # the only ones who had finished left the class
-        if keep:
-            _delete_question(row, keep["id"], token)
-        ids["licence_item"] = ""
-    elif keep is None:
+    topic_id = row.cards_topic_id or _topic(row, token)
+    if keep is None:
         body = {"title": LICENCE_ITEM_TITLE, "workType": "ASSIGNMENT", "state": "PUBLISHED",
-                "description": "🎉 You've finished all your cards! Open the link and sign in with your school Google "
-                               "account to make your avatar and get your own AI Driving Licence. You can come back "
-                               "here any time to see or download it.",
-                "assigneeMode": "INDIVIDUAL_STUDENTS", "individualStudentsOptions": {"studentIds": sorted(done)}}
-        if row.cards_topic_id:
-            body["topicId"] = row.cards_topic_id
+                "description": LICENCE_ITEM_TEXT,
+                "assigneeMode": "INDIVIDUAL_STUDENTS", "individualStudentsOptions": {"studentIds": sorted(allowed)}}
+        if topic_id:
+            body["topicId"] = topic_id
         link = _url("google-classroom-licence")
         try:
             made = classroom_api.create_coursework(token, row.course_id,
@@ -669,24 +679,16 @@ def _sync_licence_item(row: AidlClass, token: str) -> None:
         ids["licence_item"] = made.get("id", "")
     else:
         ids["licence_item"] = keep["id"]
-        _assign(row, keep, done, token)
-        if row.cards_topic_id and keep.get("topicId") != row.cards_topic_id:  # the topic was made again
+        _assign(row, keep, allowed, token)
+        changes = {**({"description": LICENCE_ITEM_TEXT} if new_version else {}),
+                   **({"topicId": topic_id} if topic_id and keep.get("topicId") != topic_id else {})}
+        if changes:
             try:
-                classroom_api.update_coursework(token, row.course_id, keep["id"], topicId=row.cards_topic_id)
+                classroom_api.update_coursework(token, row.course_id, keep["id"], **changes)
             except GoogleError as exc:
-                logger.info("google classroom: licence item topic not set (%s)", exc.code)
+                logger.info("google classroom: licence item not updated (%s)", exc.code)
+    ids["licence_v"] = LICENCE_ITEM_VERSION
     row.step_ids = ids
-
-
-def _finished_students(row: AidlClass) -> set[str]:
-    """Google ids of the AIDL class's students who finished every card (they have their licence)."""
-    from .models import GoogleStudent
-
-    here = {s.aidl_user_id: s.google_user_id for s in GoogleStudent.objects.filter(
-        organization_id=row.organization_id, course_id=row.course_id).exclude(aidl_user_id="")}
-    return {here[str(pk)] for pk in AIDLUser.objects.filter(
-        pk__in=list(here), organization_id=row.organization_id, is_active=True, slack_left_at__isnull=True,
-        licence_issued=True).values_list("pk", flat=True)}
 
 
 def _remove_student_items(row: AidlClass, token: str) -> None:

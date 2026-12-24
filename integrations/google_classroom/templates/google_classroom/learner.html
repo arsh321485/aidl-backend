@@ -2,14 +2,65 @@
 {% block title %}My AI Driving Licence · AIDL{% endblock %}
 {% block body %}
 {% if checking %}
-<section class="box flat">
-  <h2>🪪 Your licence isn't ready yet</h2>
-  <p>Finish all your cards in Google Classroom first. Just turned in the last one? AIDL is checking your answers now, which takes about a minute.</p>
-  <div class="row">
-    <a class="btn go" href="{% url 'google-classroom-learn' %}">↻ Check again</a>
-    {% if class_link %}<a class="btn" href="{{ class_link }}">Open my cards in Google Classroom</a>{% endif %}
+<style>
+.spin { width:34px; height:34px; border:4px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin 1s linear infinite; flex:none; }
+@keyframes spin { to { transform:rotate(360deg); } }
+</style>
+<section class="box flat" id="checking" role="status">
+  <div class="row" style="flex-wrap:nowrap">
+    <div class="spin" aria-hidden="true"></div>
+    <div><h2>⏳ Checking your cards…</h2>
+      <p>This usually takes less than a minute. Keep this page open: it moves on by itself.</p>
+      <p id="slow" class="muted" hidden>It's taking a little longer than usual. We're still checking.</p></div>
   </div>
 </section>
+<section class="box flat" id="cards-left" role="status" hidden>
+  <h2>📚 Complete all your cards first</h2>
+  <p>You still have cards to finish. Open each card in Google Classroom, choose the answer and press <b>Turn in</b>.
+    Then come back here: this page checks again by itself.</p>
+  <div class="row">
+    {% if class_link %}<a class="btn go" href="{{ class_link }}" target="_blank" rel="noopener">Open my cards in Google Classroom</a>{% endif %}
+    <button class="btn" type="button" id="again">↻ Check again</button>
+  </div>
+</section>
+<script>
+(function () {
+  var url = "{% url 'google-classroom-learn-status' %}", since = "{{ since|stringformat:'.3f' }}";
+  var checking = document.getElementById("checking"), left = document.getElementById("cards-left");
+  var slow = document.getElementById("slow"), started = Date.now(), timer = 0, busy = false;
+  function show(isChecking) { checking.hidden = !isChecking; left.hidden = isChecking; }
+  function next() {
+    slow.hidden = Date.now() - started < 60000;
+    timer = setTimeout(ask, Date.now() - started < 180000 ? 3000 : 15000);
+  }
+  function ask() {
+    busy = true;
+    fetch(url + "?since=" + since, { credentials: "same-origin" }).then(function (r) {
+      if (r.status === 403) { location.reload(); return; }
+      return r.json().then(function (d) {
+        busy = false;
+        if (d.done) location.reload();        // the avatar step, or the licence
+        else if (d.checked) show(false);      // read, and cards are left
+        else next();
+      });
+    }).catch(function () { busy = false; next(); });
+  }
+  function again() {                           // the server's clock, not this computer's
+    if (busy || left.hidden) return;
+    busy = true;
+    fetch(url, { credentials: "same-origin" }).then(function (r) {
+      if (r.status === 403) { location.reload(); return; }
+      return r.json().then(function (d) {
+        if (d.done) { location.reload(); return; }
+        since = d.now; started = Date.now(); slow.hidden = true; show(true); ask();
+      });
+    }).catch(function () { busy = false; });
+  }
+  document.getElementById("again").addEventListener("click", again);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) again(); });
+  ask();
+})();
+</script>
 {% elif welcome %}
 <section class="box">
   <h1>👋 Hi {{ first }}, welcome to your AI Driving Licence</h1>

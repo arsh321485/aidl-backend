@@ -765,7 +765,9 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._school_with_a_student()
         self._start()
         cards = list(self.fake.coursework.values())
-        self.assertEqual([c["title"] for c in cards], ["📖 The Highway Code", "🚦 Traffic Light Check"])  # TL on top
+        self.assertEqual([c["title"] for c in cards], ["🪪 Get your AI Driving Licence", "📖 The Highway Code",
+                                                       "🚦 Traffic Light Check"])  # TL on top, the licence last
+        cards = cards[1:]
         self.assertTrue(all(c["workType"] == "MULTIPLE_CHOICE_QUESTION" and c["state"] == "PUBLISHED"
                             for c in cards))
         self.assertIn({"topicId": "t2", "name": "🎓 Your AI Driving Licence"}, self.fake.topics)
@@ -792,47 +794,84 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
             cid = next(i for i, c in self.fake.coursework.items() if c["title"] == title)
             self.fake.submissions[cid] += [{**self.fake.submissions[cid][0], "userId": g} for g in gids[1:]]
 
-    def test_the_licence_item_shows_only_to_who_finished_every_card(self):
+    def test_the_licence_item_is_always_there_for_every_student(self):
         self._school_with_a_student()
-        self.fake.students["aidl2"].append({"userId": "s8", "profile": {"name": {"fullName": "Ali Raza"},
-                                                                        "emailAddress": "ali@school.edu"}})
         self._start()
         self._sync()
-        self.assertEqual(self._licence_items(), [])  # nobody finished: only the welcome and the cards
-        self._answer("🚦 Traffic Light Check")
-        self._sync()
-        self.assertEqual(self._licence_items(), [])  # one card left
-        welcomes = self.fake.created.count("👋 Welcome to AIDL · start here")
-        self._finish("s7")
-        self._sync()
-        (item,) = self._licence_items()
+        (item,) = self._licence_items()  # before any card is done
         self.assertEqual((item["workType"], item["state"], item["topicId"]), ("ASSIGNMENT", "PUBLISHED", "t2"))
-        self.assertEqual((item["assigneeMode"], item["individualStudentsOptions"]),
-                         ("INDIVIDUAL_STUDENTS", {"studentIds": ["s7"]}))
+        self.assertEqual(item["individualStudentsOptions"], {"studentIds": ["s7"]})
         self.assertEqual(item["materials"][0]["link"]["url"], "https://backend.test/api/google-classroom/licence/")
+        created = self.fake.created  # Classwork lists the newest first: welcome, cards, licence
+        self.assertLess(created.index("🪪 Get your AI Driving Licence"), created.index("📖 The Highway Code"))
+        made = len(created)
+        self.fake.students["aidl2"].append({"userId": "s8", "profile": {"name": {"fullName": "Ali Raza"},
+                                                                        "emailAddress": "ali@school.edu"}})
+        self._sync()
         self._finish("s7", "s8")
         self._sync()
-        self._sync()
-        (item,) = self._licence_items()  # two licences, still one item
+        (item,) = self._licence_items()
         self.assertEqual(item["individualStudentsOptions"], {"studentIds": ["s7", "s8"]})
-        self.assertEqual(self.fake.created.count("🪪 Get your AI Driving Licence"), 1)
-        self.assertEqual(self.fake.created.count("👋 Welcome to AIDL · start here"), welcomes)  # no new welcome mail
+        self.assertEqual(len(self.fake.created), made)  # nothing posted (or mailed) again
 
-    def test_the_licence_item_everyone_saw_is_replaced(self):
+    def test_the_licence_item_only_finishers_saw_opens_up_for_everyone(self):
         from integrations.google_classroom.models import AidlClass
 
         self._school_with_a_student()
         self._start()
+        self.fake.students["aidl2"].append({"userId": "s8", "profile": {"name": {"fullName": "Ali Raza"},
+                                                                        "emailAddress": "ali@school.edu"}})
+        (item,) = self._licence_items()
+        item.update(description="old", individualStudentsOptions={"studentIds": ["s7"]})
         self.fake.materials["everyone"] = {"title": "🪪 Get your AI Driving Licence", "description": ""}
         row = AidlClass.objects.get()
-        row.step_ids = {**row.step_ids, "licence_item": "everyone", "licence_v": 2}
+        row.step_ids = {**row.step_ids, "licence_v": 3}
         row.save(update_fields=["step_ids"])
+        made = len(self.fake.created)
         self._sync()
         self.assertNotIn("everyone", self.fake.materials)
-        self.assertEqual(self._licence_items(), [])
-        self._finish("s7")
-        self._sync()
-        self.assertEqual(len(self._licence_items()), 1)
+        (item,) = self._licence_items()
+        self.assertEqual(item["individualStudentsOptions"], {"studentIds": ["s7", "s8"]})
+        self.assertIn("complete them first", item["description"])
+        self.assertEqual(len(self.fake.created), made)  # the same item
+
+    def test_the_licence_page_checks_the_cards_by_itself(self):
+        import time as clock
+
+        from integrations.google_classroom import learners
+
+        self._school_with_a_student()
+        self._start()
+        teacher = self.client.cookies.copy()
+        self._sign_in(sub="s7", email="zoya@school.edu")
+        student = self.client.cookies.copy()
+
+        def ask(since=""):
+            self.client.cookies = student
+            return self.client.get("/api/google-classroom/learn/status/", {"since": since})
+
+        def sync():
+            self.client.cookies = teacher
+            self._sync()
+
+        opened = clock.time()
+        with mock.patch.object(learners, "sync_soon") as soon:
+            first = ask(opened).json()
+        soon.assert_called_once()
+        self.assertEqual((first["done"], first["checked"]), (False, False))
+        self.client.cookies = teacher
+        self._answer("🚦 Traffic Light Check")
+        sync()
+        second = ask(opened).json()
+        self.assertEqual((second["done"], second["checked"]), (False, True))
+        self.assertFalse(ask().json()["checked"])  # "Check again" reads them anew
+        self._answer("📖 The Highway Code")
+        sync()
+        self.assertTrue(ask(opened).json()["done"])
+        self.client.cookies = teacher  # an admin's sign-in, or none, tells nothing
+        self.assertEqual(self.client.get("/api/google-classroom/learn/status/").status_code, 403)
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get("/api/google-classroom/learn/status/").status_code, 403)
 
     def test_every_card_says_what_happens_after_the_last_one(self):
         from integrations.google_classroom.models import AidlClass
@@ -840,18 +879,23 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._school_with_a_student()
         self._start()
         self._sync()
-        cards = [c for c in self.fake.coursework.values()]
-        self.assertTrue(all("Please wait about 2 minutes while AIDL gets your licence ready" in c["description"]
-                            for c in cards))
+        def cards():
+            return [c for c in self.fake.coursework.values() if c["workType"] == "MULTIPLE_CHOICE_QUESTION"]
+
+        def told():
+            return all("Open “🪪 Get your AI Driving Licence” in Classwork" in c["description"] for c in cards())
+
+        self.assertEqual(len(cards()), 2)
+        self.assertTrue(told())
         # Cards already out get the text once, and keep their answers (not made again).
         ids, made = set(self.fake.coursework), len(self.fake.created)
-        for c in cards:
+        for c in cards():
             c["description"] = "old"
         row = AidlClass.objects.get()
         row.step_ids = {k: v for k, v in row.step_ids.items() if k != "cards_text_v"}
         row.save(update_fields=["step_ids"])
         self._sync()
-        self.assertTrue(all("Please wait about 2 minutes" in c["description"] for c in self.fake.coursework.values()))
+        self.assertTrue(told())
         self.assertEqual((set(self.fake.coursework), len(self.fake.created)), (ids, made))
 
         def card_edits():
@@ -913,8 +957,9 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._sign_in(sub="s7", email="zoya@school.edu")
         with mock.patch.object(learners, "sync_soon") as soon:
             page = self.client.get("/api/google-classroom/learn/")
-        self.assertContains(page, "Your licence isn&#x27;t ready yet" if b"isn&#x27;t" in page.content
-                            else "Your licence isn't ready yet")
+        self.assertContains(page, "Checking your cards")
+        self.assertContains(page, "Complete all your cards first")
+        self.assertContains(page, "https://classroom.google.com/w/aidl2/t/all")
         soon.assert_called_once()  # answers just turned in are read now
         student, self.client.cookies = self.client.cookies, teacher
         self._answer("🚦 Traffic Light Check")
@@ -923,7 +968,7 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.client.cookies = student
         page = self.client.get("/api/google-classroom/learn/")
         self.assertContains(page, "One last step: your licence avatar")
-        self.assertNotContains(page, "ready yet")
+        self.assertNotContains(page, "Checking your cards")
         self._save_avatar("google:s7")
         page = self.client.get("/api/google-classroom/learn/")
         self.assertContains(page, AIDLUser.objects.get(microsoft_id="google:s7").licence_number)
@@ -1088,7 +1133,7 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertEqual((welcome["state"], welcome["topicId"]), ("PUBLISHED", topic))
         self.assertNotIn("assigneeMode", welcome)  # all students
         self.assertNotIn("Teachers", welcome["description"])  # for students only
-        self.assertEqual(len(self.fake.coursework), 2)  # and their cards
+        self.assertEqual(len(self.fake.coursework), 3)  # their cards and the licence item
         self._sync()  # once
         self.assertEqual(sum(1 for m in self.fake.materials.values() if m["title"].startswith("👋")), 1)
 
@@ -1182,7 +1227,7 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         del self.fake.coursework[tl]
         self._sync()
         titles = sorted(c["title"] for c in self.fake.coursework.values())
-        self.assertEqual(titles, ["📖 The Highway Code", "🚦 Traffic Light Check"])
+        self.assertEqual(titles, ["📖 The Highway Code", "🚦 Traffic Light Check", "🪪 Get your AI Driving Licence"])
 
     def test_a_deleted_cards_topic_is_made_again_with_the_cards_in_it(self):
         self._school_with_a_student()
