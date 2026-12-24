@@ -109,7 +109,6 @@ def team(org: Organization) -> dict:
     # "licensed" = licences that are valid and need nothing: renewing and expired are counted apart
     data["licensed"] = max(0, data.get("licensed", 0) - data["renewing"] - data["expired"])
     data["rows"].sort(key=lambda r: {"expired": 0, "renewing": 1}.get(r.get("licence_state"), 2))
-    data["removed_people"] = list(licensing.removed_learners(org).order_by("full_name"))
     data["plan"] = usage(org)
     data["unlimited"] = plan_limits.summary(org)["students_limit"] is None  # Advanced
     return data

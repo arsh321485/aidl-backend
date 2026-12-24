@@ -99,10 +99,14 @@ def _fetch(user: AIDLUser, cred: GoogleCredential, access_token: str) -> int:
             "student_count": len(students),
             "synced_at": now,
         })
-        gone_students = _save_students(org_id, c["id"], students, now)
-        if course.in_programme and _allowed(org_id, c["id"]):
-            _left(org_id, gone_students)  # taken out of the class in Google Classroom: out of AIDL too
+        gone_rows = _save_students(org_id, c["id"], students, now)
+        in_aidl = course.in_programme and _allowed(org_id, c["id"])
+        if in_aidl:  # taken out of the class in Google Classroom: out of AIDL too, before their row goes
+            _left(org_id, gone_rows)
+        GoogleStudent.objects.filter(pk__in=[s.pk for s in gone_rows]).delete()
+        if in_aidl:
             enrol_class(course)  # new students of a chosen class join AIDL
+            _left_unnoticed(org_id)
         seen.append(c["id"])
 
     # Classes this teacher no longer teaches (archived, removed) drop out.
@@ -116,8 +120,8 @@ def _fetch(user: AIDLUser, cred: GoogleCredential, access_token: str) -> int:
     return len(seen)
 
 
-def _save_students(org_id: str, course_id: str, students: list[dict], now) -> list[str]:
-    """Google's roster -> GoogleStudent. Returns the AIDL user ids of those no longer in the class."""
+def _save_students(org_id: str, course_id: str, students: list[dict], now) -> list[GoogleStudent]:
+    """Google's roster -> GoogleStudent. Returns the rows of those no longer in the class (not deleted yet)."""
     keep = []
     for s in students:
         profile = s.get("profile") or {}
@@ -132,10 +136,8 @@ def _save_students(org_id: str, course_id: str, students: list[dict], now) -> li
                                                    "synced_at": now,
                                                })
         keep.append(gid)
-    gone = GoogleStudent.objects.filter(organization_id=org_id, course_id=course_id).exclude(google_user_id__in=keep)
-    left = [uid for uid in gone.values_list("aidl_user_id", flat=True) if uid]
-    gone.delete()
-    return left
+    return list(GoogleStudent.objects.filter(organization_id=org_id, course_id=course_id)
+                .exclude(google_user_id__in=keep))
 
 
 def _classroom_member(user: AIDLUser) -> bool:
@@ -143,20 +145,41 @@ def _classroom_member(user: AIDLUser) -> bool:
     return user.provider in (PROVIDER, "website")
 
 
-def _left(org_id: str, user_ids: list[str]) -> None:
-    """Students are removed in Google Classroom only (People), and AIDL follows: their licence is suspended and
-    their cards stop. Back in the class -> back in the programme (_enrol)."""
-    from api.package_delivery import pause_package
-
-    if not user_ids:
-        return
-    org = Organization.objects.filter(pk=org_id).first()
+def _in_programme_ids(org_id: str, except_rows: list[GoogleStudent] = ()) -> set[str]:
+    """AIDL user ids of the students in the programme's classes."""
     programme = list(GoogleCourse.objects.filter(organization_id=org_id, in_programme=True)
                      .values_list("course_id", flat=True))
-    still = set(GoogleStudent.objects.filter(organization_id=org_id, course_id__in=programme,
-                                             aidl_user_id__in=user_ids).values_list("aidl_user_id", flat=True))
-    for user in AIDLUser.objects.filter(pk__in=[u for u in user_ids if u not in still], organization_id=org_id,
-                                        slack_left_at__isnull=True).exclude(role=AIDLUser.Role.ADMIN):
+    return set(GoogleStudent.objects.filter(organization_id=org_id, course_id__in=programme)
+               .exclude(pk__in=[s.pk for s in except_rows]).values_list("aidl_user_id", flat=True)) - {""}
+
+
+def _left(org_id: str, gone_rows: list[GoogleStudent]) -> None:
+    """Students are removed in Google Classroom only (People), and AIDL follows: their licence is suspended,
+    their cards stop and the Admin Center no longer lists them. Their record is kept: back in the class ->
+    back in the programme, with their progress (_enrol)."""
+    ids = {s.aidl_user_id for s in gone_rows} - {""}
+    if ids:
+        ids -= _in_programme_ids(org_id, except_rows=gone_rows)
+    if ids:
+        _take_out(org_id, AIDLUser.objects.filter(pk__in=list(ids)))
+
+
+def _left_unnoticed(org_id: str) -> None:
+    """Students whose leaving was missed (their roster row went without _left, e.g. a server still on older code).
+    Only accounts AIDL made from the class list, which never signed in: someone who signed in to AIDL with the
+    school's account may simply not have joined the class yet."""
+    here = _in_programme_ids(org_id)
+    lost = [u for u in AIDLUser.objects.filter(organization_id=org_id, provider=PROVIDER, last_login_at__isnull=True,
+                                               slack_left_at__isnull=True) if str(u.pk) not in here]
+    if lost:
+        _take_out(org_id, AIDLUser.objects.filter(pk__in=[u.pk for u in lost]))
+
+
+def _take_out(org_id: str, people) -> None:
+    from api.package_delivery import pause_package
+
+    org = Organization.objects.filter(pk=org_id).first()
+    for user in people.filter(organization_id=org_id, slack_left_at__isnull=True).exclude(role=AIDLUser.Role.ADMIN):
         if not _classroom_member(user):
             continue
         user.slack_left_at = timezone.now()  # the "removed from the programme" field, shared by every platform

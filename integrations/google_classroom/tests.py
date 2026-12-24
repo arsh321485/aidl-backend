@@ -1843,12 +1843,34 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
         self.assertNotContains(self.client.get("/api/google-classroom/classes/"), "Ravi Kumar")
         team = self.client.get("/api/google-classroom/admin/team/")
         self.assertEqual([r["name"] for r in team.context["rows"]], [meera.full_name])
-        self.assertContains(team, "Removed from the programme")
+        self.assertNotContains(team, "Ravi")  # nowhere on the page
+        self.assertNotIn("Ravi", self.client.get("/api/google-classroom/admin/coverage.csv").content.decode())
         # Invited and joined again: back in, with their progress.
         self.fake.students["c1"] = before
         self._refresh_classes()
         ravi.refresh_from_db()
         self.assertIsNone(ravi.slack_left_at)
+
+    def test_a_removal_that_was_missed_is_caught_at_the_next_check(self):
+        from integrations.google_classroom.models import GoogleStudent
+
+        _t, ravi, meera = self._school()
+        # An older server dropped Ravi's row without taking him out of AIDL.
+        self.fake.students["c1"] = [s for s in self.fake.students["c1"] if s["userId"] != "s1"]
+        GoogleStudent.objects.filter(google_user_id="s1").delete()
+        # A colleague signed in with the school's account but hasn't joined the class: stays.
+        new = AIDLUser.objects.create(microsoft_id="google:n1", provider="google_classroom", email="new@school.edu",
+                                      full_name="New Person", organization_id=ravi.organization_id,
+                                      last_login_at=ravi.created_at, is_active=True)
+        self._refresh_classes()
+        for u in (ravi, meera, new):
+            u.refresh_from_db()
+        self.assertIsNotNone(ravi.slack_left_at)
+        self.assertIsNone(meera.slack_left_at)
+        self.assertIsNone(new.slack_left_at)
+        page = self.client.get("/api/google-classroom/admin/team/")
+        self.assertNotContains(page, "Ravi")
+        self.assertContains(page, "Not in the class yet")
 
     def test_a_slack_member_who_leaves_the_class_stays_in_aidl(self):
         _t, ravi, _m = self._school()

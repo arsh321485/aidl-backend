@@ -16,7 +16,7 @@
 
 <section class="box flat">
   {% if rows %}
-  <p class="muted">To remove a student, take them out of the AIDL class in Google Classroom (People). AIDL follows by itself within a few minutes.</p>
+  <p class="muted">To remove a student, take them out of the AIDL class in Google Classroom (People). They disappear from this list by themselves within a few minutes. Invite them again and their progress comes back.</p>
   <input type="search" id="find" placeholder="Search a student by name, email or status" aria-label="Search students" style="margin-bottom:12px">
   <p id="none" class="muted" hidden>No student matches.</p>
   <div class="scroll"><table id="people">
@@ -25,7 +25,7 @@
     {% for r in rows %}
     <tr>
       <td><b>{{ r.name }}</b>{% if r.email %}<br><span class="muted">{{ r.email }}</span>{% endif %}</td>
-      <td>{{ r.classes|join:", "|default:"—" }}</td>
+      <td>{% if r.classes %}{{ r.classes|join:", " }}{% else %}<span class="muted">Not in the class yet</span>{% endif %}</td>
       <td{% if r.licence_state == "expired" %} style="color:#C5221F"{% endif %}>{{ r.status_label }}{% if r.member.licence_number %}<br><span class="muted">{{ r.member.licence_number }}</span>{% endif %}</td>
       <td>{% if r.traffic_light_at %}✅ Done{% else %}Not done{% endif %}</td>
       <td>{% if r.highway_code_at %}✅ Done{% else %}Not done{% endif %}</td>
@@ -54,17 +54,4 @@
 })();
 </script>
 
-{% if removed_people %}
-<section class="box flat">
-  <h2>Removed from the programme</h2>
-  <p class="muted">They're no longer in the AIDL class in Google Classroom, so their licence is suspended. A licence they earned still counts toward your plan. To bring someone back, invite them to the class again.</p>
-  <div class="list">
-    {% for p in removed_people %}
-    <div class="spread">
-      <div><b>{{ p.full_name|default:p.email }}</b>{% if p.licence_number %} <span class="muted">· {{ p.licence_number }}</span>{% endif %}</div>
-    </div>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
 {% endblock %}
