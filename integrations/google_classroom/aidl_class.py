@@ -261,17 +261,25 @@ def _publish(row: AidlClass, org: Organization, user: AIDLUser, access_token: st
 WELCOME_TITLE = "👋 Welcome to AIDL · start here"
 
 
-def welcome_text(org: Organization, steps: dict) -> str:
-    from .learners import LICENCE_ITEM_TITLE
+WELCOME_VERSION = 2  # bump when welcome_text() changes: classes already set up get the new text (no new mail)
 
-    lines = [f"Welcome to AIDL, your AI Driving Licence from {org.name}.", ""]
+
+def welcome_text(org: Organization, steps: dict) -> str:
+    """Google also mails this text to the class's students, where no cards are around it: it must make
+    sense there too."""
+    lines = [f"Your admin at {org.name} has invited you to join AIDL, the AI Driving Licence programme.", ""]
     if steps.get("started"):
-        lines += ["1. Your cards are below in this topic. Start with 🚦 Traffic Light Check.",
-                  "2. Read each card and answer “✅ Got it” or “✅ I agree”, then press Turn in.",
-                  f"3. When every card is done, open “{LICENCE_ITEM_TITLE}” here to get your licence."]
+        lines.append("Open it below to join in: your cards are in the class's Classwork tab. Finish them all to get "
+                     "your own AI Driving Licence.")
     else:
-        lines.append("Your teacher is still setting things up. Your cards will appear below in this topic.")
+        lines.append("Your cards will appear in the class's Classwork tab as soon as your admin starts the programme.")
     return "\n".join(lines)
+
+
+def classwork_url(row: AidlClass) -> str:
+    """The class's Classwork tab (Google's own link opens the Stream): .../c/<id> -> .../w/<id>/t/all."""
+    base, found, code = (row.link or "").partition("/c/")
+    return f"{base}/w/{code.strip('/')}/t/all" if found and code.strip("/") else ""
 
 
 def _post_welcome(row: AidlClass, org: Organization, steps: dict, access_token: str,
@@ -294,6 +302,7 @@ def _post_welcome(row: AidlClass, org: Organization, steps: dict, access_token: 
         _take_down_welcome(row, ids, access_token)
         return
     text = welcome_text(org, steps)
+    ids["welcome_v"] = WELCOME_VERSION
     if item:
         try:
             if on_top:
@@ -307,7 +316,8 @@ def _post_welcome(row: AidlClass, org: Organization, steps: dict, access_token: 
             if exc.code != "not_found":
                 raise
     item = classroom_api.create_class_material(
-        access_token, row.course_id, WELCOME_TITLE, text, topic_id=_topic(row, access_token)).get("id", "")
+        access_token, row.course_id, WELCOME_TITLE, text, topic_id=_topic(row, access_token),
+        link=classwork_url(row)).get("id", "")
     ids["welcome_item"] = _one_welcome(row, item, text, access_token)
     row.step_ids = ids
 
@@ -365,8 +375,10 @@ def _take_down_welcome(row: AidlClass, ids: dict, access_token: str) -> None:
 
 def sync_welcome(row: AidlClass, org: Organization, user: AIDLUser, access_token: str) -> None:
     """On each sync: put up the students' topic when the first student joins (or take it down
-    when there's none any more). Only when that changes, not on every poll."""
-    if bool((row.step_ids or {}).get("welcome_item")) != _welcome_wanted(row):
+    when there's none any more), or its new text. Only when that changes, not on every poll."""
+    ids = row.step_ids or {}
+    has = bool(ids.get("welcome_item"))
+    if has != _welcome_wanted(row) or (has and ids.get("welcome_v") != WELCOME_VERSION):
         _post_welcome(row, org, _steps(org, user), access_token)
 
 

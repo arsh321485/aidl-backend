@@ -781,30 +781,79 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertTrue(zoya.licence_issued)
         self.assertEqual(self.fake.announcements, {})
         self._sync()
-        self.assertEqual(len(self.fake.coursework), 2)  # published once
+        self.assertEqual(len(self.fake.coursework) - len(self._licence_items()), 2)  # published once
 
     def _licence_items(self):
-        return [m for m in self.fake.materials.values() if m["title"] == "🪪 Get your AI Driving Licence"]
+        return [c for c in self.fake.coursework.values() if c["title"] == "🪪 Get your AI Driving Licence"]
 
-    def test_one_licence_item_for_the_whole_class(self):
+    def _finish(self, *gids):
+        for title in ("🚦 Traffic Light Check", "📖 The Highway Code"):
+            self._answer(title, gids[0])
+            cid = next(i for i, c in self.fake.coursework.items() if c["title"] == title)
+            self.fake.submissions[cid] += [{**self.fake.submissions[cid][0], "userId": g} for g in gids[1:]]
+
+    def test_the_licence_item_shows_only_to_who_finished_every_card(self):
         self._school_with_a_student()
         self.fake.students["aidl2"].append({"userId": "s8", "profile": {"name": {"fullName": "Ali Raza"},
                                                                         "emailAddress": "ali@school.edu"}})
         self._start()
-        for title in ("🚦 Traffic Light Check", "📖 The Highway Code"):
-            self._answer(title)
-            cid = next(i for i, c in self.fake.coursework.items() if c["title"] == title)
-            self.fake.submissions[cid].append({**self.fake.submissions[cid][0], "userId": "s8"})
         self._sync()
-        self._save_avatar("google:s7")
+        self.assertEqual(self._licence_items(), [])  # nobody finished: only the welcome and the cards
+        self._answer("🚦 Traffic Light Check")
         self._sync()
-        self.assertEqual(AIDLUser.objects.filter(licence_issued=True).count(), 2)
-        (item,) = self._licence_items()  # two licences, one item
-        self.assertEqual((item["state"], item["topicId"]), ("PUBLISHED", "t2"))
-        self.assertNotIn("assigneeMode", item)
+        self.assertEqual(self._licence_items(), [])  # one card left
+        welcomes = self.fake.created.count("👋 Welcome to AIDL · start here")
+        self._finish("s7")
+        self._sync()
+        (item,) = self._licence_items()
+        self.assertEqual((item["workType"], item["state"], item["topicId"]), ("ASSIGNMENT", "PUBLISHED", "t2"))
+        self.assertEqual((item["assigneeMode"], item["individualStudentsOptions"]),
+                         ("INDIVIDUAL_STUDENTS", {"studentIds": ["s7"]}))
         self.assertEqual(item["materials"][0]["link"]["url"], "https://backend.test/api/google-classroom/licence/")
-        self.assertFalse([m for m in self.fake.materials.values() if "individualStudentsOptions" in m])
-        self.assertEqual(self.fake.created[-2:], ["🪪 Get your AI Driving Licence", "👋 Welcome to AIDL · start here"])
+        self._finish("s7", "s8")
+        self._sync()
+        self._sync()
+        (item,) = self._licence_items()  # two licences, still one item
+        self.assertEqual(item["individualStudentsOptions"], {"studentIds": ["s7", "s8"]})
+        self.assertEqual(self.fake.created.count("🪪 Get your AI Driving Licence"), 1)
+        self.assertEqual(self.fake.created.count("👋 Welcome to AIDL · start here"), welcomes)  # no new welcome mail
+
+    def test_the_licence_item_everyone_saw_is_replaced(self):
+        from integrations.google_classroom.models import AidlClass
+
+        self._school_with_a_student()
+        self._start()
+        self.fake.materials["everyone"] = {"title": "🪪 Get your AI Driving Licence", "description": ""}
+        row = AidlClass.objects.get()
+        row.step_ids = {**row.step_ids, "licence_item": "everyone", "licence_v": 2}
+        row.save(update_fields=["step_ids"])
+        self._sync()
+        self.assertNotIn("everyone", self.fake.materials)
+        self.assertEqual(self._licence_items(), [])
+        self._finish("s7")
+        self._sync()
+        self.assertEqual(len(self._licence_items()), 1)
+
+    def test_welcome_text_makes_sense_in_googles_mail(self):
+        from integrations.google_classroom.models import AidlClass
+
+        self._school_with_a_student()
+        self._start()
+        def welcome():
+            (w,) = [m for m in self.fake.materials.values() if m["title"].startswith("👋")]
+            return w
+        self.assertIn("has invited you to join AIDL", welcome()["description"])
+        self.assertNotIn("1.", welcome()["description"])
+        self.assertEqual(welcome()["materials"][0]["link"]["url"], "https://classroom.google.com/w/aidl2/t/all")
+        # A class set up before gets the new text without being posted (and mailed) again.
+        made = self.fake.created.count("👋 Welcome to AIDL · start here")
+        row = AidlClass.objects.get()
+        row.step_ids = {k: v for k, v in row.step_ids.items() if k != "welcome_v"}
+        row.save(update_fields=["step_ids"])
+        welcome()["description"] = "1. Your cards are below"
+        self._sync()
+        self.assertIn("has invited you to join AIDL", welcome()["description"])
+        self.assertEqual(self.fake.created.count("👋 Welcome to AIDL · start here"), made)
 
     def test_the_old_items_for_each_student_are_taken_down(self):
         from integrations.google_classroom.models import AidlClass
@@ -820,7 +869,6 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self.assertFalse({"old1", "old2"} & set(self.fake.materials))
         self.assertEqual(self.fake.announcements, {})
         self.assertEqual(AidlClass.objects.get().licences, {})
-        self.assertEqual(len(self._licence_items()), 1)
 
     def test_the_licence_page_from_cards_to_avatar_to_licence(self):
         from integrations.google_classroom import learners
@@ -852,7 +900,6 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
 
         self._school_with_a_student()
         self._start()
-        (old,) = self._licence_items()
         page = self.client.get("/api/google-classroom/licence/")  # the admin is signed in in this browser
         self.assertContains(page, "<title>Get your AI Driving Licence")
         self.assertContains(page, "Continue with Google")
@@ -869,14 +916,6 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         admin = AIDLUser.objects.get(role=AIDLUser.Role.ADMIN)
         self.assertContains(google(admin.microsoft_id.removeprefix("google:"), admin.email),
                             "admin account", status_code=403)
-        # A class with the first version of the item gets the new link, once.
-        row = AidlClass.objects.get()
-        row.step_ids = {k: v for k, v in row.step_ids.items() if k != "licence_v"}
-        row.save(update_fields=["step_ids"])
-        self._sync()
-        self._sync()
-        self.assertEqual(len(self._licence_items()), 1)
-        self.assertEqual(self.fake.created.count(old["title"]), 2)
         self.assertEqual(google("s7", "zoya@school.edu")["Location"], "/api/google-classroom/learn/")
         self.assertContains(self.client.get("/api/google-classroom/licence/"), "Continue as Zoya Khan")
 
@@ -991,12 +1030,12 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         self._start()
         self.assertEqual(self.fake.announcements, {})
         items = [m["title"] for m in self.fake.materials.values() if m.get("topicId") == "t2"]
-        self.assertEqual(sorted(items), ["👋 Welcome to AIDL · start here", "🪪 Get your AI Driving Licence"])  # once
+        self.assertEqual(sorted(items), ["👋 Welcome to AIDL · start here"])  # once
         # Posted after the cards, so it lists above them (Classwork shows the newest first).
         created = self.fake.created
         self.assertGreater(len(created) - 1 - created[::-1].index("👋 Welcome to AIDL · start here"),
                            created.index("🚦 Traffic Light Check"))
-        self.assertIn("Start with 🚦 Traffic Light Check", next(
+        self.assertIn("Finish them all", next(
             m for m in self.fake.materials.values() if m["title"].startswith("👋"))["description"])
 
     def test_the_students_topic_shows_only_once_a_student_joins(self):
