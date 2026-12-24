@@ -13,7 +13,7 @@ GoogleStudent     a student of one of those classes (Google's roster). When the 
 SchoolSetup       the admin's short setup after sign-up: approximate student / teacher
                   numbers, and when the school's AI policy was confirmed (onboarding.py).
 SchoolDirectory   Advanced "whole school": the school's Google Workspace admin let AIDL read
-                  the school's accounts, so every student is added straight into the AIDL class
+                  the school's accounts, so every student is invited to the AIDL class
                   (school_directory.py).
 """
 
@@ -152,6 +152,8 @@ class SchoolDirectory(models.Model):
     send_all = models.BooleanField(default=False)
     status = models.CharField(max_length=16, blank=True, default="")  # "", adding, done, error
     progress = models.JSONField(default=dict, blank=True)  # counts of the last run (school_directory.run)
+    # Google ids already invited: the daily check invites each student once.
+    invited_ids = models.JSONField(default=list, blank=True)
     last_sync_at = models.DateTimeField(null=True, blank=True)
     error = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)

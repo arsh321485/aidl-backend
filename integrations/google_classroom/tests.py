@@ -1730,6 +1730,61 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
         resp = self.client.get("/api/google-classroom/admin/")
         self.assertContains(resp, "Admins only", status_code=403)
 
+    def test_a_student_in_the_admins_browser_never_gets_the_admin_center(self):
+        self._school()  # the teacher is signed in in this browser
+        resp = self.client.get("/api/google-classroom/learn/", follow=True)  # e.g. back from making the avatar
+        self.assertNotContains(resp, "Admin Center")
+        self.assertContains(resp, "Continue with Google")
+        self.client.post("/api/google-classroom/learn/action/", {"action": "start"})  # answers nothing as the admin
+        from api.models import Acknowledgement
+        self.assertFalse(Acknowledgement.objects.exists())
+
+    def test_an_admin_gets_back_in_after_a_student_used_the_browser(self):
+        self._school()
+        self._as("s1", "ravi@school.edu")
+        page = self.client.get("/api/google-classroom/admin/team/")
+        self.assertContains(page, "Sign in with an admin account", status_code=403)
+        self.assertNotContains(page, "Meera", status_code=403)
+
+        def sign_in(**who):
+            go = self.client.get("/api/google-classroom/admin/signin/")
+            state = parse_qs(urlparse(go["Location"]).query)["state"][0]
+            with mock.patch("integrations.google_classroom.google_oauth.exchange_code",
+                            return_value=self._id_token(**who)):
+                return self.client.get("/api/google-classroom/callback/", {"code": "abc", "state": state})["Location"]
+
+        self.assertEqual(sign_in(sub="s1", email="ravi@school.edu"), "/api/google-classroom/learn/")
+        self.assertEqual(sign_in(), "/api/google-classroom/admin/")
+        self.assertContains(self.client.get("/api/google-classroom/admin/team/"), "Signed in as admin: Asha Rao")
+
+    def test_every_admin_page_refuses_a_student(self):
+        from django.urls import reverse
+
+        from integrations.google_classroom.urls import urlpatterns
+
+        self._school()
+        self._as("s1", "ravi@school.edu")
+        checked = 0
+        for p in urlpatterns:
+            route = str(p.pattern)
+            if not route.startswith("admin/") or route == "admin/signin/":
+                continue
+            url = reverse(p.name, kwargs={"n": 1} if "<int:n>" in route else {})
+            codes = {self.client.get(url).status_code, self.client.post(url).status_code}
+            self.assertLessEqual(codes, {403, 405}, url)
+            self.assertIn(403, codes, url)
+            checked += 1
+        self.assertGreater(checked, 15)
+
+    def test_team_page_has_text_headings(self):
+        self._school()
+        page = self.client.get("/api/google-classroom/admin/team/")
+        for heading in ("Student", "Class", "Licence status", "Traffic Light Check", "Highway Code", "Action"):
+            self.assertContains(page, f"<th>{heading}</th>", html=True)
+        self.assertContains(page, "Not done")
+        Organization.objects.update(plan="enterprise")
+        self.assertContains(self.client.get("/api/google-classroom/admin/team/"), "/ unlimited seats")
+
     def test_not_signed_in_goes_to_google(self):
         resp = self.client.get("/api/google-classroom/admin/team/")
         self.assertRedirects(resp, "/api/google-classroom/learn/", fetch_redirect_response=False)

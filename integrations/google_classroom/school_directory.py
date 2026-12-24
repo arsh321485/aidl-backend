@@ -1,4 +1,4 @@
-"""Advanced "whole school": every student of the school in the AIDL class, without invitations.
+"""Advanced "whole school": every student of the school invited to the AIDL class.
 
 A teacher's Google access only reaches their own classes, so the school's Google
 Workspace (IT) admin connects AIDL once:
@@ -9,15 +9,16 @@ Workspace (IT) admin connects AIDL once:
                  The IT admin becomes an AIDL admin of the school.
   2. count()     the admin ticks which organisational units ("folders", e.g. /Students) hold
                  the students; AIDL counts them (suspended / archived accounts left out).
-  3. start()     "Send AIDL to all students": run() adds each student straight into the AIDL
-                 class with the IT admin's access (an admin needs no invitation), in the
-                 background, saving progress as it goes. If Google refuses (e.g. a delegated
-                 admin without Classroom rights), that student gets an invitation instead.
-                 From there the usual learner sync (learners.py) makes them learners and sends
-                 the cards.
+  3. start()     "Send AIDL to all students": run() invites each student to the AIDL class
+                 with the IT admin's access, in the background, saving progress as it goes. Google
+                 emails them its invitation with a Join button. (Adding them directly is possible
+                 for an admin, but then no Join mail goes out: the first thing a student got was a
+                 "New material" mail with only "See details".) Once they join, the usual learner sync
+                 (learners.py) makes them learners and sends the cards.
   4. sync_due()  once a day (poller / `manage.py google_classroom_sync`) run() again, so new
-                 students join automatically. Nobody is taken out: a student whose account the
-                 school suspends or deletes can't open Classroom, and keeps any licence earned.
+                 students are invited automatically. Each student is invited once; "Check for new
+                 students now" asks those who declined or left again. Nobody is taken out: a student
+                 whose account the school suspends or deletes can't open Classroom, and keeps any licence earned.
 
 One AIDL class per school (AidlClass), so a school bigger than Google's class size
 limit (CLASS_LIMIT) fills the class and is told how many didn't fit.
@@ -62,7 +63,7 @@ def recheck_hours() -> int:
 
 
 def _pause() -> float:
-    """Seconds between two adds, to stay inside Google's rate limits."""
+    """Seconds between two invitations, to stay inside Google's rate limits."""
     return float(os.getenv("GOOGLE_CLASSROOM_ADD_PAUSE", "0.1") or 0)
 
 
@@ -201,7 +202,7 @@ def count(org: Organization, paths: list[str]) -> int:
     return len(people)
 
 
-# --- 3. add everyone ---
+# --- 3. invite everyone ---
 
 def start(org: Organization) -> None:
     row = get(org)
@@ -214,12 +215,14 @@ def start(org: Organization) -> None:
     run_later(org)
 
 
-def run(org: Organization) -> dict:
-    """Add every chosen student who isn't in the AIDL class yet. Returns the counts."""
+def run(org: Organization, ask_again: bool = False) -> dict:
+    """Invite every chosen student who isn't in the AIDL class or invited yet. Returns the counts.
+    ask_again: also those invited before who declined or left (an admin pressed the button);
+    the daily check never sends anyone a second mail."""
     row = get(org)
     if row is None or not row.send_all:
         return {}
-    counts = {"total": 0, "in_class": 0, "added": 0, "invited": 0, "failed": 0, "class_full": 0}
+    counts = {"total": 0, "in_class": 0, "waiting": 0, "invited": 0, "not_joined": 0, "failed": 0, "class_full": 0}
     try:
         if not allowed(org):
             raise GoogleError("enterprise_only", "Adding the whole school is part of the Advanced plan.")
@@ -236,17 +239,30 @@ def run(org: Organization) -> dict:
         missing = [p for p in people if p["id"] not in in_ids and p["email"] not in in_emails]
         counts["total"], counts["in_class"] = len(people), len(people) - len(missing)
         row.student_count = len(people)
-        room = max(0, class_limit() - len(members))
+        invites = classroom_api.list_invitations(token, aidl)
+        pending = {i.get("userId") for i in invites}
+        asked = set(row.invited_ids or [])
+        room = max(0, class_limit() - len(members) - len(invites))  # an open invitation may still be accepted
         for n, person in enumerate(missing, 1):
-            if counts["added"] + counts["invited"] >= room:
+            if person["id"] in pending:
+                counts["waiting"] += 1
+                asked.add(person["id"])
+                continue
+            if person["id"] in asked and not ask_again:
+                counts["not_joined"] += 1
+                continue
+            if counts["invited"] >= room:
                 counts["class_full"] += 1
                 continue
-            _add(token, aidl, person, counts)
+            if _invite(token, aidl, person, counts):
+                asked.add(person["id"])
+            row.invited_ids = sorted(asked)
             if n % SAVE_EVERY == 0:
                 row.progress = dict(counts)
-                row.save(update_fields=["progress", "updated_at"])
+                row.save(update_fields=["progress", "invited_ids", "updated_at"])
             if _pause():
                 time.sleep(_pause())
+        row.invited_ids = sorted(asked)
         row.status, row.error = DONE, ""
     except GoogleError as exc:
         logger.warning("google classroom: whole school failed for org %s: %s", org.pk, exc.code)
@@ -256,30 +272,20 @@ def run(org: Organization) -> dict:
     return counts
 
 
-def _add(token: str, aidl: str, person: dict, counts: dict) -> None:
+def _invite(token: str, aidl: str, person: dict, counts: dict) -> bool:
+    """Google emails the student an invitation with a Join button. True when they have one."""
     try:
-        classroom_api.add_student(token, aidl, person["id"])
-        counts["added"] += 1
-        return
+        classroom_api.create_invitation(token, aidl, person["id"])
     except GoogleError as exc:
-        if exc.code == "already_exists":
-            counts["in_class"] += 1
-            return
         if exc.code == "reconnect":
             raise
-        if exc.code != "classroom_forbidden":
-            counts["failed"] += 1
-            return
-    try:  # Google didn't let this admin add directly: an invitation still reaches them
-        classroom_api.create_invitation(token, aidl, person["id"])
-        counts["invited"] += 1
-    except GoogleError as exc:
-        if exc.code == "already_exists":
-            counts["in_class"] += 1
-        elif exc.code == "reconnect":
-            raise
-        else:
-            counts["failed"] += 1
+        if exc.code == "already_exists":  # invited meanwhile, e.g. by a run side by side
+            counts["waiting"] += 1
+            return True
+        counts["failed"] += 1
+        return False
+    counts["invited"] += 1
+    return True
 
 
 def run_later(org: Organization) -> None:
@@ -287,13 +293,13 @@ def run_later(org: Organization) -> None:
     from .learners import sync
 
     if getattr(settings, "GOOGLE_CLASSROOM_SYNC", False):  # tests
-        run(org)
+        run(org, ask_again=True)
         sync(org)
         return
 
     def go():
         try:
-            run(org)
+            run(org, ask_again=True)
             sync(org)
         except Exception:  # noqa: BLE001 - never let a background run crash
             logger.exception("google classroom: whole school run crashed")

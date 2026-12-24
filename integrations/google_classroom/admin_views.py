@@ -35,10 +35,10 @@ from integrations.moodle import flow
 from . import admin_center, session
 
 
-def _message(request, title: str, text: str, status: int = 200):
+def _message(request, title: str, text: str, status: int = 200, url: str = "", button: str = ""):
     return render(request, "google_classroom/message.html", {
         "title": title, "text": text, "user": None, "org": None,
-        "connect_url": reverse("google-classroom-admin")}, status=status)
+        "connect_url": url or reverse("google-classroom-admin"), "button": button}, status=status)
 
 
 def _admin_page(view):
@@ -50,7 +50,9 @@ def _admin_page(view):
         if user is None:
             return redirect("google-classroom-learn")  # Google sign-in; admins come back to the Admin Center
         if user.role != AIDLUser.Role.ADMIN or not user.organization_id:
-            return _message(request, "Admins only", "The Admin Center is for your school's AIDL admins.", 403)
+            return _message(request, "Admins only", "The Admin Center is for your school's AIDL admins. You're signed in "
+                            f"as {user.email}.", 403, url=reverse("google-classroom-admin-signin"),
+                            button="Sign in with an admin account")
         org = get_organization_for_user(user)
         if org is None:
             return _message(request, "Admins only", "Your AIDL organization is switched off.", 403)

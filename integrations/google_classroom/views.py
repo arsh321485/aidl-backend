@@ -35,7 +35,7 @@ GET  /api/google-classroom/learn/             the link a teacher shares in Googl
                                               Google, then the learner flow (cards -> licence)
 POST /api/google-classroom/learn/action/      a learner's button
 
-Advanced "whole school" (the IT admin adds every student): school_views.py
+Advanced "whole school" (every student is invited): school_views.py
 """
 
 from __future__ import annotations
@@ -479,8 +479,21 @@ def licence_go(request):
 
 @never_cache
 @require_GET
+def admin_sign_in(request):
+    """Google sign-in for the Admin Center, whoever is signed in now (e.g. a student in a shared browser).
+    _learner_signed_in opens the Admin Center only when the account that comes back is an admin."""
+    if not google_oauth.configured():
+        return _message(request, "Can't open AIDL", "Google sign-in isn't set up on the server yet.", 503,
+                        retry_url=reverse("google-classroom-admin"))
+    return HttpResponseRedirect(google_oauth.auth_url(create_oauth_state("organization", payload=LEARN)))
+
+
+@never_cache
+@require_GET
 def learn(request):
-    """Signed in -> the learner flow (admins -> their classes page). Not signed in -> Google."""
+    """Signed in -> the learner flow. Not signed in -> Google. An admin's sign-in left in a shared browser never
+    opens the Admin Center from here (students come here, e.g. after making their avatar): it gets the page
+    that asks for the student account."""
     user = session.signed_in(request)
     if user is None:
         if not google_oauth.configured():
@@ -489,7 +502,7 @@ def learn(request):
         state = create_oauth_state("organization", payload=LEARN)
         return HttpResponseRedirect(google_oauth.auth_url(state))
     if user.role == AIDLUser.Role.ADMIN and not (request.GET.get("me") and user.licence_issued):
-        return redirect("google-classroom-admin")
+        return redirect("google-classroom-licence")
     org = get_organization_for_user(user)
     if org is None:
         return session.clear_session(_message(request, "You're not in the AIDL programme",
@@ -516,6 +529,6 @@ def learn(request):
 def learn_action(request):
     user = session.signed_in(request)
     org = get_organization_for_user(user) if user else None
-    if user is None or org is None:
-        return _learn_back()
+    if user is None or org is None or (user.role == AIDLUser.Role.ADMIN and not user.licence_issued):
+        return _learn_back()  # an admin's sign-in must not answer a student's cards
     return _learn_back(flow.learner_action(user, org, request.POST))

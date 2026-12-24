@@ -112,6 +112,7 @@ def team(org: Organization) -> dict:
     data["rows"].sort(key=lambda r: {"expired": 0, "renewing": 1}.get(r.get("licence_state"), 2))
     data["removed_people"] = list(licensing.removed_learners(org).order_by("full_name"))
     data["plan"] = usage(org)
+    data["unlimited"] = plan_limits.summary(org)["students_limit"] is None  # Advanced
     return data
 
 

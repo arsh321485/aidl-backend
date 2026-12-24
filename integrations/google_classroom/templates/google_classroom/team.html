@@ -10,7 +10,7 @@
   </div>
   <p class="muted" style="margin-top:8px">{{ members }} learner{{ members|pluralize }} · {{ licensed }} licensed ·
     {{ traffic_light }} did the Traffic Light Check · {{ highway_code }} did the Highway Code · {{ not_started }} not started
-    · {{ plan.used }} / {{ plan.limit }} seats{% if renewing %} · <b>{{ renewing }}</b> renewing{% endif %}{% if expired %} · <b style="color:#C5221F">{{ expired }}</b> expired{% endif %}</p>
+    · {{ plan.used }} / {% if unlimited %}unlimited{% else %}{{ plan.limit }}{% endif %} seats{% if renewing %} · <b>{{ renewing }}</b> renewing{% endif %}{% if expired %} · <b style="color:#C5221F">{{ expired }}</b> expired{% endif %}</p>
   {% if waiting_seat %}<div class="error" role="alert" style="margin-top:8px">{{ waiting_seat }} learner{{ waiting_seat|pluralize }} finished every card but your plan has no free licence. {% if plan.can_upgrade %}<a href="{% url 'google-classroom-admin-plans' %}">Upgrade your plan</a>.{% endif %}</div>{% endif %}
 </section>
 
@@ -19,15 +19,15 @@
   <input type="search" id="find" placeholder="Search a student by name, email or status" aria-label="Search students" style="margin-bottom:12px">
   <p id="none" class="muted" hidden>No student matches.</p>
   <div class="scroll"><table id="people">
-    <thead><tr><th>Learner</th><th>Class</th><th>Status</th><th>🚦</th><th>📖</th><th></th></tr></thead>
+    <thead><tr><th>Student</th><th>Class</th><th>Licence status</th><th>Traffic Light Check</th><th>Highway Code</th><th>Action</th></tr></thead>
     <tbody>
     {% for r in rows %}
     <tr>
       <td><b>{{ r.name }}</b>{% if r.email %}<br><span class="muted">{{ r.email }}</span>{% endif %}</td>
       <td>{{ r.classes|join:", "|default:"—" }}</td>
       <td{% if r.licence_state == "expired" %} style="color:#C5221F"{% endif %}>{{ r.status_label }}{% if r.member.licence_number %}<br><span class="muted">{{ r.member.licence_number }}</span>{% endif %}</td>
-      <td>{% if r.traffic_light_at %}✅{% else %}—{% endif %}</td>
-      <td>{% if r.highway_code_at %}✅{% else %}—{% endif %}</td>
+      <td>{% if r.traffic_light_at %}✅ Done{% else %}Not done{% endif %}</td>
+      <td>{% if r.highway_code_at %}✅ Done{% else %}Not done{% endif %}</td>
       <td>
         <form method="post" action="{% url 'google-classroom-admin-team-action' %}">{% csrf_token %}
           <input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ r.member.pk }}">

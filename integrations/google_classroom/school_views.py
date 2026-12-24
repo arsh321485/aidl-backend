@@ -76,10 +76,10 @@ def action(request, user, org):
             return _back(PAGE, f"{n} student{'s' if n != 1 else ''} found.")
         if act in ("send", "recheck"):
             school_directory.start(org)
-            return _back(PAGE, "Adding your students to the AIDL class. This page shows the progress.")
+            return _back(PAGE, "Inviting your students to the AIDL class. This page shows the progress.")
         if act == "disconnect":
             school_directory.disconnect(org)
-            return _back(PAGE, "Whole school disconnected. Students already added stay in the AIDL class.")
+            return _back(PAGE, "Whole school disconnected. Students who joined stay in the AIDL class.")
     except GoogleError as exc:
         return _back(PAGE, str(exc))
     return _back(PAGE, "")

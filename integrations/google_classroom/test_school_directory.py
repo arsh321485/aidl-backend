@@ -1,5 +1,5 @@
-"""Advanced "whole school": the IT admin connects, AIDL finds every student and adds them
-straight into the AIDL class. Google is faked.
+"""Advanced "whole school": the IT admin connects, AIDL finds every student and invites them
+to the AIDL class. Google is faked.
 
     python manage.py test integrations.google_classroom.test_school_directory
 """
@@ -40,8 +40,8 @@ class FakeGoogle:
                       "/Staff": [self.user("t1", "Teacher One")]}
         self.roster = [{"userId": "s1", "profile": {"emailAddress": "s1@school.edu"}}]  # Ravi is in already
         self.teachers = [{"userId": "t0", "profile": {"emailAddress": "asha@school.edu"}}]
-        self.added, self.invited = [], []
-        self.forbid = set()  # ids Google won't let the admin add directly
+        self.invited, self.pending = [], []  # every invitation mail; the ones not answered yet
+        self.forbid = set()  # ids Google refuses to invite
         self.admin = True
 
     @staticmethod
@@ -57,18 +57,18 @@ class FakeGoogle:
     def list_users_in(self, token, path):  # the unit and the units under it, like Google's query
         return [u for p, us in self.users.items() if p == path or p.startswith(path + "/") for u in us]
 
-    def add_student(self, token, course, uid):
+    def create_invitation(self, token, course, uid, role="STUDENT"):
         if uid in self.forbid:
             raise GoogleError("classroom_forbidden", "no")
-        if any(m["userId"] == uid for m in self.roster):
+        if uid in self.pending or any(m["userId"] == uid for m in self.roster):
             raise GoogleError("already_exists", "there")
-        self.roster.append({"userId": uid, "profile": {"emailAddress": f"{uid}@school.edu"}})
-        self.added.append(uid)
+        self.invited.append(uid)
+        self.pending.append(uid)
         return {}
 
-    def create_invitation(self, token, course, uid, role="STUDENT"):
-        self.invited.append(uid)
-        return {}
+    def join(self, uid):  # the student presses Join in Google's mail
+        self.pending.remove(uid)
+        self.roster.append({"userId": uid, "profile": {"emailAddress": f"{uid}@school.edu"}})
 
 
 @override_settings(GOOGLE_CLASSROOM_SYNC=True, BACKEND_URL="https://backend.test")
@@ -87,7 +87,8 @@ class WholeSchool(TestCase):
             "directory_api.list_users_in": self.fake.list_users_in,
             "classroom_api.list_students": lambda token, c: list(self.fake.roster),
             "classroom_api.list_teachers": lambda token, c: list(self.fake.teachers),
-            "classroom_api.add_student": self.fake.add_student,
+            "classroom_api.list_invitations": lambda token, c: [{"id": f"i-{u}", "userId": u, "role": "STUDENT"}
+                                                                for u in self.fake.pending],
             "classroom_api.create_invitation": self.fake.create_invitation,
             "learners.sync": mock.Mock(return_value={}),  # the learner sync has its own tests
         }
@@ -227,56 +228,82 @@ class WholeSchool(TestCase):
         self._connect()
         self.assertContains(self._count([]), "Tick the folders that hold your students")
 
-    def test_send_adds_everyone_directly_once(self):
+    def test_send_invites_everyone_once(self):
         self._connect()
         self._count()
         resp = self._send()
-        self.assertEqual(sorted(self.fake.added), ["s2", "s4"])  # Ravi was in the class already
-        self.assertEqual(self.fake.invited, [])
+        self.assertEqual(sorted(self.fake.invited), ["s2", "s4"])  # Ravi was in the class already
         row = SchoolDirectory.objects.get()
         self.assertEqual((row.status, row.send_all), (school_directory.DONE, True))
-        self.assertEqual(row.progress, {"total": 3, "in_class": 1, "added": 2, "invited": 0, "failed": 0,
-                                        "class_full": 0})
+        self.assertEqual(row.progress, {"total": 3, "in_class": 1, "waiting": 0, "invited": 2, "not_joined": 0,
+                                        "failed": 0, "class_full": 0})
         self.assertContains(resp, "Check for new students now")
-        # Again: nobody twice.
-        self._send()
-        self.assertEqual(sorted(self.fake.added), ["s2", "s4"])
-        self.assertEqual(SchoolDirectory.objects.get().progress["in_class"], 3)
+        # Again, one of them joined meanwhile: nobody gets a second mail.
+        self.fake.join("s2")
+        resp = self._send()
+        self.assertEqual(sorted(self.fake.invited), ["s2", "s4"])
+        progress = SchoolDirectory.objects.get().progress
+        self.assertEqual((progress["in_class"], progress["waiting"], progress["invited"]), (2, 1, 0))
+        self.assertContains(resp, "pressed Join yet")
 
-    def test_students_google_wont_add_directly_are_invited(self):
+    def test_who_declined_is_asked_again_only_by_the_button(self):
+        self._connect()
+        self._count()
+        self._send()
+        self.fake.pending.remove("s4")  # declined
+        SchoolDirectory.objects.update(last_sync_at=timezone.now() - timedelta(hours=25))
+        school_directory.sync_due()
+        self.assertEqual(self.fake.invited.count("s4"), 1)
+        self.assertEqual(SchoolDirectory.objects.get().progress["not_joined"], 1)
+        self._send()
+        self.assertEqual(self.fake.invited.count("s4"), 2)
+
+    def test_a_school_saved_before_invitations_were_remembered(self):
+        from django.db import connection
+
+        self._connect()
+        self._count()
+        connection.database[SchoolDirectory._meta.db_table].update_many({}, {"$unset": {"invited_ids": ""}})
+        self._send()
+        self.assertEqual(sorted(self.fake.invited), ["s2", "s4"])
+
+    def test_a_refused_invitation_is_counted(self):
         self.fake.forbid = {"s4"}
         self._connect()
         self._count()
         self._send()
-        self.assertEqual((self.fake.added, self.fake.invited), (["s2"], ["s4"]))
+        self.assertEqual(self.fake.invited, ["s2"])
+        self.assertEqual(SchoolDirectory.objects.get().progress["failed"], 1)
 
-    def test_a_full_class_stops_adding(self):
+    def test_a_full_class_stops_inviting(self):
         self._connect()
         self._count()
         with mock.patch.dict("os.environ", {"GOOGLE_CLASSROOM_CLASS_LIMIT": "3"}):  # Asha + Ravi + one more
             self._send()
+            self._send()  # the open invitation keeps its place
         row = SchoolDirectory.objects.get()
-        self.assertEqual((row.progress["added"], row.progress["class_full"]), (1, 1))
+        self.assertEqual(len(self.fake.invited), 1)
+        self.assertEqual((row.progress["waiting"], row.progress["class_full"]), (1, 1))
 
     def test_no_aidl_class_yet(self):
         AidlClass.objects.update(course_id="")
         self._connect()
         self._count()
         self.assertContains(self._send(), "AIDL class isn")
-        self.assertEqual(self.fake.added, [])
+        self.assertEqual(self.fake.invited, [])
 
-    def test_learner_sync_runs_after_adding(self):
+    def test_learner_sync_runs_after_inviting(self):
         from integrations.google_classroom import learners
 
         self._connect()
         self._count()
         learners.sync.reset_mock()
         self._send()
-        learners.sync.assert_called_with(self.org)  # after the students were added (the Admin Center also syncs)
+        learners.sync.assert_called_with(self.org)  # after the students were invited (the Admin Center also syncs)
 
     # --- every day ---
 
-    def test_daily_check_adds_new_students(self):
+    def test_daily_check_invites_new_students(self):
         from integrations.google_classroom.poller import sync_all
 
         self._connect()
@@ -284,11 +311,11 @@ class WholeSchool(TestCase):
         self._send()
         self.fake.users["/Students"].append(self.fake.user("s5", "New Kid"))
         sync_all()  # checked less than a day ago: nothing yet
-        self.assertNotIn("s5", self.fake.added)
+        self.assertNotIn("s5", self.fake.invited)
         SchoolDirectory.objects.update(last_sync_at=timezone.now() - timedelta(hours=25))
         totals = sync_all()
-        self.assertIn("s5", self.fake.added)
-        self.assertEqual(totals.get("school_added"), 1)
+        self.assertIn("s5", self.fake.invited)
+        self.assertEqual(totals.get("school_invited"), 1)
 
     def test_daily_check_stops_after_a_downgrade(self):
         self._connect()
@@ -298,7 +325,7 @@ class WholeSchool(TestCase):
         SchoolDirectory.objects.update(last_sync_at=timezone.now() - timedelta(hours=25))
         self.fake.users["/Students"].append(self.fake.user("s5", "New Kid"))
         school_directory.sync_due()
-        self.assertNotIn("s5", self.fake.added)
+        self.assertNotIn("s5", self.fake.invited)
         self.assertIn("Advanced", SchoolDirectory.objects.get().error)
 
     def test_disconnect(self):

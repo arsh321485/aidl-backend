@@ -30,6 +30,7 @@ urlpatterns = [
     path("learn/action/", views.learn_action, name="google-classroom-learn-action"),
     # step 5: Admin Center
     path("admin/", admin_views.home, name="google-classroom-admin"),
+    path("admin/signin/", views.admin_sign_in, name="google-classroom-admin-signin"),
     path("admin/step/<int:n>/", admin_views.step, name="google-classroom-admin-step"),
     path("admin/action/", admin_views.action, name="google-classroom-admin-action"),
     path("admin/team/", admin_views.team, name="google-classroom-admin-team"),
@@ -39,7 +40,7 @@ urlpatterns = [
     path("admin/upgrade/", admin_views.upgrade, name="google-classroom-admin-upgrade"),
     path("admin/plans/", admin_views.plans, name="google-classroom-admin-plans"),
     path("admin/coverage.csv", admin_views.coverage, name="google-classroom-admin-coverage"),
-    # Advanced: the whole school (the IT admin adds every student)
+    # Advanced: the whole school (every student is invited)
     path("admin/school/", school_views.page, name="google-classroom-admin-school"),
     path("admin/school/action/", school_views.action, name="google-classroom-admin-school-action"),
     path("admin/school/connect/", school_views.connect, name="google-classroom-admin-school-connect"),

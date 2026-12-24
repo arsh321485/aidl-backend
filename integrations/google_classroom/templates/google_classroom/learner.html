@@ -128,6 +128,7 @@
 </section>
 {% endfor %}
 {% endif %}
+<p class="muted">Signed in as {{ person.email|default:person.full_name }}. Not you? <a href="{% url 'google-classroom-licence-go' %}">Use another account</a></p>
 {% if stage == "licence" and not person.avatar_data %}
 <script>
 // The avatar is made in another tab: show the licence when they come back to this one.
