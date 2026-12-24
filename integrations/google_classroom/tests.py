@@ -1755,7 +1755,7 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
 
         self.assertEqual(sign_in(sub="s1", email="ravi@school.edu"), "/api/google-classroom/learn/")
         self.assertEqual(sign_in(), "/api/google-classroom/admin/")
-        self.assertContains(self.client.get("/api/google-classroom/admin/team/"), "Signed in as admin: Asha Rao")
+        self.assertContains(self.client.get("/api/google-classroom/admin/team/"), "Student progress")
 
     def test_every_admin_page_refuses_a_student(self):
         from django.urls import reverse
@@ -1774,12 +1774,12 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
             self.assertLessEqual(codes, {403, 405}, url)
             self.assertIn(403, codes, url)
             checked += 1
-        self.assertGreater(checked, 15)
+        self.assertGreater(checked, 14)
 
     def test_team_page_has_text_headings(self):
         self._school()
         page = self.client.get("/api/google-classroom/admin/team/")
-        for heading in ("Student", "Class", "Licence status", "Traffic Light Check", "Highway Code", "Action"):
+        for heading in ("Student", "Class", "Licence status", "Traffic Light Check", "Highway Code"):
             self.assertContains(page, f"<th>{heading}</th>", html=True)
         self.assertContains(page, "Not done")
         Organization.objects.update(plan="enterprise")
@@ -1827,29 +1827,48 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
         self.assertEqual(team.context["expired"], 1)
         self.assertContains(home, "</b> expired")
 
-    def test_remove_and_add_back_a_learner(self):
-        _t, ravi, _m = self._school()
-        resp = self.client.post("/api/google-classroom/admin/team/action/",
-                                {"action": "remove", "user_id": ravi.pk}, follow=True)
-        self.assertContains(resp, "Ravi Kumar was removed")
-        ravi.refresh_from_db()
-        self.assertIsNotNone(ravi.slack_left_at)
-        self.assertContains(self.client.get("/api/google-classroom/classes/"), "Removed by an admin")
-        # Refresh doesn't quietly put them back.
+    def _refresh_classes(self):
         with mock.patch("integrations.google_classroom.google_oauth.refresh_access_token", return_value="a2"):
             self.client.post("/api/google-classroom/classes/sync/")
-        ravi.refresh_from_db()
-        self.assertIsNotNone(ravi.slack_left_at)
 
-        resp = self.client.post("/api/google-classroom/admin/team/action/",
-                                {"action": "restore", "user_id": ravi.pk}, follow=True)
-        self.assertContains(resp, "back in the programme")
+    def test_a_student_removed_in_classroom_leaves_aidl_and_comes_back(self):
+        _t, ravi, meera = self._school()
+        before = list(self.fake.students["c1"])
+        self.fake.students["c1"] = [s for s in before if s["userId"] != "s1"]
+        self._refresh_classes()
+        ravi.refresh_from_db()
+        meera.refresh_from_db()
+        self.assertIsNotNone(ravi.slack_left_at)
+        self.assertIsNone(meera.slack_left_at)
+        self.assertNotContains(self.client.get("/api/google-classroom/classes/"), "Ravi Kumar")
+        team = self.client.get("/api/google-classroom/admin/team/")
+        self.assertEqual([r["name"] for r in team.context["rows"]], [meera.full_name])
+        self.assertContains(team, "Removed from the programme")
+        # Invited and joined again: back in, with their progress.
+        self.fake.students["c1"] = before
+        self._refresh_classes()
         ravi.refresh_from_db()
         self.assertIsNone(ravi.slack_left_at)
 
-    def test_removed_learner_is_blocked_in_the_flow(self):
+    def test_a_slack_member_who_leaves_the_class_stays_in_aidl(self):
         _t, ravi, _m = self._school()
-        self.client.post("/api/google-classroom/admin/team/action/", {"action": "remove", "user_id": ravi.pk})
+        AIDLUser.objects.filter(pk=ravi.pk).update(provider="slack")
+        self.fake.students["c1"] = [s for s in self.fake.students["c1"] if s["userId"] != "s1"]
+        self._refresh_classes()
+        ravi.refresh_from_db()
+        self.assertIsNone(ravi.slack_left_at)
+
+    def test_no_remove_or_sign_out_buttons_on_the_pages(self):
+        self._school()
+        for url in ("/api/google-classroom/classes/", "/api/google-classroom/admin/team/"):
+            page = self.client.get(url)
+            for gone in ("Remove from AIDL", ">Remove</button>", "Add back", "Sign out"):
+                self.assertNotContains(page, gone)
+
+    def test_removed_learner_is_blocked_in_the_flow(self):
+        self._school()
+        self.fake.students["c1"] = [s for s in self.fake.students["c1"] if s["userId"] != "s1"]
+        self._refresh_classes()
         resp = self._as("s1", "ravi@school.edu")
         self.assertContains(resp, "no longer in the programme")
 

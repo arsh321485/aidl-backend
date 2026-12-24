@@ -5,8 +5,7 @@ GET  /api/google-classroom/admin/               home: plan, setup, numbers, add 
 POST /api/google-classroom/admin/action/        approve a starter card / start / skip the admins step
                                                 (no longer on the pages: onboarding.auto_start does it)
 GET  /api/google-classroom/admin/step/<n>/       Classwork's "Step n" (teacher-only draft) → that step's page
-GET  /api/google-classroom/admin/team/          learners' progress; remove / add back
-POST /api/google-classroom/admin/team/action/
+GET  /api/google-classroom/admin/team/          learners' progress (students are removed in Google Classroom)
 GET  /api/google-classroom/admin/admins/        add / remove admins, permissions
 POST /api/google-classroom/admin/admins/action/
 GET  /api/google-classroom/admin/plans/         → the website's plans page (signed in)
@@ -126,19 +125,6 @@ def action(request, user, org):
 @_admin_page
 def team(request, user, org):
     return _render(request, user, org, "team.html", **admin_center.team(org))
-
-
-@require_POST
-@_admin_page
-def team_action(request, user, org):
-    act, uid = request.POST.get("action", ""), request.POST.get("user_id", "")
-    if act == "remove":
-        notice = admin_center.remove_learner(org, user, uid)
-    elif act == "restore":
-        notice = admin_center.restore_learner(org, user, uid)
-    else:
-        notice = ""
-    return _back("google-classroom-admin-team", notice)
 
 
 @_admin_page

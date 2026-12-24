@@ -258,6 +258,15 @@ class WholeSchool(TestCase):
         self._send()
         self.assertEqual(self.fake.invited.count("s4"), 2)
 
+    def test_the_daily_check_never_brings_back_a_removed_student(self):
+        AIDLUser.objects.create(email="s2@school.edu", microsoft_id="google:s2", provider="google_classroom",
+                                organization_id=str(self.org.pk), is_active=True, slack_left_at=timezone.now())
+        self._connect()
+        self._count()
+        SchoolDirectory.objects.update(send_all=True, last_sync_at=None)
+        school_directory.sync_due()
+        self.assertEqual(self.fake.invited, ["s4"])
+
     def test_a_school_saved_before_invitations_were_remembered(self):
         from django.db import connection
 

@@ -5,7 +5,6 @@ Same rules as the Slack / Teams Admin Center; this file only calls api/:
     home()          the 2 setup steps (school details · AI policy, onboarding.py; the
                     starter cards and the start are automatic), numbers, plan and seats
     team()          each learner's progress (licensing.team_progress) + their classes
-    remove_learner / restore_learner
     add_admin / remove_admin / set_permissions   (admin_perms rules: the master
                     admin can't be removed or changed; nobody removes themselves;
                     you can only give permissions you have; admin seat limit)
@@ -139,39 +138,6 @@ def licence_state(user: AIDLUser, org: Organization) -> dict | None:
 
 def _person(org: Organization, user_id: str) -> AIDLUser | None:
     return AIDLUser.objects.filter(pk=user_id, organization_id=str(org.pk), is_active=True).first() if user_id else None
-
-
-def remove_learner(org: Organization, by: AIDLUser, user_id: str) -> str:
-    """Take a learner out of the programme (any admin). Their licence is
-    suspended and, if they earned one, still counts toward the plan."""
-    from api.package_delivery import pause_package
-
-    target = _person(org, user_id)
-    if target is None or target.role == AIDLUser.Role.ADMIN:
-        return "That person isn't a learner in your programme."
-    name = target.full_name or target.email
-    if target.slack_left_at:  # the "removed from the programme" field, shared by every platform
-        return f"{name} was already removed."
-    target.slack_left_at = timezone.now()
-    target.save(update_fields=["slack_left_at", "updated_at"])
-    pause_package(org, target)
-    GoogleStudent.objects.filter(organization_id=str(org.pk), aidl_user_id=str(target.pk)).update(aidl_status="removed")
-    if target.licence_issued:
-        return f"{name} was removed. Their licence {target.licence_number} is suspended and still counts toward your plan."
-    return f"{name} was removed and their seat is free again."
-
-
-def restore_learner(org: Organization, by: AIDLUser, user_id: str) -> str:
-    target = _person(org, user_id)
-    if target is None or target.role == AIDLUser.Role.ADMIN or not target.slack_left_at:
-        return "That person isn't removed."
-    name = target.full_name or target.email
-    if not target.licence_issued and seat_holders(org).count() >= user_limit(org):
-        return f"Your plan has no free seat, so {name} can't be added back. Upgrade your plan or remove someone first."
-    target.slack_left_at = None
-    target.save(update_fields=["slack_left_at", "updated_at"])
-    GoogleStudent.objects.filter(organization_id=str(org.pk), aidl_user_id=str(target.pk)).update(aidl_status="added")
-    return f"{name} is back in the programme."
 
 
 # --- admins ---

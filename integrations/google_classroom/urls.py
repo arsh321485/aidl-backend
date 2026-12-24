@@ -34,7 +34,6 @@ urlpatterns = [
     path("admin/step/<int:n>/", admin_views.step, name="google-classroom-admin-step"),
     path("admin/action/", admin_views.action, name="google-classroom-admin-action"),
     path("admin/team/", admin_views.team, name="google-classroom-admin-team"),
-    path("admin/team/action/", admin_views.team_action, name="google-classroom-admin-team-action"),
     path("admin/admins/", admin_views.admins, name="google-classroom-admin-admins"),
     path("admin/admins/action/", admin_views.admins_action, name="google-classroom-admin-admins-action"),
     path("admin/upgrade/", admin_views.upgrade, name="google-classroom-admin-upgrade"),

@@ -87,14 +87,10 @@
       <p class="muted">{% if c.section %}{{ c.section }} · {% endif %}{% if c.room %}Room {{ c.room }} · {% endif %}{{ c.student_count }} student{{ c.student_count|pluralize }}</p>
     </div>
     <div class="row" style="flex:0 0 auto">
-      <form method="post" action="{% url 'google-classroom-classes-choose' %}">{% csrf_token %}
+      {% if not c.in_programme %}<form method="post" action="{% url 'google-classroom-classes-choose' %}">{% csrf_token %}
         <input type="hidden" name="course_id" value="{{ c.id }}">
-        {% if c.in_programme %}
-        <input type="hidden" name="on" value="0"><button class="btn no sm">Remove from AIDL</button>
-        {% else %}
         <input type="hidden" name="on" value="1"><button class="btn ok sm">Add to AIDL</button>
-        {% endif %}
-      </form>
+      </form>{% endif %}
       {% if c.link %}<a class="btn sm" href="{{ c.link }}" target="_blank" rel="noopener">Open in Classroom ↗</a>{% endif %}
     </div>
   </div>
@@ -104,7 +100,7 @@
     <div class="scroll"><table>
       <thead><tr><th>Name</th><th>Email</th><th>AIDL</th></tr></thead>
       <tbody>{% for s in c.students %}<tr><td>{{ s.name|default:"—" }}</td><td>{{ s.email|default:"—" }}</td>
-        <td>{% if s.aidl_status == "added" %}✅ Learner{% elif s.aidl_status == "no_seat" %}⚠️ No free seat{% elif s.aidl_status == "other_org" %}In another AIDL organization{% elif s.aidl_status == "removed" %}Removed by an admin{% elif s.aidl_status == "inactive" %}Switched off{% elif c.in_programme %}—{% else %}<span class="muted">Not added</span>{% endif %}</td></tr>{% endfor %}</tbody>
+        <td>{% if s.aidl_status == "added" %}✅ Learner{% elif s.aidl_status == "no_seat" %}⚠️ No free seat{% elif s.aidl_status == "other_org" %}In another AIDL organization{% elif s.aidl_status == "removed" %}Not in the programme{% elif s.aidl_status == "inactive" %}Switched off{% elif c.in_programme %}—{% else %}<span class="muted">Not added</span>{% endif %}</td></tr>{% endfor %}</tbody>
     </table></div>
   </details>
   {% else %}
@@ -121,7 +117,7 @@
 
 <p class="muted">“Add to AIDL” makes the class's students AIDL learners (one seat each). They sign in with
   Google and land in {{ person.organization_name }}. Refresh also adds new students of those classes.
-  Removing a class doesn't delete anyone's account or progress.</p>
+  To remove a student, take them out of the AIDL class in Google Classroom (People): AIDL follows by itself.</p>
 {% endif %}
 {% endblock %}
 {% block script %}

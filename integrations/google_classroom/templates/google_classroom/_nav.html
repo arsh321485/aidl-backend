@@ -9,8 +9,6 @@
 <nav class="row" aria-label="AIDL" style="font-size:14px">
   {% if classroom_link %}<a class="btn sm go back-to-classroom" href="{{ classroom_link }}" style="margin-left:auto">↩ Back to Google Classroom</a>{% endif %}</nav>
 {% endif %}
-{% if person %}<form method="post" action="{% url 'google-classroom-classes-signout' %}" class="row muted" style="font-size:13px">{% csrf_token %}
-  <span>Signed in as admin: {{ person.full_name|default:person.email }}</span><button class="btn sm">Sign out</button></form>{% endif %}
 <script>
 /* Steps open from Google Classroom in a new tab, so "Back" closes this tab and
    Classroom is right there again. Browsers only let a page close a tab it

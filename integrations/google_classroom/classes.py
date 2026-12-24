@@ -39,7 +39,7 @@ ADDED = "added"
 NO_SEAT = "no_seat"
 OTHER_ORG = "other_org"
 INACTIVE = "inactive"
-REMOVED = "removed"  # an admin took them out of the programme (Admin Center)
+REMOVED = "removed"  # out of the programme on another AIDL platform (e.g. they left Slack's #aidl)
 
 
 def aidl_course_id(org_id: str) -> str:
@@ -99,8 +99,9 @@ def _fetch(user: AIDLUser, cred: GoogleCredential, access_token: str) -> int:
             "student_count": len(students),
             "synced_at": now,
         })
-        _save_students(org_id, c["id"], students, now)
+        gone_students = _save_students(org_id, c["id"], students, now)
         if course.in_programme and _allowed(org_id, c["id"]):
+            _left(org_id, gone_students)  # taken out of the class in Google Classroom: out of AIDL too
             enrol_class(course)  # new students of a chosen class join AIDL
         seen.append(c["id"])
 
@@ -115,7 +116,8 @@ def _fetch(user: AIDLUser, cred: GoogleCredential, access_token: str) -> int:
     return len(seen)
 
 
-def _save_students(org_id: str, course_id: str, students: list[dict], now) -> None:
+def _save_students(org_id: str, course_id: str, students: list[dict], now) -> list[str]:
+    """Google's roster -> GoogleStudent. Returns the AIDL user ids of those no longer in the class."""
     keep = []
     for s in students:
         profile = s.get("profile") or {}
@@ -130,7 +132,36 @@ def _save_students(org_id: str, course_id: str, students: list[dict], now) -> No
                                                    "synced_at": now,
                                                })
         keep.append(gid)
-    GoogleStudent.objects.filter(organization_id=org_id, course_id=course_id).exclude(google_user_id__in=keep).delete()
+    gone = GoogleStudent.objects.filter(organization_id=org_id, course_id=course_id).exclude(google_user_id__in=keep)
+    left = [uid for uid in gone.values_list("aidl_user_id", flat=True) if uid]
+    gone.delete()
+    return left
+
+
+def _classroom_member(user: AIDLUser) -> bool:
+    """Google Classroom decides whether they're in the programme (not e.g. a Slack member of the same school)."""
+    return user.provider in (PROVIDER, "website")
+
+
+def _left(org_id: str, user_ids: list[str]) -> None:
+    """Students are removed in Google Classroom only (People), and AIDL follows: their licence is suspended and
+    their cards stop. Back in the class -> back in the programme (_enrol)."""
+    from api.package_delivery import pause_package
+
+    if not user_ids:
+        return
+    org = Organization.objects.filter(pk=org_id).first()
+    programme = list(GoogleCourse.objects.filter(organization_id=org_id, in_programme=True)
+                     .values_list("course_id", flat=True))
+    still = set(GoogleStudent.objects.filter(organization_id=org_id, course_id__in=programme,
+                                             aidl_user_id__in=user_ids).values_list("aidl_user_id", flat=True))
+    for user in AIDLUser.objects.filter(pk__in=[u for u in user_ids if u not in still], organization_id=org_id,
+                                        slack_left_at__isnull=True).exclude(role=AIDLUser.Role.ADMIN):
+        if not _classroom_member(user):
+            continue
+        user.slack_left_at = timezone.now()  # the "removed from the programme" field, shared by every platform
+        user.save(update_fields=["slack_left_at", "updated_at"])
+        pause_package(org, user)
 
 
 # --- step 3: classes in the AIDL programme ---
@@ -188,7 +219,14 @@ def _enrol(org: Organization, student: GoogleStudent) -> tuple[str, AIDLUser | N
             return INACTIVE, user
         if user.organization_id == str(org.pk):
             _follow_google_name(user, student)
-            return (REMOVED if user.slack_left_at else ADDED), user
+            if user.slack_left_at:
+                if not _classroom_member(user):
+                    return REMOVED, user
+                if not can_join(org, user):
+                    return NO_SEAT, user
+                user.slack_left_at = None  # in the class (again): in the programme
+                user.save(update_fields=["slack_left_at", "updated_at"])
+            return ADDED, user
         if user.organization_id:
             return OTHER_ORG, user
         if not can_join(org, user):
@@ -227,7 +265,7 @@ def summary(counts: dict) -> str:
     if counts.get(OTHER_ORG):
         parts.append(f"{counts[OTHER_ORG]} already in another AIDL organization")
     if counts.get(REMOVED):
-        parts.append(f"{counts[REMOVED]} removed from the programme by an admin")
+        parts.append(f"{counts[REMOVED]} not in the programme")
     if counts.get(INACTIVE):
         parts.append(f"{counts[INACTIVE]} switched off in AIDL")
     return ", ".join(parts) or "No students in this class yet"

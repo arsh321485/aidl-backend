@@ -242,6 +242,10 @@ def run(org: Organization, ask_again: bool = False) -> dict:
         invites = classroom_api.list_invitations(token, aidl)
         pending = {i.get("userId") for i in invites}
         asked = set(row.invited_ids or [])
+        # Taken out of the class in Google Classroom: the daily check must not bring them back.
+        asked |= {m.removeprefix("google:") for m in AIDLUser.objects.filter(
+            organization_id=str(org.pk), slack_left_at__isnull=False, microsoft_id__startswith="google:")
+            .values_list("microsoft_id", flat=True)}
         room = max(0, class_limit() - len(members) - len(invites))  # an open invitation may still be accepted
         for n, person in enumerate(missing, 1):
             if person["id"] in pending:
