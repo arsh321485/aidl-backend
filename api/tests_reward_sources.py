@@ -315,6 +315,29 @@ class AtollsRunTests(TestCase):
         self.assertEqual([o.code for o in rewards.for_country(rewards.current_offers(), "DE")], ["TEMU30"])
         self.assertEqual(rewards.for_country(rewards.current_offers(), "IN"), [])
 
+    def test_each_country_keeps_the_title_from_its_own_website(self):
+        from . import rewards
+
+        def seen(country):
+            return {o["code"]: o["title"] for o in (rewards._offer(o, country) for o in
+                                                    rewards.for_country(rewards.current_offers(), country))}
+
+        for _day in range(2):  # the next day's run doesn't mix them up either
+            self._run()
+            self.assertEqual(seen("GB")["TEMU30"], "30% off")
+            self.assertEqual(seen("DE")["TEMU30"], "30% Rabatt")
+        # Saved before each country had its own title: the shared one shows until the next run.
+        RewardOffer.objects.filter(code="TEMU30").update(titles=None)
+        self.assertEqual(seen("GB")["TEMU30"], "30% Rabatt")
+        self._run()
+        self.assertEqual((seen("GB")["TEMU30"], seen("DE")["TEMU30"]), ("30% off", "30% Rabatt"))
+
+    def test_amounts_with_too_many_decimals_are_tidied(self):
+        self.assertEqual(rs._tidy_amounts("QAR 111.64 Off on Orders Over QAR 1,005.7640"),
+                         "QAR 111.64 Off on Orders Over QAR 1,005.76")
+        for title in ("BHD 1.250 off", "QAR 2,616.33 off", "Hemat Rp 100.000"):
+            self.assertEqual(rs._tidy_amounts(title), title)
+
     def test_a_code_gone_in_one_country_is_switched_off_without_touching_another_countrys(self):
         self._run()
         RewardOffer.objects.create(brand="Very", code="DEONLY", title="x", countries="DE", source="mydealz",

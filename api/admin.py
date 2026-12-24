@@ -133,8 +133,8 @@ class RewardOfferAdmin(admin.ModelAdmin):
     list_editable = ("is_active", "sort_order")
     search_fields = ("brand", "title", "code")
     fields = ("brand", "title", "description", "code", "link", "countries", "is_active", "starts_at", "ends_at",
-              "sort_order", "source", "source_url", "last_seen_at")
-    readonly_fields = ("source", "source_url", "last_seen_at")  # filled by the daily agent
+              "sort_order", "titles", "source", "source_url", "last_seen_at")
+    readonly_fields = ("titles", "source", "source_url", "last_seen_at")  # filled by the daily agent
 
     @admin.display(description="Added by")
     def source_name(self, obj):

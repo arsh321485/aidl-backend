@@ -111,8 +111,10 @@ def _country(request, member: AIDLUser) -> str:
     return _code(member.country) or _org_country(member) or _code(request.GET.get("country") or "")
 
 
-def _offer(o: RewardOffer) -> dict:
-    return {"id": str(o.pk), "brand": o.brand, "title": o.title, "description": o.description, "code": o.code,
+def _offer(o: RewardOffer, country: str = "") -> dict:
+    """One offer for the page, with the title from that country's website when there is one (its money, its language)."""
+    title = (o.titles or {}).get(country) or o.title
+    return {"id": str(o.pk), "brand": o.brand, "title": title, "description": o.description, "code": o.code,
             "link": o.link, "ends_at": o.ends_at.isoformat() if o.ends_at else None}
 
 
@@ -155,7 +157,7 @@ def rewards_api(request):
         code = _country(request, member)
         body["country"] = code
         body["country_name"] = deal_sites.COUNTRIES.get(code, "")
-        body["offers"] = [_offer(o) for o in for_country(current_offers(), code)]
+        body["offers"] = [_offer(o, code) for o in for_country(current_offers(), code)]
         body["deal_sites"] = deal_sites.for_country(code)
         body["expires_at"] = member.licence_expires_at.isoformat() if member.licence_expires_at else None
     return Response(body)

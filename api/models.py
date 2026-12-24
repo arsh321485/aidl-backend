@@ -773,6 +773,9 @@ class RewardOffer(models.Model):
     link = models.URLField(blank=True, default="")  # where to use it (optional)
     # Who sees it: country codes from deal_sites.COUNTRIES, comma-separated ("IN,AE"); empty = every country.
     countries = models.CharField(max_length=400, blank=True, default="")
+    # The title on each country's website, when the agent finds the same code in several ({"BH": "BHD 5 off",
+    # "QA": "QAR 48 off"}): people see their own country's. A country that isn't here gets `title`.
+    titles = models.JSONField(blank=True, default=dict)
     is_active = models.BooleanField(default=True)
     starts_at = models.DateTimeField(null=True, blank=True)  # empty = straight away
     ends_at = models.DateTimeField(null=True, blank=True)  # empty = no end date

@@ -13,7 +13,8 @@ people in that country:
   each with its own reader.
 
 * no duplicates: one row per shop + code, whichever website found it; a code seen again is updated (and gets
-  that website's country too, when another country's website lists the same code).
+  that website's country too, when another country's website lists the same code; each country keeps the title
+  from its own website, so Bahrain reads BHD and Qatar QAR).
 * a code gone from every page that was read today is switched off; expired codes disappear by their end date.
 * codes the AIDL team added by hand (source "") are never changed.
 * codes made for the coupon website itself (GRABX15, GURUNHK…) are left out: they rarely work from our page.
@@ -368,6 +369,11 @@ def _couponnet_offers(page: str) -> list[dict]:
     return out
 
 
+def _tidy_amounts(title: str) -> str:
+    """"QAR 1,005.7640" → "QAR 1,005.76": the coupon.ae network's typos. Three decimals stay (BHD, KWD, OMR)."""
+    return re.sub(r"\b((?:AED|BHD|KWD|QAR|SAR|EGP|OMR)\s?\d[\d,]*\.\d{2})\d{2,}", r"\1", title)
+
+
 def read_couponnet(page: str) -> list[Found]:
     """The coupon.ae network (UAE, Bahrain, Kuwait, Qatar, Saudi, Egypt): each offer's button carries
     data-code, -title, -store and -coupon-type ("no_coupon" = a deal). Only the page's own shop (the store
@@ -375,7 +381,7 @@ def read_couponnet(page: str) -> list[Found]:
     offers = _couponnet_offers(page)
     names = [_clean(o.get("store", "")) for o in offers]
     shop = max(set(names), key=names.count) if names else ""
-    return [Found(_clean(o.get("code", "")), _clean(o.get("title", "")), None, name)
+    return [Found(_clean(o.get("code", "")), _tidy_amounts(_clean(o.get("title", ""))), None, name)
             for o, name in zip(offers, names)
             if name == shop and o.get("coupon-type") != "no_coupon" and o.get("code")]
 
@@ -482,7 +488,8 @@ def save(source: Source, slug: str, found: list[Found], now: datetime) -> tuple[
         row = RewardOffer.objects.filter(brand__iexact=brand, code__iexact=f.code).first()
         if row is None:
             RewardOffer.objects.create(brand=brand, code=f.code, title=f.title[:120], link=shop,
-                                       countries=source.country, ends_at=f.ends_on, is_active=True,
+                                       countries=source.country, titles={source.country: f.title[:120]},
+                                       ends_at=f.ends_on, is_active=True,
                                        source=source.name, source_url=source.url(slug), last_seen_at=now)
             added += 1
         elif row.source:  # the agent's own row: keep it up to date
@@ -491,7 +498,8 @@ def save(source: Source, slug: str, found: list[Found], now: datetime) -> tuple[
                 countries.append(source.country)
             row.title, row.ends_at, row.last_seen_at, row.is_active = f.title[:120], f.ends_on, now, True
             row.countries = ",".join(countries)
-            row.save(update_fields=["title", "ends_at", "last_seen_at", "is_active", "countries", "updated_at"])
+            row.titles = {**(row.titles or {}), source.country: f.title[:120]}  # each country keeps its own
+            row.save(update_fields=["title", "titles", "ends_at", "last_seen_at", "is_active", "countries", "updated_at"])
             updated += 1
         # else: added by the AIDL team by hand: left as it is
     return added, updated
