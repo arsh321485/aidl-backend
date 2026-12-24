@@ -969,7 +969,10 @@ class GoogleClassroomLearnerCards(GoogleClassroomAidlClass):
         page = self.client.get("/api/google-classroom/learn/")
         self.assertContains(page, "One last step: your licence avatar")
         self.assertNotContains(page, "Checking your cards")
+        self.assertContains(page, '<section class="box" id="avatar-wait" role="status" hidden>')  # "I've made it" waits
+        self.assertIs(self.client.get("/api/google-classroom/learn/status/").json()["avatar"], False)
         self._save_avatar("google:s7")
+        self.assertIs(self.client.get("/api/google-classroom/learn/status/").json()["avatar"], True)
         page = self.client.get("/api/google-classroom/learn/")
         self.assertContains(page, AIDLUser.objects.get(microsoft_id="google:s7").licence_number)
         self.assertContains(page, "Download licence")

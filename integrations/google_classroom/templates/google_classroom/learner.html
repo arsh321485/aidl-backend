@@ -1,11 +1,11 @@
 {% extends "teams_app/base.html" %}
 {% block title %}My AI Driving Licence · AIDL{% endblock %}
 {% block body %}
-{% if checking %}
 <style>
 .spin { width:34px; height:34px; border:4px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin 1s linear infinite; flex:none; }
 @keyframes spin { to { transform:rotate(360deg); } }
 </style>
+{% if checking %}
 <section class="box flat" id="checking" role="status">
   <div class="row" style="flex-wrap:nowrap">
     <div class="spin" aria-hidden="true"></div>
@@ -158,14 +158,48 @@
   <p>You've finished every card. All licence seats on {{ org.name }}'s plan are in use, so your licence will be issued as soon as one is free. Please tell your teacher.</p>
 </section>
 {% elif stage == "licence" and not person.avatar_data %}
-<section class="box">
+<section class="box" id="avatar-start">
   <h2>🎨 One last step: your licence avatar</h2>
-  <p>You've earned your AI Driving Licence, {{ first }}! Create the avatar that goes on it, then come back to this tab.</p>
+  <p>You've earned your AI Driving Licence, {{ first }}! Create the avatar that goes on it. It opens in a new tab.</p>
   <div class="row">
-    <a class="btn go" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>
-    <a class="btn" href="{% url 'google-classroom-learn' %}">↻ I've made it</a>
+    <a class="btn go" id="avatar-go" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>
   </div>
 </section>
+<section class="box" id="avatar-wait" role="status" hidden>
+  <div class="row" style="flex-wrap:nowrap">
+    <div class="spin" aria-hidden="true"></div>
+    <div><h2>⏳ Waiting for your avatar…</h2>
+      <p>Make and save your avatar in the other tab, then come back here. Your licence shows by itself.</p>
+      <p id="avatar-none" hidden><b>Your avatar isn't saved yet.</b> Finish it in the other tab, or open the avatar page again.</p></div>
+  </div>
+  <div class="row">
+    <button class="btn ok" type="button" id="avatar-done">✅ I've made it</button>
+    <a class="btn" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Open the avatar page again</a>
+  </div>
+</section>
+<script>
+(function () {
+  var start = document.getElementById("avatar-start"), wait = document.getElementById("avatar-wait");
+  var none = document.getElementById("avatar-none"), timer = 0;
+  function ask(clicked) {
+    clearTimeout(timer);
+    fetch("{% url 'google-classroom-learn-status' %}", { credentials: "same-origin" }).then(function (r) {
+      if (r.status === 403) { location.reload(); return; }
+      return r.json().then(function (d) {
+        if (d.avatar) { location.reload(); return; }   // saved: show the licence
+        if (clicked) none.hidden = false;
+        next();
+      });
+    }).catch(next);
+  }
+  function next() { clearTimeout(timer); if (!wait.hidden) timer = setTimeout(ask, 4000); }
+  document.getElementById("avatar-go").addEventListener("click", function () {
+    setTimeout(function () { start.hidden = true; wait.hidden = false; next(); }, 0);   // after the tab opens
+  });
+  document.getElementById("avatar-done").addEventListener("click", function () { ask(true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) ask(); });
+})();
+</script>
 {% endif %}
 
 {% for c in awareness %}
@@ -180,9 +214,9 @@
 {% endfor %}
 {% endif %}
 <p class="muted">Signed in as {{ person.email|default:person.full_name }}. Not you? <a href="{% url 'google-classroom-licence-go' %}">Use another account</a></p>
-{% if stage == "licence" and not person.avatar_data %}
+{% if stage == "licence" and not person.licence_issued %}
 <script>
-// The avatar is made in another tab: show the licence when they come back to this one.
+// Waiting for a licence seat: look again when they come back to this tab.
 document.addEventListener("visibilitychange", function () { if (!document.hidden) location.reload(); });
 </script>
 {% endif %}

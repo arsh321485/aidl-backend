@@ -531,7 +531,8 @@ def learn(request):
 @require_GET
 def learn_status(request):
     """The licence page asks this every few seconds while it checks a student's cards: {"done": every card is
-    in, "checked": the answers were read since the page opened (?since=)}."""
+    in, "checked": the answers were read since the page opened (?since=)}. The avatar step asks it too:
+    {"avatar": their avatar is saved}."""
     from api.employee_flow import stage
 
     from . import learners
@@ -539,10 +540,11 @@ def learn_status(request):
 
     user = session.signed_in(request)
     org = get_organization_for_user(user) if user else None
-    if user is None or org is None or user.role == AIDLUser.Role.ADMIN or user.slack_left_at:
+    if (user is None or org is None or user.slack_left_at
+            or (user.role == AIDLUser.Role.ADMIN and not user.licence_issued)):
         return JsonResponse({"signed_out": True}, status=403)
     if user.licence_issued or stage(user, org) == "licence":
-        return JsonResponse({"done": True, "checked": True})
+        return JsonResponse({"done": True, "checked": True, "avatar": bool(user.avatar_data)})
     try:
         since = float(request.GET.get("since", ""))
     except ValueError:
