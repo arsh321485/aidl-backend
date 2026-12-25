@@ -1,0 +1,63 @@
+{# A policy topic's questions, each a road-sign card. For the Teams and Google Classroom Admin Centers (teams_portal._policy_context). #}
+<style>
+  .qcard { background:#fff; border:3px solid var(--ink); box-shadow:6px 6px 0 var(--ink); min-width:0; }
+  .qcard .hazard { height:12px; border-bottom:3px solid var(--ink); background:repeating-linear-gradient(115deg,var(--ink) 0 12px,var(--yellow) 12px 24px); }
+  .qcard .in { padding:18px; }
+  .qhead { display:flex; gap:18px; align-items:flex-start; }
+  .qnum { flex:none; width:32px; height:32px; margin:5px 0 0 6px; display:grid; place-items:center; transform:rotate(45deg); background:var(--yellow); border:3px solid var(--ink); border-radius:4px; }
+  .qnum b { transform:rotate(-45deg); font-size:15px; line-height:1; }
+  .qtext { font-size:18px; font-weight:700; line-height:1.3; margin:0; text-wrap:balance; }
+  .qwords { min-width:0; flex:1; }
+  .qhead .muted { margin:4px 0 0; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:10px; margin-top:14px; }
+  .opt { display:flex; gap:12px; align-items:center; min-height:48px; margin:0; padding:9px 12px; border:2px solid var(--ink); background:#fff; font-size:15px; font-weight:500; line-height:1.35; cursor:pointer; overflow-wrap:anywhere; }
+  .opt input { flex:none; width:20px; height:20px; margin:0; accent-color:var(--ink); }
+  .opt:hover { background:var(--pale); }
+  .opt:has(input:checked) { background:var(--yellow); font-weight:700; }
+  .opt:focus-within { outline:3px solid #1B5FC1; outline-offset:2px; }
+  .own { margin-top:12px; }
+  .qcheck { display:block; margin:14px 0 0; padding:10px 12px; border:2px solid var(--ink); background:#FFDD9B; font-size:15px; }
+  .qsays { margin:0; padding:12px 18px; border-top:3px solid var(--ink); background:var(--pale); font-size:15px; overflow-wrap:anywhere; }
+  .qsays b { display:block; font-size:13px; }
+  @media (max-width:480px) { .qcard .in { padding:14px; } .qsays { padding:12px 14px; } .qtext { font-size:17px; } }
+</style>
+{% for q in questions %}{% with choice=q.options hint=q.id|add:"-hint" %}
+<section class="qcard" aria-labelledby="{{ q.id }}-text">
+  <div class="hazard" aria-hidden="true"></div>
+  <div class="in">
+    <div class="qhead">
+      <div class="qnum" aria-hidden="true"><b>{{ q.number }}</b></div>
+      <div class="qwords">
+        <h2 class="qtext" id="{{ q.id }}-text">{{ q.text }}{% if not q.required %} <span class="muted" style="font-weight:400">(optional)</span>{% endif %}</h2>
+        <div id="{{ hint }}">
+          {% if q.help %}<p class="muted">{{ q.help }}</p>{% endif %}
+          {% if choice %}<p class="muted">{% if q.type == "multi" %}Pick any{% else %}Pick one{% endif %}{% if q.own_words %} or add your own{% endif %}</p>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% if choice %}
+    <div class="opts" role="{% if q.type == 'multi' %}group{% else %}radiogroup{% endif %}" aria-labelledby="{{ q.id }}-text" aria-describedby="{{ hint }}">
+      {% for o in choice %}
+      <label class="opt"><input class="redraw" type="{% if q.type == 'multi' %}checkbox{% else %}radio{% endif %}" name="q|{{ q.id }}" value="{{ o.id }}"{% if o.checked %} checked{% endif %}> <span>{{ o.text }}</span></label>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="own"><input id="q{{ q.id }}" class="redraw" aria-labelledby="{{ q.id }}-text" aria-describedby="{{ hint }}" type="{% if q.type == 'date' %}date{% elif q.type == 'email' %}email{% else %}text{% endif %}" name="q|{{ q.id }}" value="{{ q.value|default:'' }}"{% if q.example %} placeholder="e.g. {{ q.example }}"{% endif %}></div>
+    {% endif %}
+    {% for f in q.fills %}
+    <div class="own"><label for="f{{ f.id }}">{{ f.label }}</label>
+      <input id="f{{ f.id }}" class="redraw" type="text" name="f|{{ f.id }}" value="{{ f.value }}" aria-describedby="{{ q.id }}-text"></div>
+    {% endfor %}
+    {% if q.show_tools %}
+    <input type="hidden" name="tools_shown" value="1">
+    <details open style="margin-top:14px"><summary>Your approved AI tools</summary>
+      <div class="opts" role="group" aria-label="Your approved AI tools">{% for t in tools %}<label class="opt"><input class="redraw" type="checkbox" name="tools" value="{{ t.name }}"{% if t.checked %} checked{% endif %}> <span>{{ t.name }}</span></label>{% endfor %}</div>
+    </details>
+    <div class="own"><label for="paste">Or paste a list (one per line, or separated by commas)</label>
+      <textarea id="paste" class="redraw" name="paste"></textarea></div>
+    {% endif %}
+    {% if q.warning %}<p class="qcheck" role="note"><b>Check this.</b> {{ q.warning }}</p>{% endif %}
+  </div>
+  <p class="qsays"><b>Your policy will say</b> {% if q.clause %}{{ q.clause }}{% elif q.required %}<span class="muted">Answer this to write the sentence.</span>{% else %}<span class="muted">Nothing. You can leave this empty.</span>{% endif %}</p>
+</section>
+{% endwith %}{% endfor %}

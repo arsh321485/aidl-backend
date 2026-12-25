@@ -459,10 +459,18 @@ def admin_home_blocks(d: dict, user: AIDLUser, *, returning: bool = True) -> lis
 def employee_home_blocks(member: AIDLUser, org: Organization) -> list:
     from . import admin_setup
     from .aup_store import points_accepted, required_points
+    from .employee_flow import licence_step
     from .licensing import ACK_LABELS, ONBOARDING_REQUIREMENTS, acknowledged_items, licence_status
 
     blocks = [_context(f"*AIDL*  ·  AI Driving Licence for *{org.name}*"),
               {"type": "header", "text": {"type": "plain_text", "text": "Your AI Driving Licence", "emoji": True}}]
+    step = licence_step(member, org) if admin_setup.started(org) and not member.slack_left_at else None
+    if step:
+        from .avatar import start_url
+
+        blocks.append(_section(f"*{step['title']}*\n{step['text']}",
+                               accessory=_button("🎨 Create my avatar", "aidl_link_avatar", "create", style="primary",
+                                                 url=start_url(member)) if step["avatar"] else None))
     if member.licence_issued:
         until = member.licence_expires_at.strftime("%d %b %Y") if member.licence_expires_at else "—"
         since = member.licence_issued_at.strftime("%d %b %Y") if member.licence_issued_at else "—"
@@ -483,12 +491,9 @@ def employee_home_blocks(member: AIDLUser, org: Organization) -> list:
         if total:
             agreed = len(points_accepted(member, org))
             lines.append(f"{'✅' if agreed >= total else '⬜'}  📄 Policy cards: {agreed} of {total} agreed")
-        from . import trial
-
-        blocks += [_section("*To earn your licence*\n" + "\n".join(lines)),
-                   _context("The trial has ended, so licences are on hold. Your AIDL admin can upgrade to continue."
-                            if trial.expired(org) else
-                            "Your cards are in the *Messages* tab. Press the button on each one.")]
+        blocks.append(_section("*To earn your licence*\n" + "\n".join(lines)))
+        if step is None or step["left"]:
+            blocks.append(_context("Your cards are in the *Messages* tab. Press the button on each one."))
     if admin_setup.started(org):
         from . import learner_progress
 

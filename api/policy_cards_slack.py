@@ -22,7 +22,7 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 
-from . import aup_banner, aup_store, policy_cards as pc, regulators
+from . import aup_banner, aup_builder, aup_store, policy_cards as pc, regulators
 from .models import AIDLUser, Organization
 
 TOPICS = "aidl_policy_topics"
@@ -67,7 +67,7 @@ def _keep(meta: dict) -> dict:
 
 def _banner(org: Organization, label: str, at: int | None = None) -> dict:
     """The brand strip: yellow = the topics already sent, at their own positions; outlined = the topic on
-    screen (`at` = point number). Paid plans: 14 positions. Trial: only the topics it includes (3), so nobody
+    screen (`at` = point number). Paid plans: 14 positions. Trial: only the topics it includes, so nobody
     thinks there are 14 cards to approve."""
     cards = sorted(aup_store.cards(org))
     if _trial(org):
@@ -86,8 +86,14 @@ def _trial(org: Organization) -> bool:
 
 
 def _tag(org: Organization, n: int) -> str:
-    """"point 5" for paid plans; nothing on the Trial (3 topics, numbered by point, would read "point 8 of 3")."""
+    """"point 5" for paid plans; nothing on the Trial (its few topics, numbered by point, would read "point 8 of 2")."""
     return "" if _trial(org) else f"  ·  _point {n}_"
+
+
+def position(org: Organization, n: int) -> str:
+    """Where topic n is: "point 5 of 14", or on the Trial its place among the topics it includes ("topic 1 of 2")."""
+    avail = pc.available(org)
+    return f"topic {avail.index(n) + 1} of {len(avail)}" if _trial(org) and n in avail else f"point {n} of {len(pc.TOPICS)}"
 
 
 # ---------- topics ----------
@@ -96,7 +102,7 @@ def topics_view(org: Organization, meta: dict, notice: str = "") -> dict:
     from .aup_upload import can_upload
 
     blocks = [_banner(org, "Pick one topic · about 1 minute"),
-              _ctx(f"Your Trial includes {len(pc.FREE_TOPICS)} policy topics. Choose the ones relevant to your organisation and send them to your team for acknowledgement."
+              _ctx(f"Your Trial includes {pc.trial_summary(org)['free']} policy topics. Choose the ones relevant to your organisation and send them to your team for acknowledgement."
                    if _trial(org) else
                    "Each topic is one short card your team agrees to. Send as many as you like, in any order.")]
     if notice:
@@ -113,10 +119,11 @@ def topics_view(org: Organization, meta: dict, notice: str = "") -> dict:
             if not shown_paid:
                 shown_paid = True
                 blocks += [{"type": "divider"},
-                           {"type": "section", "text": _md("*🔒 Unlock with a paid plan*  ·  11 more topics\n"
-                                                           "_Your Trial covers the 3 essentials. Upgrade to give your team the full AI policy._")}]
+                           {"type": "section", "text": _md("*🔒 Unlock with a paid plan*  ·  "
+                                                           f"{pc.trial_summary(org)['paid']} more topics\n"
+                                                           "_Upgrade to give your team the full AI policy._")}]
             blocks.append({"type": "section", "block_id": f"topic_{n}",
-                           "text": _md(f"🔒 {pc.ICONS[n]} *{pc.SHORT[n]}*{_tag(org, n)}\n⭐ _Paid plan_"),
+                           "text": _md(f"🔒 {pc.icon(org, n)} *{pc.short(org, n)}*{_tag(org, n)}\n⭐ _Paid plan_"),
                            "accessory": {"type": "button", "text": _text("🔒 Upgrade to unlock"),
                                          "action_id": "aidl_pc_locked", "value": str(n)}})
             continue
@@ -126,7 +133,7 @@ def topics_view(org: Organization, meta: dict, notice: str = "") -> dict:
         elif st["state"] == "scheduled":
             line, label = f"🗓 Goes out {_day(st['send_on'])}", "Edit"
         else:
-            qs = len(pc.questions(n, answers)) + (1 if n == 7 else 0)
+            qs = question_count(n, answers)
             line, label = f"{qs} question{'s' if qs != 1 else ''}", "Choose"
         if trial and n in pc.FREE_TOPICS:
             line += "  ·  🆓 _Free in your Trial_"
@@ -134,7 +141,7 @@ def topics_view(org: Organization, meta: dict, notice: str = "") -> dict:
         if label == "Choose":
             btn["style"] = "primary"
         blocks.append({"type": "section", "block_id": f"topic_{n}",
-                       "text": _md(f"{pc.ICONS[n]} *{pc.SHORT[n]}*{_tag(org, n)}\n{line}"), "accessory": btn})
+                       "text": _md(f"{pc.icon(org, n)} *{pc.short(org, n)}*{_tag(org, n)}\n{line}"), "accessory": btn})
     extra = [{"type": "button", "text": _text("🏛 Your regulators"), "action_id": "aidl_regulators_open",
               "value": "regulators"}]
     if can_upload(org):
@@ -144,8 +151,14 @@ def topics_view(org: Organization, meta: dict, notice: str = "") -> dict:
     return _modal(TOPICS, "Add a policy card", blocks, meta=_keep(meta))
 
 
+def question_count(n: int, answers: dict) -> int:
+    """How many things the topic asks: its questions, and the AI tools list when it is asked for."""
+    qs = pc.questions(n, answers)
+    return len(qs) + sum(pc.shows_tools(q, answers) for q in qs)
+
+
 def _total(org: Organization) -> int:
-    """Topics this organization can use: 3 on the Trial, 14 on a paid plan."""
+    """Topics this organization can use: the free ones on the Trial, 14 on a paid plan."""
     return len(pc.available(org))
 
 
@@ -168,10 +181,10 @@ PERKS = (f"All {len(pc.TOPICS)} policy topics, not just {len(pc.FREE_TOPICS)}",
 
 def locked_view(org: Organization, n: int, meta: dict, url: str = "") -> dict:
     """The popup a Trial admin gets from a paid topic: what it is, what a paid plan adds, one button."""
-    blocks = [{"type": "header", "text": _text(f"🔒 {pc.SHORT[n]} is on the paid plans")},
-              _md_section(f"{pc.ICONS[n]} *{pc.SHORT[n]}* is one of the *{pc.trial_summary()['paid']} extra policy topics* that "
+    blocks = [{"type": "header", "text": _text(f"🔒 {pc.short(org, n)} is on the paid plans")},
+              _md_section(f"{pc.icon(org, n)} *{pc.short(org, n)}* is one of the *{pc.trial_summary(org)['paid']} extra policy topics* that "
                           "come with Basic and Advanced. Your Trial includes "
-                          + " and ".join(f"*{t}*" for t in pc.trial_summary()["names"]) + "."),
+                          + " and ".join(f"*{t}*" for t in pc.trial_summary(org)["names"]) + "."),
               {"type": "divider"},
               _md_section("*⭐ What you unlock*\n" + "\n".join(f"•  {p}" for p in PERKS))]
     if url:
@@ -260,11 +273,17 @@ def _tools_options(org: Organization, chosen: list[str]) -> list[dict]:
     return groups
 
 
+def _question_notes(q: dict, answers: dict, fills: dict) -> list[dict]:
+    """Under each question: what to check about the chosen answer, and the sentence it writes."""
+    warn, says = aup_builder.warning(q, answers), aup_builder.clause(q, answers, fills)
+    return ([_ctx(f"⚠️ *Check this:* {warn}")] if warn else []) + ([_ctx(f"📝 *Your policy will say:* {says}")] if says else [])
+
+
 def card_view(org: Organization, n: int, a: dict, meta: dict, *, when: str = "today", day: str = "",
               rev: int = 0, notice: str = "") -> dict:
     existing = aup_store.card(org, n)
-    blocks = [_banner(org, f"{pc.SHORT[n]} · " + (f"topic {pc.available(org).index(n) + 1} of {_total(org)}" if _trial(org) and n in pc.available(org) else f"point {n} of 14"), at=n),
-              {"type": "header", "text": _text(f"{pc.ICONS[n]} {pc.SHORT[n]}")}]
+    blocks = [_banner(org, f"{pc.short(org, n)} · {position(org, n)}", at=n),
+              {"type": "header", "text": _text(f"{pc.icon(org, n)} {pc.short(org, n)}")}]
     if existing:
         blocks.append(_ctx("✏️ Already sent. Approving sends a new version that everyone agrees to again."))
     if notice:
@@ -288,7 +307,7 @@ def card_view(org: Organization, n: int, a: dict, meta: dict, *, when: str = "to
                     el["initial_value"] = fills[opt["id"]]
                 blocks.append({"type": "input", "block_id": f"f|{opt['id']}", "label": _text(label),
                                "element": el, "dispatch_action": True})
-        if q["id"] == "7.1" and value == pc.APPROVED_AI:
+        if pc.shows_tools(q, answers):
             tools = {"type": "multi_static_select", "action_id": "v", "placeholder": _text("Search AI tools…"),
                      "option_groups": _tools_options(org, a["tools"])}
             if a["tools"]:
@@ -304,6 +323,7 @@ def card_view(org: Organization, n: int, a: dict, meta: dict, *, when: str = "to
                     {"type": "button", "text": _text("➕ Add pasted tools"), "action_id": "aidl_pc_paste",
                      "value": "paste"}]},
             ]
+        blocks += _question_notes(q, answers, fills)
     lines = pc.lines(n, a)
     preview = "\n".join(f"> {t}" for t in lines) or "_Answer the questions to write this card._"
     blocks += [
@@ -411,7 +431,7 @@ def submit_card(admin: AIDLUser, org: Organization, view: dict) -> dict:
         return {"response_action": "errors", "errors": errors}
     pc.approve(org, admin, n, a, send_on)
     return {"view": sent_view(org, n, meta), "published": True,
-            "notice": f"✅ Policy card *{pc.SHORT[n]}* approved."}
+            "notice": f"✅ Policy card *{pc.short(org, n)}* approved."}
 
 
 def sent_view(org: Organization, n: int, meta: dict, uploaded: bool = False) -> dict:
@@ -419,7 +439,7 @@ def sent_view(org: Organization, n: int, meta: dict, uploaded: bool = False) -> 
 
     c = aup_store.card(org, n) or {}
     people = _slack_learners(org).count()
-    name = "All 14 policy cards from your file" if uploaded else pc.SHORT[n]
+    name = "All 14 policy cards from your file" if uploaded else pc.short(org, n)
     verb = "are" if uploaded else "is"
     if not started(org):
         what = (f"✅ *{name}* {verb} approved. Your team gets {'them' if uploaded else 'it'} when you start the "
@@ -429,7 +449,7 @@ def sent_view(org: Organization, n: int, meta: dict, uploaded: bool = False) -> 
     else:
         what = f"✅ *{name}* {'were' if uploaded else 'was'} sent to {people} {'person' if people == 1 else 'people'}."
     blocks = [{"type": "section", "text": _md(what)},
-              _ctx(f"{len(aup_store.cards(org))} of {_total(org)} policy cards approved." + ("" if _total(org) == 3 else " Send as many as you like.")),
+              _ctx(f"{len(aup_store.cards(org))} of {_total(org)} policy cards approved." + ("" if _trial(org) else " Send as many as you like.")),
               {"type": "actions", "block_id": "aidl_pc_sent", "elements": [
                   {"type": "button", "text": _text("📌 Add another card"), "action_id": "aidl_pc_topics",
                    "value": "topics", "style": "primary"}]}]

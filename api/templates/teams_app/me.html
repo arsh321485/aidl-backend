@@ -20,7 +20,7 @@
   <form method="post" action="{% url 'teams-app-me-action' %}" class="row" style="margin-top:14px">
     {% csrf_token %}<input type="hidden" name="action" value="start">
     <button class="btn go">Let's go →</button>
-    {% if not user.avatar_data %}<a class="btn" href="{{ avatar_url }}">🎨 Create my avatar</a>{% endif %}
+    {% if not user.avatar_data %}<a class="btn" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>{% endif %}
   </form>
   <p class="muted" style="margin-top:12px">🔒 Your progress is private to you and your AIDL admin.</p>
 </section>
@@ -35,6 +35,36 @@
 </section>
 {% endif %}
 
+{% if step and not step.avatar %}
+<section class="box" id="licence-step">
+  <h2>{{ step.title }}</h2>
+  <p style="margin:0">{{ step.text }}</p>
+</section>
+{% elif step %}
+<section class="box" id="avatar-start">
+  <h2>{{ step.title }}</h2>
+  <p>{{ step.text }}</p>
+  <div class="row"><a class="btn go" id="avatar-go" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a></div>
+</section>
+<section class="box" id="avatar-wait" role="status" hidden>
+  <div class="row" style="flex-wrap:nowrap;gap:14px">
+    <div class="spin" aria-hidden="true"></div>
+    <div><h2>⏳ Waiting for your avatar…</h2>
+      <p>Make and save your avatar in the other tab, then come back here. Your licence shows by itself.</p>
+      <p id="avatar-none" hidden><b>Your avatar isn't saved yet.</b> Finish it in the other tab, or open the avatar page again.</p></div>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <button class="btn ok" type="button" id="avatar-done">✅ I've made it</button>
+    <a class="btn" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Open the avatar page again</a>
+  </div>
+</section>
+<style>
+  .spin { width:34px; height:34px; border:4px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin 1s linear infinite; flex:none; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { .spin { animation-duration:6s; } }
+</style>
+{% endif %}
+
 {% if licence %}
 <section class="box done">
   <h1>🎉 You're road-ready, {{ first }}!</h1>
@@ -43,15 +73,16 @@
   <img class="lic" src="{{ licence.image }}" alt="AI Driving Licence {{ user.licence_number }}">
   <div class="row" style="margin-top:14px">
     <a class="btn go" href="{{ licence.download }}">📥 Download licence</a>
-    <a class="btn" href="{{ licence.share }}" target="_blank" rel="noopener">🔗 Share on LinkedIn</a>
+    <a class="btn" href="{{ licence.share }}" target="_blank" rel="noopener">{% include "licence/_brand.html" with brand="linkedin" %}Share on LinkedIn</a>
+    {% if licence.rewards %}<a class="btn" href="{{ licence.rewards }}" target="_blank" rel="noopener">🎁 Your rewards</a>{% endif %}
     <details class="pop">
       <summary class="btn">📤 Share</summary>
       <div class="list">
         <div><b>Copy your link</b><br>{{ licence.link }}</div>
         <div class="row">
-          <a class="btn" href="{{ licence.share_x }}" target="_blank" rel="noopener">𝕏 Post on X</a>
-          <a class="btn" href="{{ licence.share_facebook }}" target="_blank" rel="noopener">Facebook</a>
-          <a class="btn" href="{{ licence.share_whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="btn" href="{{ licence.share_x }}" target="_blank" rel="noopener">{% include "licence/_brand.html" with brand="x" %}Post on X</a>
+          <a class="btn" href="{{ licence.share_facebook }}" target="_blank" rel="noopener">{% include "licence/_brand.html" with brand="facebook" %}Facebook</a>
+          <a class="btn" href="{{ licence.share_whatsapp }}" target="_blank" rel="noopener">{% include "licence/_brand.html" with brand="whatsapp" %}WhatsApp</a>
         </div>
       </div>
     </details>
@@ -70,6 +101,7 @@
     <button class="btn ok">✅ I agree</button>
   </form>
   <p class="muted" style="margin-top:8px">Your agreement is time-stamped and saved to your AIDL record.</p>
+  {% if last_card %}<p class="muted" style="margin:10px 0 0">{{ last_card }}</p>{% endif %}
 </section>
 {% endfor %}
 
@@ -86,6 +118,7 @@
     {% csrf_token %}<input type="hidden" name="action" value="traffic_light">
     <button class="btn ok">Got it. Next: The Highway Code →</button>
   </form>
+  {% if last_card %}<p class="muted" style="margin:10px 0 0">{{ last_card }}</p>{% endif %}
 </section>
 {% elif highway %}
 <section class="box">
@@ -95,22 +128,12 @@
     {% csrf_token %}<input type="hidden" name="action" value="highway_code">
     <button class="btn ok">Got it. Get my licence →</button>
   </form>
+  {% if last_card %}<p class="muted" style="margin:10px 0 0">{{ last_card }}</p>{% endif %}
 </section>
 {% elif stage == "policy" %}
 <section class="box">
   <h2>📜 One more step for your licence</h2>
   <p>Agree to the policy card{{ policy|length|pluralize }} above and your AI Driving Licence is issued.</p>
-</section>
-{% elif stage == "licence" and not user.licence_issued %}
-<section class="box">
-  <h2>⏳ Almost there</h2>
-  <p>You've finished every card. All licence seats on {{ org.name }}'s plan are in use, so your licence will be issued as soon as one is free. Your AIDL admin has been told.</p>
-</section>
-{% elif stage == "licence" and not user.avatar_data %}
-<section class="box">
-  <h2>🎨 One last step: your licence avatar</h2>
-  <p>You've earned your AI Driving Licence, {{ first }}! Create the avatar that goes on it.</p>
-  <a class="btn go" href="{{ avatar_url }}">🎨 Create my avatar</a>
 </section>
 {% endif %}
 
@@ -140,3 +163,38 @@
 {% endif %}
 {% endif %}
 {% endblock %}
+{% block script %}{% if not welcome and step %}
+<script>
+// Until the licence is here: look now and then whether something changed (a card approved or done elsewhere, the avatar
+// saved, a seat freed) and show it. Nothing is asked while this tab is hidden.
+(function () {
+  var state = "{{ state|escapejs }}", timer = 0, started = Date.now(), waiting = false;
+  var start = document.getElementById("avatar-start"), wait = document.getElementById("avatar-wait");
+  var none = document.getElementById("avatar-none");
+  function later() {
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(ask, waiting ? 4000 : Date.now() - started < 180000 ? 10000 : 30000);
+  }
+  function ask(clicked) {
+    clearTimeout(timer);
+    fetch("{% url 'teams-app-me-status' %}", { credentials: "same-origin" }).then(function (r) {
+      if (r.status === 403) { if (clicked === true) location.reload(); return; }   // signed out
+      if (!r.ok) throw new Error(r.status);
+      return r.json().then(function (d) {
+        if (d.state !== state) { location.reload(); return; }
+        if (clicked === true && none) none.hidden = false;
+        later();
+      });
+    }).catch(later);
+  }
+  if (start) {
+    document.getElementById("avatar-go").addEventListener("click", function () {
+      setTimeout(function () { start.hidden = true; wait.hidden = false; waiting = true; later(); }, 0);   // after the tab opens
+    });
+    document.getElementById("avatar-done").addEventListener("click", function () { ask(true); });
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(timer); else ask(); });
+  later();
+})();
+</script>
+{% endif %}{% endblock %}

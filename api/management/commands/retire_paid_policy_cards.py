@@ -1,4 +1,4 @@
-"""Take back policy cards on paid topics from Trial organizations (Trial = 3 topics only).
+"""Take back policy cards on paid topics from Trial organizations (the Trial has policy_cards.FREE_TOPICS only).
 
     python manage.py retire_paid_policy_cards --team T0123          # dry run: shows what would go
     python manage.py retire_paid_policy_cards --team T0123 --apply  # removes cards, their scheduled messages and "I agree"s

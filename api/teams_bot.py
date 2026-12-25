@@ -423,7 +423,7 @@ def _licence_card(org: Organization, user: AIDLUser, sleep: bool) -> str:
         return send_private(org, user, "avatar", "One last step: create your avatar",
                             "Your licence shows your avatar. It takes a minute.",
                             actions=[open_url("Create my avatar", start_url(user))], sleep=sleep)
-    from . import learner_progress
+    from . import learner_progress, rewards
 
     version = licence_image.url_version(user, org)
     well_done = (f"Well done, {_first(user)}. Valid until {user.licence_expires_at:%d %b %Y}."
@@ -435,7 +435,9 @@ def _licence_card(org: Organization, user: AIDLUser, sleep: bool) -> str:
                         image=licence_image.image_url(user.licence_number, version=version), alt="AI Driving Licence",
                         actions=[open_url("Download", licence_image.image_url(user.licence_number, download=True,
                                                                               version=version)),
-                                 open_url("Share", licence_image.share_url(user.licence_number))], sleep=sleep)
+                                 open_url("Share", licence_image.share_url(user.licence_number)),
+                                 *([open_url("🎁 Your rewards", rewards.start_url(user))]
+                                   if rewards.can_open(user) else [])], sleep=sleep)
 
 
 def advance(org: Organization, user: AIDLUser, sleep: bool = True) -> dict:

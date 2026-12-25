@@ -29,6 +29,7 @@ from api import policy_cards as pc
 from api.models import AupUpload, RegisteredApp
 # The Teams Admin Center's form helpers for a policy card (generic: they only
 # turn a POST into answers and answers into questions).
+from api.policy_cards_slack import question_count
 from api.teams_portal import _day, _policy_context, _read_policy
 
 from .admin_views import _admin_page, _back, _message, _render
@@ -83,8 +84,8 @@ def policy(request, user, org):
     # Like Slack and Teams: the Trial includes the free topics (shown first); the rest are paid (api.policy_cards).
     for n in pc.ordered(org):
         st = states.get(n) or {"state": "new"}
-        qs = len(pc.questions(n, answers)) + (1 if n == 7 else 0)
-        topics.append({"n": n, "title": pc.SHORT[n], "icon": pc.ICONS[n], "state": st["state"],
+        qs = question_count(n, answers)
+        topics.append({"n": n, "title": pc.short(org, n), "icon": pc.icon(org, n), "state": st["state"],
                        "agreed": st.get("agreed", 0), "day": _day(st.get("send_on")), "qs": qs,
                        "locked": pc.is_locked(org, n), "free": n in pc.FREE_TOPICS})
     return _render(request, user, org, "policy/policy.html", topics=topics, done=len(states),
@@ -97,7 +98,7 @@ def _upsell(org, user) -> dict:
 
     from .admin_center import can
 
-    return {"perks": PERKS, "can_upgrade": can(org, user)["billing"], "trial": pc.trial_summary()}
+    return {"perks": PERKS, "can_upgrade": can(org, user)["billing"], "trial": pc.trial_summary(org)}
 
 
 def _url(name, *args):
@@ -113,7 +114,7 @@ def policy_card(request, user, org, n: int):
     if n not in pc.TOPICS:
         return redirect("google-classroom-admin-policy")
     if pc.is_locked(org, n):  # a paid topic on the Trial: never approved, also not by a direct POST
-        return _render(request, user, org, "policy/policy_locked.html", title=pc.SHORT[n], icon=pc.ICONS[n],
+        return _render(request, user, org, "policy/policy_locked.html", title=pc.short(org, n), icon=pc.icon(org, n),
                        tab="policy", **_upsell(org, user))
     a, when, day, errors = aup_store.answers(org), "today", "", {}
     if request.method == "POST":
@@ -132,9 +133,9 @@ def policy_card(request, user, org, n: int):
             if not errors:
                 pc.approve(org, user, n, a, send_on)
                 return _back("google-classroom-admin-policy",
-                             f"Policy card “{pc.SHORT[n]}” approved." + _when_note(org, send_on))
+                             f"Policy card “{pc.short(org, n)}” approved." + _when_note(org, send_on))
         aup_store.save_answers(org, a["answers"], a["fills"], a["tools"])
-    return _render(request, user, org, "policy/policy_card.html", n=n, title=pc.SHORT[n], icon=pc.ICONS[n],
+    return _render(request, user, org, "policy/policy_card.html", n=n, title=pc.short(org, n), icon=pc.icon(org, n),
                    existing=aup_store.card(org, n), errors=list(errors.values()), when=when,
                    day=day or (timezone.localdate() + timedelta(days=1)).isoformat(), tab="policy",
                    **_policy_context(org, n, a))
