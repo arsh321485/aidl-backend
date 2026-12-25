@@ -5835,11 +5835,11 @@ class TeamsWithoutBotTests(TestCase):
         colleague.refresh_from_db()
         self.assertEqual(colleague.role, AIDLUser.Role.LEARNER)
 
-    def _callback(self, profile, tid, payload="", enroll="organization", refresh="rt"):
+    def _callback(self, profile, tid, payload="", enroll="organization", refresh="rt", access="ms"):
         from .microsoft_auth import create_oauth_state
 
         state = create_oauth_state(enroll, payload)
-        token = {"access_token": "ms", "refresh_token": refresh, "id_token_claims": {"tid": tid}}
+        token = {"access_token": access, "refresh_token": refresh, "id_token_claims": {"tid": tid}}
         with patch("api.auth_views.microsoft_configured", return_value=True), \
                 patch("api.auth_views.exchange_code_for_token", return_value=token), \
                 patch("api.auth_views.fetch_microsoft_profile", return_value=profile):
@@ -5870,6 +5870,19 @@ class TeamsWithoutBotTests(TestCase):
                                   payload="app:/api/teams/app/")
         self.assertEqual(resp.status_code, 403)
         self.assertFalse(AIDLUser.objects.filter(microsoft_id="aad-x").exists())
+
+    def test_sign_in_link_stays_short_however_long_microsofts_token_is(self):
+        """A company's Microsoft token can be thousands of characters; the web server drops links over about 6,000."""
+        entity = "https://teams.microsoft.com/l/entity/" + "a" * 36 + "/aidl_tab?webUrl=" + "w" * 200 + "&context=" + "c" * 200 + "&tenantId=" + "t" * 36
+        info = {"team_id": "team-8", "channel_id": "chan-8", "channel_name": "aidl dashboard", "teams_url": entity}
+        with patch("api.auth_views.ensure_aidl_channel", return_value=info), \
+                patch("api.auth_views.tenant_display_name", return_value="Big Co"):
+            resp = self._callback({"microsoft_id": "aad-big", "email": "someone.with.a.long.name@company.example",
+                                   "full_name": "عبد الرحمن " * 6}, "tenant-8", access="SECRET" * 1000)
+        self.assertEqual(resp.status_code, 302)
+        self.assertNotIn("SECRET", resp["Location"])
+        self.assertIn("access_token=", resp["Location"])
+        self.assertLess(len(resp["Location"]), 4500)
 
     def test_first_admin_login_sets_up_the_org_and_channel_and_seals_the_token(self):
         from .microsoft_auth import open_refresh_token

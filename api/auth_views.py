@@ -206,8 +206,8 @@ def _redirect_with_tokens(
         query["channel_tabs_created"] = str(channel_tabs_created)
     if channel_tabs_ok:
         query["channel_tabs_ok"] = "1"
-    if ms_access_token:
-        query["ms_access_token"] = ms_access_token
+    # Never the Microsoft token: it can be thousands of characters (more for some companies), and web servers
+    # drop such long links, so the person lands on "This site can't be reached". It is also a secret.
     return HttpResponseRedirect(f"{settings.AUTH_SUCCESS_REDIRECT}?{urlencode(query)}")
 
 
