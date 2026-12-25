@@ -37,6 +37,7 @@ SHORT = {1: "Personal devices (BYOD)", 2: "Monitoring", 3: "Privacy on company d
          13: "If rules are broken", 14: "Agreeing & reviews"}
 ICONS = {1: "📱", 2: "👀", 3: "🗂", 4: "💻", 5: "🔑", 6: "🏷️", 7: "🤖", 8: "💬", 9: "🚨", 10: "🏠", 11: "©️",
          12: "🚪", 13: "⚖️", 14: "✍️"}
+_AI_SECTIONS = {s["no"]: s for s in aup_builder.bank(aup_builder.AI)["sections"] if s["no"]}
 # The Trial includes these two topics only (shown first, in this order); the other twelve come with a paid plan.
 # Data Classification (6) was taken out of the Trial in Dec 2026 (manager).
 FREE_TOPICS = (5, 8)
@@ -47,6 +48,21 @@ POPULAR_AI_TOOLS = ["ChatGPT (Free / Plus)", "ChatGPT Team", "ChatGPT Enterprise
                     "Notion AI", "Canva Magic Studio", "Zoom AI Companion", "Slack AI", "DeepL", "Midjourney",
                     "Otter.ai", "Fireflies.ai"]
 APPROVED_AI = "7.1.b"  # "Allowed — approved tools only" → the approved tools list
+APPROVED_AI_NEW = "n3.1.a"  # the same choice in the AI policy questions
+
+
+def short(org: Organization | None, n: int) -> str:
+    """Topic n's name for this organization (aup_store.policy_set)."""
+    return _AI_SECTIONS[n]["title"] if aup_store.policy_set(org) == aup_builder.AI else SHORT[n]
+
+
+def icon(org: Organization | None, n: int) -> str:
+    return _AI_SECTIONS[n]["icon"] if aup_store.policy_set(org) == aup_builder.AI else ICONS[n]
+
+
+def shows_tools(q: dict, answers: dict) -> bool:
+    """True for the question that the approved AI tools list goes under, while "approved tools only" is chosen."""
+    return answers.get(q["id"]) == {"7.1": APPROVED_AI, "n3.1": APPROVED_AI_NEW}.get(q["id"], "-")
 
 
 def is_locked(org: Organization | None, n: int) -> bool:
@@ -69,9 +85,9 @@ def ordered(org: Organization | None) -> list[int]:
     return free + [n for n in TOPICS if is_locked(org, n)]
 
 
-def trial_summary() -> dict:
+def trial_summary(org: Organization | None = None) -> dict:
     """What the Trial includes, for the pages that describe it (so no page hard-codes a number)."""
-    return {"free": len(FREE_TOPICS), "paid": len(TOPICS) - len(FREE_TOPICS), "names": [SHORT[n] for n in FREE_TOPICS]}
+    return {"free": len(FREE_TOPICS), "paid": len(TOPICS) - len(FREE_TOPICS), "names": [short(org, n) for n in FREE_TOPICS]}
 
 
 def available(org: Organization | None) -> list[int]:
@@ -97,7 +113,7 @@ def lines(n: int, a: dict) -> list[str]:
         if not c.get("qid") or aup_builder.question(c["qid"])["section"] != n:
             continue
         out.append(c["text"])
-        if c["qid"] == "7.1" and a["answers"].get("7.1") == APPROVED_AI:
+        if shows_tools(aup_builder.question(c["qid"]), a["answers"]):
             out.append(f"Approved AI tools: {_join(a['tools'])}." if a["tools"] else "Approved AI tools: ask your AIDL admin.")
     return out
 
@@ -125,7 +141,7 @@ def _rules(n: int, a: dict) -> list[tuple]:
             out.append(("text", f"{head} {items[0].rstrip('.')}."))
         else:
             out.append(("text", c["text"]))
-        if c["qid"] == "7.1" and a["answers"].get("7.1") == APPROVED_AI:
+        if shows_tools(q, a["answers"]):
             if a["tools"]:
                 out.append(("list", "Approved AI tools", list(a["tools"]), f"Approved AI tools: {_join(a['tools'])}."))
             else:
@@ -177,7 +193,7 @@ def problems(n: int, a: dict) -> dict[str, str]:
     """{question id (or "tools"): message} for this topic."""
     on_card = {q["id"] for q in questions(n, a["answers"])}
     out = {qid: msg for qid, msg in aup_builder.validate(a["answers"], a["fills"]).items() if qid in on_card}
-    if n == 7 and a["answers"].get("7.1") == APPROVED_AI and not a["tools"]:
+    if not a["tools"] and any(shows_tools(q, a["answers"]) for q in questions(n, a["answers"])):
         out["tools"] = "Pick or paste at least one AI tool."
     return out
 
@@ -224,7 +240,7 @@ def agreed_count(org: Organization, n: int) -> int:
 def summary(org: Organization) -> list[dict]:
     """Approved cards in point order, with their state."""
     st = statuses(org)
-    return [{"no": n, "title": SHORT[n], "icon": ICONS[n], **st[n]} for n in sorted(st)]
+    return [{"no": n, "title": short(org, n), "icon": icon(org, n), **st[n]} for n in sorted(st)]
 
 
 # ---------- approving and sending ----------
@@ -242,7 +258,7 @@ def approve(org: Organization, admin: AIDLUser | None, n: int, a: dict, send_on:
     if old:
         _cancel_scheduled(org, old)
     text = card_lines if card_lines is not None else lines(n, a)
-    c = aup_store.save_card(org, n, SHORT[n], text, by=admin, send_on=send_on, source=source, file_name=file_name)
+    c = aup_store.save_card(org, n, short(org, n), text, by=admin, send_on=send_on, source=source, file_name=file_name)
     from .admin_setup import started
     from .slack_modals import in_background
 

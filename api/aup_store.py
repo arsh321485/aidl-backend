@@ -14,6 +14,8 @@ Organization.aup_data (JSON) holds
                             — every card the admin approved; send_on is ""
                             (straight away) or "YYYY-MM-DD" (10:00 in each
                             person's time zone)
+    set                     "ai" or "classic": the questions the cards are written from
+                            (aup_builder.SET_KEY), fixed with the first approved card
     published               (older AUPs, built in one go) — read once and
                             turned into 14 cards with the same version, so
                             people's agreements still count
@@ -30,6 +32,7 @@ import hashlib
 import json
 from datetime import date
 
+from django.conf import settings
 from django.utils import timezone
 
 from . import aup_builder
@@ -94,6 +97,25 @@ def _from_published(org: Organization, data: dict) -> dict:
     return data
 
 
+def _policy_set(data: dict) -> str:
+    """Which questions this organization's policy is written from (aup_builder.SET_KEY). Kept once its first card
+    is approved; cards approved before there were two sets are "classic"."""
+    if data.get("set") in (aup_builder.AI, aup_builder.CLASSIC):
+        return data["set"]
+    if data.get("cards"):
+        return aup_builder.CLASSIC
+    return aup_builder.AI if settings.POLICY_QUESTION_SET == aup_builder.AI else aup_builder.CLASSIC
+
+
+def policy_set(org: Organization | None) -> str:
+    return _policy_set(_load(org))
+
+
+def _is_school(org: Organization, data: dict) -> bool:
+    industry = str((data.get("company") or {}).get("industry") or "").lower()
+    return "education" in industry or "school" in industry
+
+
 # ---------- the admin's answers ----------
 
 def prohibited_tools(org: Organization | None) -> set[str]:
@@ -123,8 +145,14 @@ def answers(org: Organization, *, with_tools: bool = True) -> dict:
     recommended answers for everything else. The first-time tools list comes
     from the AI apps list (slow) — with_tools=False skips it."""
     data = _load(org)
-    a = aup_builder.recommended_answers()
+    name = _policy_set(data)
+    a = aup_builder.recommended_answers(name)
+    if name == aup_builder.AI and _is_school(org, data):
+        a["n1.1"] = "n1.1.c"
     a.update(data.get("answers") or {})
+    a.pop(aup_builder.SET_KEY, None)
+    if name == aup_builder.AI:
+        a[aup_builder.SET_KEY] = aup_builder.AI
     a["0.1"] = a["0.2"] = org.name
     tools = data.get("tools")
     if tools is None:
@@ -168,6 +196,7 @@ def save_card(org: Organization, n: int, title: str, lines: list[str], *, by: AI
               send_on: str = "", source: str = "questions", file_name: str = "") -> dict:
     """Approve card n (new, or a new version of it)."""
     data = _load(org)
+    data["set"] = _policy_set(data)
     all_cards = data.setdefault("cards", {})
     old = all_cards.get(str(n)) or {}
     ver = fingerprint(n, title, lines)

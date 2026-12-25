@@ -1,0 +1,2892 @@
+{
+ "source": "AI Acceptable Use Policy: 18 client questions + 6 added",
+ "set": "ai",
+ "sections": [
+  {
+   "no": 0,
+   "title": "Your organisation",
+   "icon": "",
+   "layout": "",
+   "intro": "",
+   "cards": []
+  },
+  {
+   "no": 1,
+   "title": "Who this policy covers",
+   "icon": "👥",
+   "layout": "A",
+   "intro": "Who has to follow the AI policy.",
+   "cards": [
+    "1",
+    "2",
+    "A"
+   ]
+  },
+  {
+   "no": 2,
+   "title": "Who is responsible",
+   "icon": "🧭",
+   "layout": "A",
+   "intro": "Who owns the policy and who answers questions.",
+   "cards": [
+    "3",
+    "6"
+   ]
+  },
+  {
+   "no": 3,
+   "title": "Approved AI tools",
+   "icon": "🤖",
+   "layout": "A",
+   "intro": "Which AI tools people can use.",
+   "cards": [
+    "8",
+    "9"
+   ]
+  },
+  {
+   "no": 4,
+   "title": "What goes into AI",
+   "icon": "🚦",
+   "layout": "A",
+   "intro": "Green means go. Amber means check first. Red means stop.",
+   "cards": [
+    "10"
+   ]
+  },
+  {
+   "no": 5,
+   "title": "Personal accounts & phones",
+   "icon": "📱",
+   "layout": "D",
+   "intro": "Work accounts, personal accounts and personal phones.",
+   "cards": [
+    "C"
+   ]
+  },
+  {
+   "no": 6,
+   "title": "Ask before you start",
+   "icon": "✋",
+   "layout": "A",
+   "intro": "Who approves new tools and sensitive uses.",
+   "cards": [
+    "4",
+    "11",
+    "F"
+   ]
+  },
+  {
+   "no": 7,
+   "title": "Red lights",
+   "icon": "🛑",
+   "layout": "A",
+   "intro": "What nobody does with AI.",
+   "cards": [
+    "12",
+    "D"
+   ]
+  },
+  {
+   "no": 8,
+   "title": "Check before you send",
+   "icon": "🔍",
+   "layout": "D",
+   "intro": "Who checks work made with AI.",
+   "cards": [
+    "13"
+   ]
+  },
+  {
+   "no": 9,
+   "title": "Say you used AI",
+   "icon": "📣",
+   "layout": "A",
+   "intro": "When people must say so.",
+   "cards": [
+    "14"
+   ]
+  },
+  {
+   "no": 10,
+   "title": "AI note-takers",
+   "icon": "🎙️",
+   "layout": "D",
+   "intro": "Recording and summarising meetings with AI.",
+   "cards": [
+    "15"
+   ]
+  },
+  {
+   "no": 11,
+   "title": "AI agents",
+   "icon": "🦾",
+   "layout": "A",
+   "intro": "AI that acts in your systems by itself.",
+   "cards": [
+    "16"
+   ]
+  },
+  {
+   "no": 12,
+   "title": "Report a problem",
+   "icon": "🚨",
+   "layout": "A",
+   "intro": "What to do when something goes wrong.",
+   "cards": [
+    "5",
+    "B"
+   ]
+  },
+  {
+   "no": 13,
+   "title": "Logs, training & reviews",
+   "icon": "📚",
+   "layout": "C",
+   "intro": "How AI use is logged, taught and kept up to date.",
+   "cards": [
+    "17",
+    "18",
+    "7"
+   ]
+  },
+  {
+   "no": 14,
+   "title": "If rules are broken",
+   "icon": "⚖️",
+   "layout": "C",
+   "intro": "What happens when someone breaks the policy.",
+   "cards": [
+    "E"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "0.1",
+   "section": 0,
+   "text": "What is your organisation's name?",
+   "help": "",
+   "type": "text",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": false,
+   "fill_label": "",
+   "example": "",
+   "template": "",
+   "options": [],
+   "card": "",
+   "tools": false
+  },
+  {
+   "id": "0.2",
+   "section": 0,
+   "text": "Short name",
+   "help": "",
+   "type": "text",
+   "yes_no": false,
+   "required": false,
+   "show_if": "",
+   "allow_other": false,
+   "fill_label": "",
+   "example": "",
+   "template": "",
+   "options": [],
+   "card": "",
+   "tools": false
+  },
+  {
+   "id": "n1.1",
+   "section": 1,
+   "text": "What kind of organisation are you?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Kind of organisation",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n1.1.a",
+     "text": "Private company",
+     "note": "",
+     "recommended": true,
+     "wording": "This is the AI policy of {0.1}, a private company.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n1.1.b",
+     "text": "Public body",
+     "note": "",
+     "recommended": false,
+     "wording": "This is the AI policy of {0.1}, a public body.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n1.1.c",
+     "text": "School, college or university",
+     "note": "",
+     "recommended": false,
+     "wording": "This is the AI policy of {0.1}. It covers staff and learners.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n1.1.d",
+     "text": "Healthcare provider",
+     "note": "",
+     "recommended": false,
+     "wording": "This is the AI policy of {0.1}, a healthcare provider.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n1.1.e",
+     "text": "Charity or non-profit",
+     "note": "",
+     "recommended": false,
+     "wording": "This is the AI policy of {0.1}, a non-profit.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n1.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "This is the AI policy of {0.1}, {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "1",
+   "tools": false
+  },
+  {
+   "id": "n1.2",
+   "section": 1,
+   "text": "Who has to follow this policy?",
+   "help": "Contractors are the usual gap.",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "This policy applies to: {n1.2}.",
+   "options": [
+    {
+     "id": "n1.2.a",
+     "text": "Employees",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "employees",
+     "warn": ""
+    },
+    {
+     "id": "n1.2.b",
+     "text": "Contractors and agency staff",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "contractors and agency staff",
+     "warn": ""
+    },
+    {
+     "id": "n1.2.c",
+     "text": "Interns and trainees",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "interns and trainees",
+     "warn": ""
+    },
+    {
+     "id": "n1.2.d",
+     "text": "Volunteers",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "volunteers",
+     "warn": ""
+    },
+    {
+     "id": "n1.2.e",
+     "text": "Suppliers working in our systems",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "suppliers working in our systems",
+     "warn": ""
+    },
+    {
+     "id": "n1.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "A",
+   "tools": false
+  },
+  {
+   "id": "n1.3",
+   "section": 1,
+   "text": "Does anything outside your organisation set stricter rules on AI or data?",
+   "help": "Leave it empty if there are none that you know of.",
+   "type": "multi",
+   "yes_no": false,
+   "required": false,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "The stricter rule applies when one comes from: {n1.3}.",
+   "options": [
+    {
+     "id": "n1.3.a",
+     "text": "Our industry regulator",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "our industry regulator",
+     "warn": ""
+    },
+    {
+     "id": "n1.3.b",
+     "text": "Customer contracts that limit AI",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "customer contracts that limit AI",
+     "warn": ""
+    },
+    {
+     "id": "n1.3.c",
+     "text": "Rules on which country data stays in",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "rules on which country data stays in",
+     "warn": ""
+    },
+    {
+     "id": "n1.3.d",
+     "text": "A security standard we are certified to",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "a security standard we are certified to",
+     "warn": ""
+    },
+    {
+     "id": "n1.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "2",
+   "tools": false
+  },
+  {
+   "id": "n2.1",
+   "section": 2,
+   "text": "Who owns the policy and keeps it up to date?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Role",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n2.1.a",
+     "text": "Head of IT or security",
+     "note": "",
+     "recommended": true,
+     "wording": "The head of IT or security owns this policy and keeps it up to date.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.1.b",
+     "text": "Compliance or risk lead",
+     "note": "",
+     "recommended": false,
+     "wording": "The compliance or risk lead owns this policy and keeps it up to date.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.1.c",
+     "text": "Head of HR",
+     "note": "",
+     "recommended": false,
+     "wording": "The head of HR owns this policy and keeps it up to date.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.1.d",
+     "text": "Chief executive or managing director",
+     "note": "",
+     "recommended": false,
+     "wording": "The chief executive owns this policy and keeps it up to date.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill} owns this policy and keeps it up to date.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "3",
+   "tools": false
+  },
+  {
+   "id": "n2.2",
+   "section": 2,
+   "text": "Who approves it?",
+   "help": "A different person from the owner is safer.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Role",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n2.2.a",
+     "text": "Chief executive or managing director",
+     "note": "",
+     "recommended": true,
+     "wording": "The chief executive approves it.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.2.b",
+     "text": "Board or leadership team",
+     "note": "",
+     "recommended": false,
+     "wording": "The leadership team approves it.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.2.c",
+     "text": "Compliance or risk lead",
+     "note": "",
+     "recommended": false,
+     "wording": "The compliance or risk lead approves it.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill} approves it.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "3",
+   "tools": false
+  },
+  {
+   "id": "n2.3",
+   "section": 2,
+   "text": "Who answers privacy questions?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Role or mailbox",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n2.3.a",
+     "text": "Data protection or privacy lead",
+     "note": "",
+     "recommended": true,
+     "wording": "Ask the privacy lead about privacy.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.3.b",
+     "text": "Compliance team",
+     "note": "",
+     "recommended": false,
+     "wording": "Ask the compliance team about privacy.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.3.c",
+     "text": "IT or security team",
+     "note": "",
+     "recommended": false,
+     "wording": "Ask the IT or security team about privacy.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Ask {fill} about privacy.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "6",
+   "tools": false
+  },
+  {
+   "id": "n2.4",
+   "section": 2,
+   "text": "Who answers legal questions?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Role or mailbox",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n2.4.a",
+     "text": "Our own legal team",
+     "note": "",
+     "recommended": true,
+     "wording": "Ask our legal team about legal questions.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.4.b",
+     "text": "Policy owner, who asks our law firm",
+     "note": "",
+     "recommended": false,
+     "wording": "Ask the policy owner about legal questions. They ask our law firm.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.4.c",
+     "text": "Company secretary",
+     "note": "",
+     "recommended": false,
+     "wording": "Ask the company secretary about legal questions.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n2.4.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Ask {fill} about legal questions.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "6",
+   "tools": false
+  },
+  {
+   "id": "n3.1",
+   "section": 3,
+   "text": "Which AI tools can people use for work?",
+   "help": "Include note-takers, browser extensions and AI inside other software.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule, as a full sentence",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n3.1.a",
+     "text": "Only the approved tools on our list",
+     "note": "",
+     "recommended": true,
+     "wording": "Use only the approved AI tools on our list. Any tool that isn't on it is red.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.1.b",
+     "text": "Any tool, for public information only",
+     "note": "",
+     "recommended": false,
+     "wording": "Any AI tool can be used, but only for public information.",
+     "no_sentence": false,
+     "item": "",
+     "warn": "Free tools may learn from what people type. An approved list is safer."
+    },
+    {
+     "id": "n3.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill}",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "8",
+   "tools": true
+  },
+  {
+   "id": "n3.2",
+   "section": 3,
+   "text": "What must be true before a tool joins the list?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "A tool joins the list only when: {n3.2}.",
+   "options": [
+    {
+     "id": "n3.2.a",
+     "text": "We have a contract with the provider",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "we have a contract with the provider",
+     "warn": ""
+    },
+    {
+     "id": "n3.2.b",
+     "text": "Its security review is done",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "its security review is done",
+     "warn": ""
+    },
+    {
+     "id": "n3.2.c",
+     "text": "It doesn't train on our data",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "it doesn't train on our data",
+     "warn": ""
+    },
+    {
+     "id": "n3.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "8",
+   "tools": false
+  },
+  {
+   "id": "n3.3",
+   "section": 3,
+   "text": "Where do you keep the list, so everyone can open it?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Place or link",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n3.3.a",
+     "text": "In AIDL, next to the policy cards",
+     "note": "",
+     "recommended": true,
+     "wording": "The approved tools list is kept in AIDL.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.3.b",
+     "text": "Company intranet",
+     "note": "",
+     "recommended": false,
+     "wording": "The approved tools list is on the company intranet.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.3.c",
+     "text": "Pinned in a Slack or Teams channel",
+     "note": "",
+     "recommended": false,
+     "wording": "The approved tools list is pinned in our chat channel.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.3.d",
+     "text": "Shared drive or handbook",
+     "note": "",
+     "recommended": false,
+     "wording": "The approved tools list is in our shared drive or handbook.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "The approved tools list is here: {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "9",
+   "tools": false
+  },
+  {
+   "id": "n3.4",
+   "section": 3,
+   "text": "When is each tool checked again?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "When",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n3.4.a",
+     "text": "Every 6 months",
+     "note": "",
+     "recommended": false,
+     "wording": "Each tool is checked again every 6 months.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.4.b",
+     "text": "Every year",
+     "note": "",
+     "recommended": true,
+     "wording": "Each tool is checked again every year.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.4.c",
+     "text": "When its terms or features change",
+     "note": "",
+     "recommended": false,
+     "wording": "Each tool is checked again when its terms or features change.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n3.4.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Each tool is checked again {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "9",
+   "tools": false
+  },
+  {
+   "id": "n4.1",
+   "section": 4,
+   "text": "Which light is public information?",
+   "help": "Anything already on your website or in the news.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n4.1.a",
+     "text": "🟢 Green: any approved tool",
+     "note": "",
+     "recommended": true,
+     "wording": "Public information is green: use any approved AI tool.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.1.b",
+     "text": "🟠 Amber: check first",
+     "note": "",
+     "recommended": false,
+     "wording": "Public information is amber: check with your manager first.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.1.c",
+     "text": "🔴 Red: not in AI",
+     "note": "",
+     "recommended": false,
+     "wording": "Public information is red: keep out of AI unless you have a written exception.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Public information: {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "10",
+   "tools": false
+  },
+  {
+   "id": "n4.2",
+   "section": 4,
+   "text": "Which light are internal documents and notes?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n4.2.a",
+     "text": "🟢 Green: any approved tool",
+     "note": "",
+     "recommended": false,
+     "wording": "Internal documents and notes are green: use any approved AI tool.",
+     "no_sentence": false,
+     "item": "",
+     "warn": "This is looser than we suggest. Get your policy owner's written agreement."
+    },
+    {
+     "id": "n4.2.b",
+     "text": "🟠 Amber: fully checked tools only",
+     "note": "",
+     "recommended": true,
+     "wording": "Internal documents and notes are amber: use only approved tools that passed every check.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.2.c",
+     "text": "🔴 Red: not in AI",
+     "note": "",
+     "recommended": false,
+     "wording": "Internal documents and notes are red: keep out of AI unless you have a written exception.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Internal documents and notes: {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "10",
+   "tools": false
+  },
+  {
+   "id": "n4.3",
+   "section": 4,
+   "text": "Which light are customer and personal data, contracts and source code?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n4.3.a",
+     "text": "🟢 Green: any approved tool",
+     "note": "",
+     "recommended": false,
+     "wording": "Customer and personal data, contracts, source code and unpublished financials are green: use any approved AI tool.",
+     "no_sentence": false,
+     "item": "",
+     "warn": "This is looser than we suggest. Get your policy owner's written agreement."
+    },
+    {
+     "id": "n4.3.b",
+     "text": "🟠 Amber: only tools approved for it",
+     "note": "",
+     "recommended": true,
+     "wording": "Customer and personal data, contracts, source code and unpublished financials are amber: use only a tool approved for that data.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.3.c",
+     "text": "🔴 Red: not in AI",
+     "note": "",
+     "recommended": false,
+     "wording": "Customer and personal data, contracts, source code and unpublished financials are red: keep out of AI unless you have a written exception.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Customer and personal data, contracts, source code and unpublished financials: {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "10",
+   "tools": false
+  },
+  {
+   "id": "n4.4",
+   "section": 4,
+   "text": "Which light are health, payment card and ID data?",
+   "help": "Passwords, keys and access tokens are always red. That can't be changed.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n4.4.a",
+     "text": "🟢 Green: any approved tool",
+     "note": "",
+     "recommended": false,
+     "wording": "Health, biometric and payment card data, government IDs and merger plans are green: use any approved AI tool. Passwords, keys and access tokens are always red.",
+     "no_sentence": false,
+     "item": "",
+     "warn": "This is looser than we suggest. Get your policy owner's written agreement."
+    },
+    {
+     "id": "n4.4.b",
+     "text": "🟠 Amber: only tools approved for it",
+     "note": "",
+     "recommended": false,
+     "wording": "Health, biometric and payment card data, government IDs and merger plans are amber: use only a tool approved for that data. Passwords, keys and access tokens are always red.",
+     "no_sentence": false,
+     "item": "",
+     "warn": "This is looser than we suggest. Get your policy owner's written agreement."
+    },
+    {
+     "id": "n4.4.c",
+     "text": "🔴 Red: not in AI",
+     "note": "",
+     "recommended": true,
+     "wording": "Health, biometric and payment card data, government IDs and merger plans are red: keep out of AI unless you have a written exception. Passwords, keys and access tokens are always red.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n4.4.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Health, biometric and payment card data, government IDs and merger plans: {fill}. Passwords, keys and access tokens are always red.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "10",
+   "tools": false
+  },
+  {
+   "id": "n5.1",
+   "section": 5,
+   "text": "Can people use a personal AI account for work?",
+   "help": "A free personal account sits outside your company's contract.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule, as a full sentence",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n5.1.a",
+     "text": "No, work accounts only",
+     "note": "",
+     "recommended": true,
+     "wording": "Use work accounts only. Never use a personal AI account for work.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n5.1.b",
+     "text": "Only for public information",
+     "note": "",
+     "recommended": false,
+     "wording": "A personal AI account can be used for public information only.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n5.1.c",
+     "text": "Only when IT agrees first",
+     "note": "",
+     "recommended": false,
+     "wording": "A personal AI account can be used only when IT agrees first.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n5.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill}",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "C",
+   "tools": false
+  },
+  {
+   "id": "n5.2",
+   "section": 5,
+   "text": "Can people use approved AI tools on a personal phone?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule, as a full sentence",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n5.2.a",
+     "text": "Yes",
+     "note": "",
+     "recommended": false,
+     "wording": "Approved AI tools can be used on a personal phone.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n5.2.b",
+     "text": "Only if IT manages the phone",
+     "note": "",
+     "recommended": true,
+     "wording": "Approved AI tools can be used on a personal phone only if IT manages it.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n5.2.c",
+     "text": "No",
+     "note": "",
+     "recommended": false,
+     "wording": "Do not use AI tools for work on a personal phone.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n5.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill}",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "C",
+   "tools": false
+  },
+  {
+   "id": "n6.1",
+   "section": 6,
+   "text": "Who approves new AI tools?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Role",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n6.1.a",
+     "text": "Head of IT or security",
+     "note": "",
+     "recommended": true,
+     "wording": "The head of IT or security approves new AI tools.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.1.b",
+     "text": "The policy owner",
+     "note": "",
+     "recommended": false,
+     "wording": "The policy owner approves new AI tools.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.1.c",
+     "text": "A small AI group (IT, legal, HR)",
+     "note": "",
+     "recommended": false,
+     "wording": "Our AI group approves new AI tools.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill} approves new AI tools.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "4",
+   "tools": false
+  },
+  {
+   "id": "n6.2",
+   "section": 6,
+   "text": "Which of these need written approval first?",
+   "help": "For decisions about people, a person always makes the final decision.",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "Get written approval before you use AI for: {n6.2}.",
+   "options": [
+    {
+     "id": "n6.2.a",
+     "text": "Decisions about people",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "decisions about people",
+     "warn": ""
+    },
+    {
+     "id": "n6.2.b",
+     "text": "Customer chatbots",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "customer chatbots",
+     "warn": ""
+    },
+    {
+     "id": "n6.2.c",
+     "text": "Professional advice",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "professional advice",
+     "warn": ""
+    },
+    {
+     "id": "n6.2.d",
+     "text": "Staff monitoring",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "staff monitoring",
+     "warn": ""
+    },
+    {
+     "id": "n6.2.e",
+     "text": "Training our own AI models",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "training our own AI models",
+     "warn": ""
+    },
+    {
+     "id": "n6.2.f",
+     "text": "AI in products we sell",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "AI in products we sell",
+     "warn": ""
+    },
+    {
+     "id": "n6.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "11",
+   "tools": false
+  },
+  {
+   "id": "n6.3",
+   "section": 6,
+   "text": "Who gives that approval?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Role",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n6.3.a",
+     "text": "The same person or group",
+     "note": "",
+     "recommended": true,
+     "wording": "They also approve those uses.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.3.b",
+     "text": "The person's manager",
+     "note": "",
+     "recommended": false,
+     "wording": "Your manager approves those uses.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.3.c",
+     "text": "The policy owner",
+     "note": "",
+     "recommended": false,
+     "wording": "The policy owner approves those uses.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill} approves those uses.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "4",
+   "tools": false
+  },
+  {
+   "id": "n6.4",
+   "section": 6,
+   "text": "Can pupils use AI for schoolwork?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "n1.1 is 'School, college or university'",
+   "allow_other": true,
+   "fill_label": "Your rule, as a full sentence",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n6.4.a",
+     "text": "Only when a teacher says so",
+     "note": "",
+     "recommended": true,
+     "wording": "Pupils use AI only when a teacher says so.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.4.b",
+     "text": "Yes, with approved tools",
+     "note": "",
+     "recommended": false,
+     "wording": "Pupils can use approved AI tools.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.4.c",
+     "text": "No",
+     "note": "",
+     "recommended": false,
+     "wording": "Pupils do not use AI for schoolwork.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n6.4.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill}",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "F",
+   "tools": false
+  },
+  {
+   "id": "n6.5",
+   "section": 6,
+   "text": "For younger pupils",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": false,
+   "show_if": "n1.1 is 'School, college or university'",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "For younger pupils: {n6.5}.",
+   "options": [
+    {
+     "id": "n6.5.a",
+     "text": "Parents agree first",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "parents agree first",
+     "warn": ""
+    },
+    {
+     "id": "n6.5.b",
+     "text": "Used only with a teacher present",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "used only with a teacher present",
+     "warn": ""
+    },
+    {
+     "id": "n6.5.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "F",
+   "tools": false
+  },
+  {
+   "id": "n7.1",
+   "section": 7,
+   "text": "What is always red here?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "These are always red: {n7.1}.",
+   "options": [
+    {
+     "id": "n7.1.a",
+     "text": "Fake images or voices of real people",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "fake images or voices of real people",
+     "warn": ""
+    },
+    {
+     "id": "n7.1.b",
+     "text": "Writing performance reviews or references",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "writing performance reviews or references",
+     "warn": ""
+    },
+    {
+     "id": "n7.1.c",
+     "text": "Recording people without telling them",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "recording people without telling them",
+     "warn": ""
+    },
+    {
+     "id": "n7.1.d",
+     "text": "Posting AI content publicly without a check",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "posting AI content publicly without a check",
+     "warn": ""
+    },
+    {
+     "id": "n7.1.e",
+     "text": "Installing AI browser extensions",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "installing AI browser extensions",
+     "warn": ""
+    },
+    {
+     "id": "n7.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "12",
+   "tools": false
+  },
+  {
+   "id": "n7.2",
+   "section": 7,
+   "text": "Who can sign a written exception to a red light?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Role",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n7.2.a",
+     "text": "The policy owner",
+     "note": "",
+     "recommended": true,
+     "wording": "Only the policy owner can sign a written exception to a red light.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n7.2.b",
+     "text": "Policy owner and security together",
+     "note": "",
+     "recommended": false,
+     "wording": "Only the policy owner and security together can sign a written exception.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n7.2.c",
+     "text": "Chief executive",
+     "note": "",
+     "recommended": false,
+     "wording": "Only the chief executive can sign a written exception to a red light.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n7.2.d",
+     "text": "Nobody: red is always red",
+     "note": "",
+     "recommended": false,
+     "wording": "Red is always red. There are no exceptions.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n7.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Only {fill} can sign a written exception to a red light.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "D",
+   "tools": false
+  },
+  {
+   "id": "n7.3",
+   "section": 7,
+   "text": "How long can an exception last?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "n7.2 is not 'Nobody: red is always red'",
+   "allow_other": true,
+   "fill_label": "How long",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n7.3.a",
+     "text": "30 days",
+     "note": "",
+     "recommended": false,
+     "wording": "An exception lasts for up to 30 days.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n7.3.b",
+     "text": "90 days",
+     "note": "",
+     "recommended": true,
+     "wording": "An exception lasts for up to 90 days.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n7.3.c",
+     "text": "12 months",
+     "note": "",
+     "recommended": false,
+     "wording": "An exception lasts for up to 12 months.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n7.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "An exception lasts for up to {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "D",
+   "tools": false
+  },
+  {
+   "id": "n8.1",
+   "section": 8,
+   "text": "Who checks important work made with AI before it is used or sent?",
+   "help": "AI can sound sure and still be wrong.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Who checks it",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n8.1.a",
+     "text": "The person who used AI",
+     "note": "",
+     "recommended": true,
+     "wording": "Check every AI answer before you use or send it. If a mistake could do real harm, a qualified person checks it too.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n8.1.b",
+     "text": "Always a second person",
+     "note": "",
+     "recommended": false,
+     "wording": "A second person checks important AI work before it is used or sent.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n8.1.c",
+     "text": "The person's manager",
+     "note": "",
+     "recommended": false,
+     "wording": "Your manager checks important AI work before it is used or sent.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n8.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Important AI work is checked before it is used or sent, by {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "13",
+   "tools": false
+  },
+  {
+   "id": "n9.1",
+   "section": 9,
+   "text": "When must people say they used AI?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "Say you used AI when: {n9.1}.",
+   "options": [
+    {
+     "id": "n9.1.a",
+     "text": "It shaped a significant decision",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "it shaped a significant decision",
+     "warn": ""
+    },
+    {
+     "id": "n9.1.b",
+     "text": "It looks real but is AI-made",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "it looks real but is AI-made",
+     "warn": ""
+    },
+    {
+     "id": "n9.1.c",
+     "text": "A contract or rule asks for it",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "a contract or rule asks for it",
+     "warn": ""
+    },
+    {
+     "id": "n9.1.d",
+     "text": "A customer will read or receive it",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "a customer will read or receive it",
+     "warn": ""
+    },
+    {
+     "id": "n9.1.e",
+     "text": "Someone asks",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "someone asks",
+     "warn": ""
+    },
+    {
+     "id": "n9.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "14",
+   "tools": false
+  },
+  {
+   "id": "n10.1",
+   "section": 10,
+   "text": "Are AI note-takers allowed in meetings?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule, as a full sentence",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n10.1.a",
+     "text": "Yes, once everyone is told",
+     "note": "",
+     "recommended": true,
+     "wording": "AI note-takers are allowed once everyone in the meeting is told and nobody objects.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n10.1.b",
+     "text": "Only in internal meetings",
+     "note": "",
+     "recommended": false,
+     "wording": "AI note-takers are allowed in internal meetings only, once everyone is told.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n10.1.c",
+     "text": "No",
+     "note": "",
+     "recommended": false,
+     "wording": "AI note-takers are not allowed in meetings.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n10.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill}",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "15",
+   "tools": false
+  },
+  {
+   "id": "n10.2",
+   "section": 10,
+   "text": "Which meetings never have one?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": false,
+   "show_if": "n10.1 is not 'No'",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "Never use one in these meetings: {n10.2}.",
+   "options": [
+    {
+     "id": "n10.2.a",
+     "text": "HR and performance",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "HR and performance",
+     "warn": ""
+    },
+    {
+     "id": "n10.2.b",
+     "text": "Legal",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "legal",
+     "warn": ""
+    },
+    {
+     "id": "n10.2.c",
+     "text": "Board",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "board",
+     "warn": ""
+    },
+    {
+     "id": "n10.2.d",
+     "text": "Health or wellbeing",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "health or wellbeing",
+     "warn": ""
+    },
+    {
+     "id": "n10.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "15",
+   "tools": false
+  },
+  {
+   "id": "n11.1",
+   "section": 11,
+   "text": "Do you use AI agents that act in your systems?",
+   "help": "An agent does things by itself, such as sending emails or changing records.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": false,
+   "fill_label": "",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n11.1.a",
+     "text": "No",
+     "note": "",
+     "recommended": true,
+     "wording": "We don't use AI agents today. Ask before you start one.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n11.1.b",
+     "text": "Planned",
+     "note": "",
+     "recommended": false,
+     "wording": "AI agents are planned. Ask before you start one.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n11.1.c",
+     "text": "Yes",
+     "note": "",
+     "recommended": false,
+     "wording": "Every AI agent has a named owner.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "16",
+   "tools": false
+  },
+  {
+   "id": "n11.2",
+   "section": 11,
+   "text": "Who owns each agent?",
+   "help": "An agent nobody owns is one nobody switches off.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "n11.1 is not 'No'",
+   "allow_other": true,
+   "fill_label": "Role",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n11.2.a",
+     "text": "The team that uses it",
+     "note": "",
+     "recommended": true,
+     "wording": "Each agent is owned by the team that uses it.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n11.2.b",
+     "text": "Head of IT or security",
+     "note": "",
+     "recommended": false,
+     "wording": "Each agent is owned by the head of IT or security.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n11.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Each agent is owned by {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "16",
+   "tools": false
+  },
+  {
+   "id": "n11.3",
+   "section": 11,
+   "text": "What must a person confirm before an agent does it?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "A person confirms before an AI agent does any of these: {n11.3}.",
+   "options": [
+    {
+     "id": "n11.3.a",
+     "text": "Paying or moving money",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "paying or moving money",
+     "warn": ""
+    },
+    {
+     "id": "n11.3.b",
+     "text": "Deleting anything",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "deleting anything",
+     "warn": ""
+    },
+    {
+     "id": "n11.3.c",
+     "text": "Contacting anyone outside",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "contacting anyone outside",
+     "warn": ""
+    },
+    {
+     "id": "n11.3.d",
+     "text": "Changing who has access",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "changing who has access",
+     "warn": ""
+    },
+    {
+     "id": "n11.3.e",
+     "text": "Changing a live system",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "changing a live system",
+     "warn": ""
+    },
+    {
+     "id": "n11.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "16",
+   "tools": false
+  },
+  {
+   "id": "n12.1",
+   "section": 12,
+   "text": "Who receives reports about AI problems?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Team",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n12.1.a",
+     "text": "IT or security team",
+     "note": "",
+     "recommended": true,
+     "wording": "Report AI mistakes, data leaks and suspicious results to the IT or security team.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.1.b",
+     "text": "The policy owner",
+     "note": "",
+     "recommended": false,
+     "wording": "Report AI mistakes, data leaks and suspicious results to the policy owner.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.1.c",
+     "text": "Compliance team",
+     "note": "",
+     "recommended": false,
+     "wording": "Report AI mistakes, data leaks and suspicious results to the compliance team.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Report AI mistakes, data leaks and suspicious results to {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "5",
+   "tools": false
+  },
+  {
+   "id": "n12.2",
+   "section": 12,
+   "text": "How do people reach them?",
+   "help": "Type the real address or channel. People need it in a hurry.",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "address, channel, link or number",
+   "example": "",
+   "template": "Reach them here: {n12.2}.",
+   "options": [
+    {
+     "id": "n12.2.a",
+     "text": "Email (specify)",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.2.b",
+     "text": "Slack or Teams channel (specify)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.2.c",
+     "text": "Helpdesk (specify)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.2.d",
+     "text": "Phone (specify)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "5",
+   "tools": false
+  },
+  {
+   "id": "n12.3",
+   "section": 12,
+   "text": "How quickly must people report?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "When",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n12.3.a",
+     "text": "As soon as they notice",
+     "note": "",
+     "recommended": true,
+     "wording": "Report it as soon as you notice.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.3.b",
+     "text": "The same working day",
+     "note": "",
+     "recommended": false,
+     "wording": "Report it the same working day.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.3.c",
+     "text": "Within 24 hours",
+     "note": "",
+     "recommended": false,
+     "wording": "Report it within 24 hours.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Report it {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "B",
+   "tools": false
+  },
+  {
+   "id": "n12.4",
+   "section": 12,
+   "text": "What if someone reports their own honest mistake?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Your rule, as a full sentence",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n12.4.a",
+     "text": "They are not punished for reporting",
+     "note": "",
+     "recommended": true,
+     "wording": "Nobody is punished for an honest report.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n12.4.b",
+     "text": "HR decides each time",
+     "note": "",
+     "recommended": false,
+     "wording": "HR decides how to handle honest mistakes.",
+     "no_sentence": false,
+     "item": "",
+     "warn": "If people fear trouble, they report later or not at all."
+    },
+    {
+     "id": "n12.4.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "{fill}",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "B",
+   "tools": false
+  },
+  {
+   "id": "n13.1",
+   "section": 13,
+   "text": "Do you log how people use AI?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": false,
+   "fill_label": "",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n13.1.a",
+     "text": "No",
+     "note": "",
+     "recommended": true,
+     "wording": "We don't log how people use AI.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.1.b",
+     "text": "Yes: which tool, who and when",
+     "note": "",
+     "recommended": false,
+     "wording": "We log which AI tool was used, by whom and when. People are told.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.1.c",
+     "text": "Yes, including what was typed",
+     "note": "",
+     "recommended": false,
+     "wording": "We log AI use, including what people type. People are told.",
+     "no_sentence": false,
+     "item": "",
+     "warn": "Reading what people type is the most sensitive choice here. Ask your privacy contact first."
+    }
+   ],
+   "card": "17",
+   "tools": false
+  },
+  {
+   "id": "n13.2",
+   "section": 13,
+   "text": "How long are logs kept?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "n13.1 is not 'No'",
+   "allow_other": true,
+   "fill_label": "How long",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n13.2.a",
+     "text": "30 days",
+     "note": "",
+     "recommended": false,
+     "wording": "Logs are kept for 30 days.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.2.b",
+     "text": "90 days",
+     "note": "",
+     "recommended": true,
+     "wording": "Logs are kept for 90 days.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.2.c",
+     "text": "12 months",
+     "note": "",
+     "recommended": false,
+     "wording": "Logs are kept for 12 months.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.2.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "Logs are kept for {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "17",
+   "tools": false
+  },
+  {
+   "id": "n13.3",
+   "section": 13,
+   "text": "Who can see the logs?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "n13.1 is not 'No'",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "Only these people can see the logs: {n13.3}.",
+   "options": [
+    {
+     "id": "n13.3.a",
+     "text": "IT or security",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "IT or security",
+     "warn": ""
+    },
+    {
+     "id": "n13.3.b",
+     "text": "HR, for a named case",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "HR for a named case",
+     "warn": ""
+    },
+    {
+     "id": "n13.3.c",
+     "text": "The policy owner",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "the policy owner",
+     "warn": ""
+    },
+    {
+     "id": "n13.3.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "17",
+   "tools": false
+  },
+  {
+   "id": "n13.4",
+   "section": 13,
+   "text": "When are people trained?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "People are trained: {n13.4}.",
+   "options": [
+    {
+     "id": "n13.4.a",
+     "text": "Before they first use AI",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "before they first use AI",
+     "warn": ""
+    },
+    {
+     "id": "n13.4.b",
+     "text": "Every year",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "every year",
+     "warn": ""
+    },
+    {
+     "id": "n13.4.c",
+     "text": "When the policy changes",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "when the policy changes",
+     "warn": ""
+    },
+    {
+     "id": "n13.4.d",
+     "text": "When a new tool arrives",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "when a new tool arrives",
+     "warn": ""
+    },
+    {
+     "id": "n13.4.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "18",
+   "tools": false
+  },
+  {
+   "id": "n13.5",
+   "section": 13,
+   "text": "In which languages?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "Training is in: {n13.5}.",
+   "options": [
+    {
+     "id": "n13.5.a",
+     "text": "English",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "English",
+     "warn": ""
+    },
+    {
+     "id": "n13.5.b",
+     "text": "Arabic",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "Arabic",
+     "warn": ""
+    },
+    {
+     "id": "n13.5.c",
+     "text": "Hindi",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "Hindi",
+     "warn": ""
+    },
+    {
+     "id": "n13.5.d",
+     "text": "French",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "French",
+     "warn": ""
+    },
+    {
+     "id": "n13.5.e",
+     "text": "Spanish",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "Spanish",
+     "warn": ""
+    },
+    {
+     "id": "n13.5.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "18",
+   "tools": false
+  },
+  {
+   "id": "n13.6",
+   "section": 13,
+   "text": "When does the policy start?",
+   "help": "",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "Date",
+   "example": "1 March 2027",
+   "template": "",
+   "options": [
+    {
+     "id": "n13.6.a",
+     "text": "As soon as it is approved",
+     "note": "",
+     "recommended": true,
+     "wording": "This policy starts as soon as it is approved.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.6.b",
+     "text": "The first day of next month",
+     "note": "",
+     "recommended": false,
+     "wording": "This policy starts on the first day of next month.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.6.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "This policy starts on {fill}.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "7",
+   "tools": false
+  },
+  {
+   "id": "n13.7",
+   "section": 13,
+   "text": "When is its first review?",
+   "help": "12 months at most.",
+   "type": "single",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": false,
+   "fill_label": "",
+   "example": "",
+   "template": "",
+   "options": [
+    {
+     "id": "n13.7.a",
+     "text": "After 3 months",
+     "note": "",
+     "recommended": false,
+     "wording": "It is first reviewed after 3 months.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.7.b",
+     "text": "After 6 months",
+     "note": "",
+     "recommended": false,
+     "wording": "It is first reviewed after 6 months.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    },
+    {
+     "id": "n13.7.c",
+     "text": "After 12 months",
+     "note": "",
+     "recommended": true,
+     "wording": "It is first reviewed after 12 months.",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "7",
+   "tools": false
+  },
+  {
+   "id": "n14.1",
+   "section": 14,
+   "text": "What happens when someone breaks the policy?",
+   "help": "",
+   "type": "multi",
+   "yes_no": false,
+   "required": true,
+   "show_if": "",
+   "allow_other": true,
+   "fill_label": "",
+   "example": "",
+   "template": "Depending on how serious it is, breaking this policy can lead to: {n14.1}.",
+   "options": [
+    {
+     "id": "n14.1.a",
+     "text": "Coaching first for small mistakes",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "coaching for small mistakes",
+     "warn": ""
+    },
+    {
+     "id": "n14.1.b",
+     "text": "AI access is paused while it is checked",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "a pause in AI access while it is checked",
+     "warn": ""
+    },
+    {
+     "id": "n14.1.c",
+     "text": "Our normal conduct process",
+     "note": "",
+     "recommended": true,
+     "wording": "",
+     "no_sentence": false,
+     "item": "our normal conduct process",
+     "warn": ""
+    },
+    {
+     "id": "n14.1.x",
+     "text": "Something else (add your own)",
+     "note": "",
+     "recommended": false,
+     "wording": "",
+     "no_sentence": false,
+     "item": "",
+     "warn": ""
+    }
+   ],
+   "card": "E",
+   "tools": false
+  }
+ ]
+}
