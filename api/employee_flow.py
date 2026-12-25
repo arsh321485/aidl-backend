@@ -206,17 +206,17 @@ def highway(member: AIDLUser, org: Organization, done: bool = False) -> dict:
 
 def policy_card(member: AIDLUser, org: Organization, n: int, agreed: bool = False) -> dict:
     """One policy card (policy_cards.py) with "I agree"."""
-    from .policy_cards import ICONS, SHORT
+    from .policy_cards import icon, short
 
     c = aup_store.card(org, n) or {}
     ver = c.get("version", "")
-    label = f"*Policy card · {ICONS.get(n, '')} {SHORT.get(n, '')}* · {org.name} AI policy"
+    label = f"*Policy card · {icon(org, n)} {short(org, n)}* · {org.name} AI policy"
     if agreed:
-        return card(f"{org.name} policy — {SHORT.get(n, '')}: agreed.", label, COLOR["green"], [
+        return card(f"{org.name} policy — {short(org, n)}: agreed.", label, COLOR["green"], [
             _card_image(f"aup-{n}", org),
             _done("Agreed"),
         ])
-    return card(f"{org.name} policy — {SHORT.get(n, '')}. Read it and press I agree.", label, COLOR["asphalt"], [
+    return card(f"{org.name} policy — {short(org, n)}. Read it and press I agree.", label, COLOR["asphalt"], [
         _card_image(f"aup-{n}", org),
         _actions("aidl_flow_aup", _button("✅ I agree", "aidl_flow_aup", f"{aup_store.point_item(n)}|{ver}",
                                           "primary")),
@@ -226,10 +226,10 @@ def policy_card(member: AIDLUser, org: Organization, n: int, agreed: bool = Fals
 
 def policy_left(member: AIDLUser, org: Organization) -> dict:
     """Traffic Light and Highway Code done; policy cards still to agree to."""
-    from .policy_cards import SHORT
+    from .policy_cards import short
 
     left = aup_store.pending_points(member, org)
-    names = "\n".join(f"›  {SHORT.get(n, n)}" for n in left)
+    names = "\n".join(f"›  {short(org, n)}" for n in left)
     return card(f"Almost there — agree to {len(left)} policy card(s) for your licence.", "*Almost there*",
                 COLOR["yellow"], [
         _header(":scroll: One more step for your licence"),

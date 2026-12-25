@@ -151,16 +151,16 @@ def version_for(kind: str, org) -> str:
 
         version += "-" + content_hash(org, kind)
     if kind.startswith("aup-"):
-        from .aup_store import card_version
+        from .aup_store import card as saved_card
 
-        version += "-" + (card_version(org, int(kind[4:])) or "none")
-        if kind == "aup-7":  # a tool on it was marked Prohibited since
+        saved = saved_card(org, int(kind[4:])) or {}
+        version += "-" + (saved.get("version") or "none")
+        lines = saved.get("lines") or []
+        if any(t.startswith("Approved AI tools: ") for t in lines):  # a tool on it was marked Prohibited since
             from hashlib import sha256
 
-            from .aup_store import card as saved_card
             from .policy_cards import visible_lines
 
-            lines = (saved_card(org, 7) or {}).get("lines") or []
             shown = visible_lines(org, lines)
             if shown != lines:
                 version += "-" + sha256("|".join(shown).encode()).hexdigest()[:6]
@@ -231,12 +231,24 @@ def _short(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
 
 
+def _break(d, word: str, font, width) -> list[str]:
+    """A word that is wider than the line on its own (a long link), in pieces that fit."""
+    parts, part = [], ""
+    for ch in word:
+        if part and d.textlength(part + ch, font=font) > width * S:
+            parts.append(part)
+            part = ""
+        part += ch
+    return [*parts, part]
+
+
 def _para(d, x, y, text, kind, size, width, fill=INK, line=None) -> float:
     """Wrap `text` into `width`; returns the y below it."""
     font = _font(kind, size)
     line = line or size * 1.38
     row = ""
-    for word in text.split():
+    words = [part for word in text.split() for part in (_break(d, word, font, width) if len(word) > 30 else (word,))]
+    for word in words:
         trial = f"{row} {word}".strip()
         if row and d.textlength(trial, font=font) > width * S:
             d.text(_xy(x, y), row, font=font, fill=fill)
@@ -414,12 +426,13 @@ def _big_rule(rules: list[tuple]) -> list[str]:
     return out
 
 
-def _layout(n: int, rules: list[tuple]) -> str:
+def _layout(n: int, rules: list[tuple], prefer: str = "") -> str:
     """D one big rule · A numbered rules · B Go / Stop · C handbook page.
-    Picked from the topic and the card's content, never by the admin."""
+    Picked from the topic and the card's content, never by the admin. `prefer`: the layout the
+    organization's question set asks for (policy_cards.layout), instead of TOPIC_LAYOUT."""
     if _uploaded(rules):
         return "B"
-    want = TOPIC_LAYOUT[n]
+    want = prefer or TOPIC_LAYOUT[n]
     if want == "B" and not {"go", "stop"} <= {_go_stop(s) for s in _statements(rules)}:
         return "A"
     if want == "D" and len(_big_rule(rules)) > 4:
@@ -526,17 +539,17 @@ def _rail(d, y, n) -> float:
 
 def _policy_card(d, org, n: int) -> float:
     from .aup_store import card
-    from .policy_cards import SHORT, card_rules
+    from .policy_cards import card_rules, layout as set_layout, short
 
     who = org.name if _paid(org) else "AIDL"
-    y = _header(d, "policy", str(n), f"{_short(who, 28)} · AI policy · point {n} of 14", SHORT[n])
+    y = _header(d, "policy", str(n), f"{_short(who, 28)} · AI policy · point {n} of 14", short(org, n))
     saved = card(org, n)
     rules = card_rules(org, n, saved["lines"]) if saved else []
     if not rules:
         _rule(d, y)
         y = _para(d, PAD, y + 16, "The AI policy is still being set up.", "text", 17, W - 2 * PAD) + 10
     else:
-        layout = _layout(n, rules)
+        layout = _layout(n, rules, set_layout(org, n))
         if layout == "A":
             y = _draw_numbered(d, y, rules)
         elif layout == "C":
@@ -867,9 +880,9 @@ def alt_text(kind: str, org=None) -> str:
     tooltip when the mouse is over the image, so it stays short (it can't be
     empty); the card's words are in the image and the message text."""
     if kind.startswith("aup-"):
-        from .policy_cards import SHORT
+        from .policy_cards import short
 
-        return f"Policy card · {SHORT.get(int(kind[4:]), 'AI policy')}"
+        return f"Policy card · {short(org, int(kind[4:])) or 'AI policy'}"
     if kind.startswith("paw-"):
         from .policy_awareness import by_id
 
@@ -878,7 +891,7 @@ def alt_text(kind: str, org=None) -> str:
         from .nuggets import parse_kind, title_of
 
         parsed = parse_kind(kind)
-        return f"Quick tip · {title_of(parsed[0])}" if parsed else "Quick tip"
+        return f"Quick tip · {title_of(parsed[0], org)}" if parsed else "Quick tip"
     if kind.startswith("pkg-"):
         from .plans import card_by_no
 

@@ -83,7 +83,7 @@ def _highway() -> list[dict]:
 
 def _policy(org: Organization, n: int) -> list[dict]:
     from .aup_store import card
-    from .policy_cards import SHORT, card_rules
+    from .policy_cards import card_rules, short
 
     saved = card(org, n)
     if not saved:
@@ -98,8 +98,8 @@ def _policy(org: Organization, n: int) -> list[dict]:
                 text, tag = text[7:], "DON'T"
             lead, points = text, []
         else:
-            lead, points = rule[1], list(rule[2])
-        out.append({"shape": "policy", "badge": str(n), "from": SHORT[n], "title": SHORT[n], "lead": lead,
+            lead, points, tag = rule[1], list(rule[2]), ""
+        out.append({"shape": "policy", "badge": str(n), "from": short(org, n), "title": short(org, n), "lead": lead,
                     "points": points, "tag": tag, "colour": "", "action": ""})
     return out
 
@@ -148,7 +148,7 @@ def content_hash(org: Organization, kind: str) -> str:
     return hashlib.sha256(json.dumps(nugget, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
 
 
-def title_of(source: str) -> str:
+def title_of(source: str, org: Organization | None = None) -> str:
     from .aup_store import is_point_item
 
     if source == "traffic_light":
@@ -156,9 +156,9 @@ def title_of(source: str) -> str:
     if source == "highway_code":
         return "The Highway Code"
     if is_point_item(source):
-        from .policy_cards import SHORT
+        from .policy_cards import short
 
-        return SHORT[int(source[4:])]
+        return short(org, int(source[4:]))
     return "AI tip"
 
 

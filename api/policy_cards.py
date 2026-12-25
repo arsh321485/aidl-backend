@@ -52,12 +52,26 @@ APPROVED_AI_NEW = "n3.1.a"  # the same choice in the AI policy questions
 
 
 def short(org: Organization | None, n: int) -> str:
-    """Topic n's name for this organization (aup_store.policy_set)."""
+    """Topic n's name for this organization (aup_store.policy_set); "" when there is no topic n."""
+    if n not in TOPICS:
+        return ""
     return _AI_SECTIONS[n]["title"] if aup_store.policy_set(org) == aup_builder.AI else SHORT[n]
 
 
 def icon(org: Organization | None, n: int) -> str:
-    return _AI_SECTIONS[n]["icon"] if aup_store.policy_set(org) == aup_builder.AI else ICONS[n]
+    return icon_in(aup_store.policy_set(org), n)
+
+
+def icon_in(name: str, n: int) -> str:
+    """Topic n's icon in one question set ("ai" / "classic")."""
+    if n not in TOPICS:
+        return "📌"
+    return _AI_SECTIONS[n]["icon"] if name == aup_builder.AI else ICONS[n]
+
+
+def layout(org: Organization | None, n: int) -> str:
+    """The card layout the AI policy questions ask for (their section's `layout`); "" = the classic layouts."""
+    return _AI_SECTIONS[n]["layout"] if aup_store.policy_set(org) == aup_builder.AI else ""
 
 
 def shows_tools(q: dict, answers: dict) -> bool:
@@ -136,7 +150,7 @@ def _rules(n: int, a: dict) -> list[tuple]:
             head = template.split("{")[0].split(":")[0].strip()
             tail = template.split("}")[-1].strip(" .,")
             out.append(("list", f"{head} ({tail})" if tail else head, [_capital(i) for i in items], c["text"]))
-        elif items and len(items) == 1 and ":" in template:
+        elif items and len(items) == 1 and ":" in template and not q["id"].startswith("n"):
             head = template.split("{")[0].split(":")[0].strip()
             out.append(("text", f"{head} {items[0].rstrip('.')}."))
         else:

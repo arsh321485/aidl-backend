@@ -205,6 +205,8 @@ Confirm: `GET https://api.aidrivinglicence.ai/api/`
 |--------|----------|------|-------|
 | GET | `/api/auth/slack/login/?enroll_as=organization&policy=<json>` | none | returns `auth_url`; organization → "Add to Slack" install, individual → Sign in with Slack |
 | GET | `/api/auth/slack/callback/` | none | Slack redirect (do not call from FE); creates org + `#aidl-driving-license`, posts the Admin card, redirects to `AUTH_SUCCESS_REDIRECT` with tokens, `slack_url`, `policy_completed` |
+| GET | `/api/aup/questions/` | optional Bearer | the AI policy questions of the caller's organization (`set`: `ai` or `classic`); without a token, the set new organizations get |
+| POST | `/api/aup/preview/` | none | `{answers, fills, use_recommended}` → the 14 policy topics, not saved; answers to either set work |
 | GET / POST | `/api/org/policy-answers/` | Bearer | the 8 policy answers (POST: admins only, body `{"answers": {...}}`) |
 | POST | `/api/slack/interactions/` | Slack signature | Interactivity Request URL for the Admin card buttons |
 | GET | `/api/slack/cards/admin/?token=` · `/api/slack/cards/user/?token=` | JWT in `token` | responsive Admin / User card pages (demo data without a token) |

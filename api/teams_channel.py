@@ -407,7 +407,7 @@ def announce_policy(org: Organization, ns: list[int]) -> int:
     from .admin_setup import started
     from .image_cache import predraw
     from . import teams_bot
-    from .policy_cards import SHORT
+    from .policy_cards import short
 
     if not started(org):
         return 0
@@ -426,7 +426,7 @@ def announce_policy(org: Organization, ns: list[int]) -> int:
             continue
         kind = f"aup-{n}"
         predraw(card_image.png_for, kind, org)
-        count += post_once(org, f"aup:{n}:{c['version']}", f"Policy card: {SHORT.get(n, c.get('title', ''))}",
+        count += post_once(org, f"aup:{n}:{c['version']}", f"Policy card: {short(org, n)}",
                            "Read it and press I agree. It counts towards your AI Driving Licence.",
                            image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org),
                            button=("Read & agree →", card_link(org, "me/")))

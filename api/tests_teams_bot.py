@@ -641,6 +641,7 @@ class LearnerProgressTests(_BotCase):
                                                           ensure_ascii=False))
 
 
+@override_settings(POLICY_QUESTION_SET="classic")  # classic wording
 class CardRecordTests(_BotCase):
     """What an admin sees per person (Team progress, export) and what a learner can look up again."""
 

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from django.utils import timezone
 
-from api import admin_setup, aup_store, card_approval
+from api import admin_setup, aup_builder, aup_store, card_approval
 from api import policy_cards as pc
 from api.models import AIDLUser, Organization
 
@@ -42,14 +42,17 @@ _STUDENT_LABELS = {k: label for k, label, _ in STUDENT_RANGES}
 _TEACHER_LABELS = {k: label for k, label, _ in TEACHER_RANGES}
 _STUDENT_BOUND = {k: bound for k, _l, bound in STUDENT_RANGES}
 
-# The answers a school's policy needs that AIDL's question bank leaves open, pre-filled
+# The answers a school's policy needs that AIDL's question banks leave open, pre-filled
 # for a school on Google Workspace. The admin can change each one on the policy screen.
+# The report address is asked in both question sets (REPORT); the other two ids are classic questions.
 SCHOOL_DEFAULTS = {
     "storage": "Google Drive",  # 6.2.b: the approved cloud storage
     "tools": "Google Gemini",  # 7: the approved AI tools (comma separated)
 }
 NO_PASSWORD_STANDARD = "5.4.c"  # 5.4: "No standard password manager yet"
 STORAGE_OPTION, REPORT_OPTION = "6.2.b", "9.2.a"
+REPORT = {aup_builder.CLASSIC: ("9.2", REPORT_OPTION, 9), aup_builder.AI: ("n12.2", "n12.2.a", 12)}  # question, option, topic
+KIND_QUESTION, SCHOOL_KIND = "n1.1", "n1.1.c"  # "What kind of organisation are you?": School, college or university
 
 
 # --- state ---
@@ -97,11 +100,19 @@ def save_details(org: Organization, by: AIDLUser, name: str, students: str, teac
     if name != org.name:
         org.name = name
         org.save(update_fields=["name", "updated_at"])
+    _mark_school(org)
     row, _ = SchoolSetup.objects.get_or_create(organization_id=str(org.pk))
     row.approx_students, row.approx_teachers = students, teachers
     row.details_by, row.details_at = str(by.pk), timezone.now()
     row.save()
     return ""
+
+
+def _mark_school(org: Organization) -> None:
+    """The AI policy questions ask what kind of organisation this is: a school, unless the admin chose otherwise
+    (it also brings up the questions about pupils)."""
+    if aup_store.policy_set(org) == aup_builder.AI:
+        aup_store.prefill(org, KIND_QUESTION, SCHOOL_KIND)
 
 
 def plan_hint(org: Organization) -> dict | None:
@@ -133,13 +144,16 @@ def topics(org: Organization) -> list[int]:
 def school_answers(org: Organization, admin: AIDLUser) -> dict:
     """{answers, fills, tools}: what the admin chose before, AIDL's recommended answers,
     and school defaults for the few questions the question bank leaves open."""
+    _mark_school(org)  # schools that filled in their details before these questions existed
     a = aup_store.answers(org, with_tools=False)
     answers, fills = dict(a["answers"]), dict(a["fills"])
-    answers.setdefault("5.4", NO_PASSWORD_STANDARD)
+    if aup_builder.set_of(answers) == aup_builder.CLASSIC:
+        answers.setdefault("5.4", NO_PASSWORD_STANDARD)
     if STORAGE_OPTION in (answers.get("6.2") or []):
         fills.setdefault(STORAGE_OPTION, SCHOOL_DEFAULTS["storage"])
-    if REPORT_OPTION in (answers.get("9.2") or []):
-        fills.setdefault(REPORT_OPTION, admin.email or "")
+    qid, option, _topic = REPORT[aup_builder.set_of(answers)]
+    if option in (answers.get(qid) or []):
+        fills.setdefault(option, admin.email or "")
     tools = a["tools"] or _split(SCHOOL_DEFAULTS["tools"])
     return {"answers": answers, "fills": fills, "tools": aup_store.allowed_tools(org, tools)}
 
@@ -147,17 +161,31 @@ def school_answers(org: Organization, admin: AIDLUser) -> dict:
 def fields(a: dict) -> dict:
     """The few things the admin may change on the policy screen."""
     return {"storage": a["fills"].get(STORAGE_OPTION, ""),
-            "report": a["fills"].get(REPORT_OPTION, ""), "tools": ", ".join(a["tools"])}
+            "report": a["fills"].get(REPORT[aup_builder.set_of(a["answers"])][1], ""), "tools": ", ".join(a["tools"])}
+
+
+def asks(org: Organization, a: dict) -> dict:
+    """Which of those fields the policy screen shows (the AI policy questions: only those on the plan's cards)."""
+    answers = a["answers"]
+    qid, option, topic = REPORT[aup_builder.set_of(answers)]
+    report = option in (answers.get(qid) or [])
+    if aup_builder.set_of(answers) == aup_builder.CLASSIC:
+        return {"asks_storage": STORAGE_OPTION in (answers.get("6.2") or []), "asks_report": report, "asks_tools": True}
+    ns = topics(org)
+    return {"asks_storage": False, "asks_report": report and topic in ns,
+            "asks_tools": any(pc.shows_tools(q, answers) for n in ns for q in pc.questions(n, answers))}
 
 
 def with_fields(org: Organization, a: dict, post) -> dict:
     """The answers with the policy screen's fields applied."""
     answers, fills = dict(a["answers"]), dict(a["fills"])
-    if STORAGE_OPTION in (answers.get("6.2") or []):
+    shown = asks(org, a)
+    if shown["asks_storage"]:
         fills[STORAGE_OPTION] = (post.get("storage") or "").strip()[:200]
-    if REPORT_OPTION in (answers.get("9.2") or []):
-        fills[REPORT_OPTION] = (post.get("report") or "").strip()[:200]
-    return {"answers": answers, "fills": fills, "tools": aup_store.allowed_tools(org, _split(post.get("tools", "")))}
+    if shown["asks_report"]:
+        fills[REPORT[aup_builder.set_of(answers)][1]] = (post.get("report") or "").strip()[:200]
+    tools = _split(post.get("tools", "")) if "tools" in post else a["tools"]  # not on the screen: keep them
+    return {"answers": answers, "fills": fills, "tools": aup_store.allowed_tools(org, tools)}
 
 
 def _split(text: str) -> list[str]:
@@ -173,7 +201,7 @@ def preview(org: Organization, a: dict) -> list[dict]:
     """The policy as learners will see it: one card per topic."""
     out = []
     for n in topics(org):
-        out.append({"n": n, "title": pc.SHORT[n], "icon": pc.ICONS[n], "lines": pc.lines(n, a),
+        out.append({"n": n, "title": pc.short(org, n), "icon": pc.icon(org, n), "lines": pc.lines(n, a),
                     "problems": list(pc.problems(n, a).values()), "approved": aup_store.card(org, n) is not None})
     return out
 
@@ -182,7 +210,7 @@ def use_policy(org: Organization, admin: AIDLUser, a: dict) -> tuple[int, list[s
     """Approve every topic of the plan with these answers. Returns (cards approved, problems);
     nothing is approved while any topic has a problem."""
     ns = topics(org)
-    problems = [f"{pc.SHORT[n]}: {msg}" for n in ns for msg in pc.problems(n, a).values()]
+    problems = [f"{pc.short(org, n)}: {msg}" for n in ns for msg in pc.problems(n, a).values()]
     if problems:
         aup_store.save_answers(org, a["answers"], a["fills"], a["tools"])
         return 0, problems

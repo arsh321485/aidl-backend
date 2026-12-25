@@ -111,6 +111,14 @@ def policy_set(org: Organization | None) -> str:
     return _policy_set(_load(org))
 
 
+def use_policy_set(org: Organization, name: str) -> None:
+    """Fix the set, e.g. for an uploaded policy whose 14 cards were written for that set's topics."""
+    data = _load(org)
+    if data.get("set") != name:
+        data["set"] = name
+        _save(org, data)
+
+
 def _is_school(org: Organization, data: dict) -> bool:
     industry = str((data.get("company") or {}).get("industry") or "").lower()
     return "education" in industry or "school" in industry
@@ -164,6 +172,14 @@ def save_answers(org: Organization, answers: dict, fills: dict, tools: list[str]
     data = _load(org)
     data["answers"], data["fills"], data["tools"] = answers, fills, allowed_tools(org, tools)
     _save(org, data)
+
+
+def prefill(org: Organization, qid: str, value) -> None:
+    """Save one answer the admin hasn't given yet; one that's there already stays."""
+    data = _load(org)
+    if qid not in (data.get("answers") or {}):
+        data["answers"] = {**(data.get("answers") or {}), qid: value}
+        _save(org, data)
 
 
 def company(org: Organization | None) -> dict:

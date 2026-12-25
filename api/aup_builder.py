@@ -290,6 +290,8 @@ def _render(q: dict, answers: dict, fills: dict, org: dict) -> dict | None:
         if not template:
             return None
         opts = [q["option_by_id"][i] for i in value if i in q["option_by_id"]]
+        if q["id"].startswith("n"):  # details not typed yet: no half sentence in the preview
+            opts = [o for o in opts if not _needs_fill(q, o) or (fills.get(o["id"]) or "").strip()]
         items = [_item(o, fills) for o in opts]
         exact = {o["item"] for o in opts if o.get("item")}
         items = [i for i in items if i]
@@ -315,8 +317,19 @@ def _fill_org(text: str, org: dict) -> str:
 def clause(q: dict, answers: dict, fills: dict | None = None) -> str:
     """The policy sentence one answered question gives ("Your policy will say"), or ""."""
     name = str(answers.get("0.1") or "").strip()
+    fills = fills or {}
+
+    def typed(oid) -> bool:  # False while its "add your own" / "(specify)" box is still empty
+        opt = q["option_by_id"].get(oid)
+        return opt is None or not _needs_fill(q, opt) or bool((fills.get(oid) or "").strip())
+
+    value = answers.get(q["id"])
+    if isinstance(value, list):
+        answers = {**answers, q["id"]: [i for i in value if typed(i)]}
+    elif not typed(value):
+        return ""
     try:
-        c = _render(q, answers, fills or {}, {"0.1": name, "0.2": str(answers.get("0.2") or "").strip() or name})
+        c = _render(q, answers, fills, {"0.1": name, "0.2": str(answers.get("0.2") or "").strip() or name})
     except (KeyError, TypeError, ValueError):  # a half-typed answer must not break the screen
         return ""
     return c["text"] if c else ""

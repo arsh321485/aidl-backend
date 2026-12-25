@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from django.http import QueryDict
 
-from api import aup_store, aup_upload
+from api import aup_builder, aup_store, aup_upload
 from api import policy_cards as pc
 from api.models import AIDLUser, AupUpload, Organization
 
@@ -56,9 +56,9 @@ def ordered(org: Organization | None) -> list[int]:
     return list(TRIAL_TOPICS) + [n for n in pc.TOPICS if n not in TRIAL_TOPICS]
 
 
-def _topic(n: int, status: str, color: str, button: dict) -> dict:
+def _topic(org: Organization, n: int, status: str, color: str, button: dict) -> dict:
     """One topic: its name, a coloured status line under it, and Add / Edit."""
-    return ui._item(f"{pc.ICONS[n]} {ui._esc(pc.SHORT[n])}", status, color, button)
+    return ui._item(f"{pc.icon(org, n)} {ui._esc(pc.short(org, n))}", status, color, button)
 
 
 def section(user: AIDLUser, org: Organization) -> list:
@@ -77,18 +77,19 @@ def section(user: AIDLUser, org: Organization) -> list:
         st = states.get(n)
         rows.append(ui._divider())
         if st is None:
-            rows.append(_topic(n, "○ Not added yet", AMBER, ui._button("Add", "policy_open", n=n, filled=True)))
+            rows.append(_topic(org, n, "○ Not added yet", AMBER, ui._button("Add", "policy_open", n=n, filled=True)))
         elif st["state"] == "scheduled":
-            rows.append(_topic(n, f"✅ In your policy · from {st['send_on']}", GREEN,
+            rows.append(_topic(org, n, f"✅ In your policy · from {st['send_on']}", GREEN,
                                ui._button("Edit", "policy_open", n=n)))
         else:
-            rows.append(_topic(n, f"✅ In your policy · {st['agreed']} agreed", GREEN,
+            rows.append(_topic(org, n, f"✅ In your policy · {st['agreed']} agreed", GREEN,
                                ui._button("Edit", "policy_open", n=n)))
     if locked:
-        names = " · ".join(f"{pc.ICONS[n]} {ui._esc(pc.SHORT[n])}" for n in locked)
+        names = " · ".join(f"{pc.icon(org, n)} {ui._esc(pc.short(org, n))}" for n in locked)
         rows += [
             ui._divider(),
-            ui._text(f"🔒 <b>{len(locked)} more topics</b> with Basic and Advanced"),
+            ui._text(f"🔒 <b>Unlock with a paid plan</b> · {len(locked)} more topics"),
+            ui._muted("Upgrade to give your team the full AI policy."),
             ui._muted(names),
             ui._muted("Paid plans also turn your own policy file into cards."),
             ui._buttons(ui._button("⭐ See plans", url=ui._plans_link(user))),
@@ -124,15 +125,16 @@ def _upload_rows(org: Organization) -> list:
 
 def _ready_rows(up: AupUpload) -> list:
     """A file whose cards are ready: what came from it, and "Use these cards"."""
-    name = ui._esc(up.file_name)
+    file_name = ui._esc(up.file_name)
     cards = aup_upload.cards_of(up)
+    name = aup_upload.cards_set(cards)
     warn = aup_upload.warnings(cards)
-    rows = [ui._text(f"📎 <b>Your policy file is ready: {name}</b><br>{len(cards) - len(warn['not_covered'])} of "
+    rows = [ui._text(f"📎 <b>Your policy file is ready: {file_name}</b><br>{len(cards) - len(warn['not_covered'])} of "
                      f"{len(cards)} topics come from your file"
                      + (f"; {len(warn['not_covered'])} aren't in it, so those cards say to ask your AIDL admin"
                         if warn["not_covered"] else "") + ".")]
     for c in sorted(cards, key=lambda c: c["no"]):
-        rows.append(ui._row(f"{pc.ICONS.get(c['no'], '📜')} <b>{ui._esc(c['title'])}</b>",
+        rows.append(ui._row(f"{pc.icon_in(name, c['no'])} <b>{ui._esc(c['title'])}</b>",
                             ui._esc(c["headline"]) if c["covered"] else "Not in your file"))
     rows.append(ui._buttons(ui._button("✅ Use these cards as our policy", "policy_publish", upload=up.pk,
                                        filled=True)))
@@ -142,8 +144,27 @@ def _ready_rows(up: AupUpload) -> list:
 
 # ---------- one topic ----------
 
-def answers(org: Organization) -> dict:
-    return aup_store.answers(org, with_tools=False)
+REPORT_EMAIL = "n12.2.a"  # "How do people reach them?" → Email: the address the AI policy questions need
+
+
+def answers(org: Organization, user: AIDLUser | None = None) -> dict:
+    """What the admin chose so far. The report address starts as this admin's own email, so the card isn't
+    added without one."""
+    a = aup_store.answers(org, with_tools=False)
+    if user is not None and user.email and aup_builder.set_of(a["answers"]) == aup_builder.AI:
+        a["fills"].setdefault(REPORT_EMAIL, user.email)
+    return a
+
+
+def _says(q: dict, a: dict) -> list:
+    """Under a question: "Check this" (a riskier choice) and the sentence this answer writes."""
+    warn = aup_builder.warning(q, a["answers"])
+    text = aup_builder.clause(q, a["answers"], a["fills"])
+    if not text and aup_builder.set_of(a["answers"]) == aup_builder.CLASSIC:
+        return []  # some classic answers write no sentence on purpose
+    empty = "Answer this to write the sentence." if q["required"] else "Nothing. You can leave this empty."
+    return ([ui._muted(f"⚠️ <b>Check this:</b> {ui._esc(warn)}")] if warn else []) + [
+        ui._muted(f"📝 <b>Your policy will say:</b> {ui._esc(text or empty)}")]
 
 
 def _selection(name: str, label: str, kind: str, items: list[tuple[str, str, bool]]) -> dict:
@@ -176,9 +197,11 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
                                    for o in q["options"]]))
         for o in q["options"]:
             if o["id"] in chosen and _needs_fill(o):
-                widgets.append(_text_input(f"f|{o['id']}", f"{o['text']}: {q.get('fill_label') or 'details'}",
+                own = "Type your own" if o["id"].endswith(".x") else o["text"].replace(" (specify)", "")
+                widgets.append(_text_input(f"f|{o['id']}", f"{own}: {q.get('fill_label') or 'details'}",
                                            a["fills"].get(o["id"], "")))
-        if q["id"] == "7.1" and value == pc.APPROVED_AI:
+        widgets += _says(q, a)
+        if pc.shows_tools(q, a["answers"]):
             tools = aup_store.allowed_tools(org, list(dict.fromkeys(pc.POPULAR_AI_TOOLS + a["tools"])))
             widgets.append(_selection("tools", "Approved AI tools", "CHECK_BOX",
                                       [(t, t, t in a["tools"]) for t in tools]))
@@ -195,7 +218,7 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
         ui._section([ui._buttons(done, ui._button("← Back", "home"))]),
     ]
     status = "In your policy" if existing else "Not in your policy yet"
-    return ui._card(f"{pc.ICONS[n]} {pc.SHORT[n]}", status, sections, notice)
+    return ui._card(f"{pc.icon(org, n)} {pc.short(org, n)}", status, sections, notice)
 
 
 def read_form(org: Organization, n: int, form: dict, params: dict) -> dict:

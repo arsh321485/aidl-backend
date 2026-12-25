@@ -83,8 +83,7 @@ def policy(request, user, org):
             aup_store.save_answers(org, a["answers"], a["fills"], a["tools"])
     return _render(request, user, org, "setup/policy.html", step=2, fields=onboarding.fields(a),
                    cards=onboarding.preview(org, a), problems=problems, done=onboarding.policy_done(org),
-                   asks_storage=onboarding.STORAGE_OPTION in (a["answers"].get("6.2") or []),
-                   asks_report=onboarding.REPORT_OPTION in (a["answers"].get("9.2") or []))
+                   **onboarding.asks(org, a))
 
 
 def _policy_saved(request, user, org):

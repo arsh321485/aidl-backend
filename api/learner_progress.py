@@ -69,7 +69,7 @@ def history(member: AIDLUser, org: Organization) -> list[dict]:
     from . import aup_store, card_image, policy_awareness
     from .card_ack import card_title
     from .licensing import ACK_VERSION
-    from .policy_cards import SHORT
+    from .policy_cards import short
 
     uid = str(member.pk)
     current = aup_store.required_points(org)
@@ -86,7 +86,7 @@ def history(member: AIDLUser, org: Organization) -> list[dict]:
         elif aup_store.is_point_item(a.item):
             n = int(a.item[4:])
             if current.get(n) == a.version:  # an older version of that card isn't the one in force
-                add(f"aup-{n}", f"Policy card: {SHORT.get(n, '')}", a.created_at)
+                add(f"aup-{n}", f"Policy card: {short(org, n)}", a.created_at)
         elif a.item.startswith("paw_"):
             card = policy_awareness.by_id(a.item[4:])
             if card is not None:

@@ -56,7 +56,7 @@ LICENCE_ITEM_TEXT = ("Finished all your cards? Open the link and sign in with yo
 
 def _cards(org: Organization) -> list[dict]:
     """The cards a learner answers, in order. key = the acknowledgement item."""
-    from api.policy_cards import ICONS, SHORT
+    from api.policy_cards import icon, short
 
     out = [
         {"key": "traffic_light", "version": "1", "answer": GOT_IT,
@@ -75,7 +75,7 @@ def _cards(org: Organization) -> list[dict]:
         rules = "\n".join(f"• {c['text']}" for c in point["clauses"])
         out.append({"key": aup_store.point_item(n), "version": version, "answer": AGREE,
                     # Short, so Classroom's list shows the topic (the school's name cut it off).
-                    "title": f"{ICONS.get(n, '📌')} AI policy · {SHORT.get(n, '')}",
+                    "title": f"{icon(org, n)} AI policy · {short(org, n)}",
                     "text": f"{rules}\n\nRead the rules, then answer “{AGREE}” and turn it in. "
                             "Your agreement is time-stamped and saved to your AIDL record.",
                     "image": card_image.image_url(f"aup-{n}", org)})

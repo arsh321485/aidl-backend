@@ -365,11 +365,11 @@ def send_welcome(org: Organization, user: AIDLUser, note: str = "", sleep: bool 
 def send_policy_card(org: Organization, user: AIDLUser, n: int, version: str, sleep: bool = True) -> str:
     from . import card_image
     from .image_cache import predraw
-    from .policy_cards import SHORT
+    from .policy_cards import short
 
     kind = f"aup-{n}"
     predraw(card_image.png_for, kind, org)
-    return send_private(org, user, f"aup:{n}:{version}", f"Policy card: {SHORT.get(n, '')}",
+    return send_private(org, user, f"aup:{n}:{version}", f"Policy card: {short(org, n)}",
                         "Read it and press I agree. It counts towards your AI Driving Licence.",
                         image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org),
                         actions=[execute("✅ I agree", "agree", n=n, version=version)], sleep=sleep)
@@ -507,16 +507,16 @@ def maintain(org: Organization) -> dict:
 def _agree(org: Organization, user: AIDLUser, data: dict) -> tuple[str, str]:
     from . import aup_store
     from .licensing import acknowledge
-    from .policy_cards import SHORT
+    from .policy_cards import short
 
     n = int(data["n"]) if str(data.get("n", "")).isdigit() else 0
     current = aup_store.required_points(org).get(n)
     if not current:
         return "Policy card", "That card isn't in use any more."
     if str(data.get("version")) != current:
-        return f"Policy card: {SHORT.get(n, '')}", "This card was updated. A new version is on its way to you."
+        return f"Policy card: {short(org, n)}", "This card was updated. A new version is on its way to you."
     acknowledge(user, aup_store.point_item(n), current)
-    return f"Policy card: {SHORT.get(n, '')}", f"Agreed · {timezone.now():%d %b %Y}"
+    return f"Policy card: {short(org, n)}", f"Agreed · {timezone.now():%d %b %Y}"
 
 
 def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> dict:
