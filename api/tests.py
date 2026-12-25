@@ -6466,10 +6466,11 @@ class TeamsWithoutBotTests(TestCase):
         student = make_user(self.org, microsoft_id="google:g7")
         AIDLUser.objects.filter(pk=student.pk).update(provider="google_classroom")
         student.refresh_from_db()
-        self.assertEqual(_return_url(student), "")  # no AIDL class yet: just close the tab
+        page = _return_url(student)  # their AIDL page, which shows the licence, with or without a class
+        self.assertTrue(page.endswith("/api/google-classroom/learn/"))
         AidlClass.objects.create(organization_id=str(self.org.pk), teacher_user_id="t1", course_id="c1",
                                  link="https://classroom.google.com/c/abc")
-        self.assertEqual(_return_url(student), "https://classroom.google.com/c/abc")
+        self.assertEqual(_return_url(student), page)
 
     def test_channel_card_has_a_public_image_and_opens_our_page(self):
         from .teams_channel import post

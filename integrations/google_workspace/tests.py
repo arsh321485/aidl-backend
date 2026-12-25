@@ -226,6 +226,7 @@ class GoogleWorkspaceTests(TestCase):
         resp = self._callback(person())
         self.assertEqual(resp["Location"], "/api/google-workspace/")
 
+    @mock.patch.dict("os.environ", {"GOOGLE_ADDON_SERVICE_ACCOUNT": "addon@test.iam.gserviceaccount.com"})
     @override_settings(FRONTEND_URL="https://site.test")
     def test_admin_picks_an_avatar_first_then_goes_back_to_gmail(self, *_):
         from urllib.parse import parse_qs, urlparse
@@ -334,6 +335,7 @@ class GoogleWorkspaceTests(TestCase):
 
     # ---------- employees: the Gmail flow ----------
 
+    @mock.patch.dict("os.environ", {"GOOGLE_ADDON_SERVICE_ACCOUNT": "addon@test.iam.gserviceaccount.com"})
     def test_whole_journey_arrives_by_email_one_step_at_a_time(self, *_):
         self._callback(person())
         self._start()

@@ -244,7 +244,7 @@ def _item(opt: dict, fills: dict) -> str:
     """One chosen option as list text, with its typed detail."""
     fill = (fills.get(opt["id"]) or "").strip()
     if opt.get("item"):  # the exact words for the policy's list
-        return opt["item"]
+        return opt["item"].replace("{fill}", fill)
     if opt["id"].endswith(".x") or opt["text"].lower().startswith("other (please specify"):
         return fill
     base = _SPECIFY.sub(" ", opt["text"]).strip()
@@ -293,7 +293,7 @@ def _render(q: dict, answers: dict, fills: dict, org: dict) -> dict | None:
         if q["id"].startswith("n"):  # details not typed yet: no half sentence in the preview
             opts = [o for o in opts if not _needs_fill(q, o) or (fills.get(o["id"]) or "").strip()]
         items = [_item(o, fills) for o in opts]
-        exact = {o["item"] for o in opts if o.get("item")}
+        exact = {_item(o, fills) for o in opts if o.get("item")}
         items = [i for i in items if i]
         if not items:
             return None

@@ -607,7 +607,7 @@
   {
    "id": "n2.4",
    "section": 2,
-   "text": "Who answers legal questions?",
+   "text": "Who answers questions about contracts and regulations?",
    "help": "",
    "type": "single",
    "yes_no": false,
@@ -620,20 +620,20 @@
    "options": [
     {
      "id": "n2.4.a",
-     "text": "Our own legal team",
+     "text": "Our own in-house counsel",
      "note": "",
      "recommended": true,
-     "wording": "Ask our legal team about legal questions.",
+     "wording": "Ask our in-house counsel about contracts and regulations.",
      "no_sentence": false,
      "item": "",
      "warn": ""
     },
     {
      "id": "n2.4.b",
-     "text": "Policy owner, who asks our law firm",
+     "text": "Policy owner, who asks our outside counsel",
      "note": "",
      "recommended": false,
-     "wording": "Ask the policy owner about legal questions. They ask our law firm.",
+     "wording": "Ask the policy owner about contracts and regulations. They ask our outside counsel.",
      "no_sentence": false,
      "item": "",
      "warn": ""
@@ -643,7 +643,7 @@
      "text": "Company secretary",
      "note": "",
      "recommended": false,
-     "wording": "Ask the company secretary about legal questions.",
+     "wording": "Ask the company secretary about contracts and regulations.",
      "no_sentence": false,
      "item": "",
      "warn": ""
@@ -653,7 +653,7 @@
      "text": "Something else (add your own)",
      "note": "",
      "recommended": false,
-     "wording": "Ask {fill} about legal questions.",
+     "wording": "Ask {fill} about contracts and regulations.",
      "no_sentence": false,
      "item": "",
      "warn": ""
@@ -1278,7 +1278,7 @@
     },
     {
      "id": "n6.1.c",
-     "text": "A small AI group (IT, legal, HR)",
+     "text": "A small AI group (IT, privacy, HR)",
      "note": "",
      "recommended": false,
      "wording": "Our AI group approves new AI tools.",
@@ -1976,12 +1976,12 @@
     },
     {
      "id": "n10.2.b",
-     "text": "Legal",
+     "text": "Meetings with counsel",
      "note": "",
      "recommended": false,
      "wording": "",
      "no_sentence": false,
-     "item": "legal",
+     "item": "meetings with counsel",
      "warn": ""
     },
     {
@@ -2271,7 +2271,7 @@
      "recommended": true,
      "wording": "",
      "no_sentence": false,
-     "item": "",
+     "item": "email {fill}",
      "warn": ""
     },
     {
@@ -2281,7 +2281,7 @@
      "recommended": false,
      "wording": "",
      "no_sentence": false,
-     "item": "",
+     "item": "Slack or Teams channel {fill}",
      "warn": ""
     },
     {
@@ -2291,7 +2291,7 @@
      "recommended": false,
      "wording": "",
      "no_sentence": false,
-     "item": "",
+     "item": "helpdesk {fill}",
      "warn": ""
     },
     {
@@ -2301,7 +2301,7 @@
      "recommended": false,
      "wording": "",
      "no_sentence": false,
-     "item": "",
+     "item": "phone {fill}",
      "warn": ""
     },
     {

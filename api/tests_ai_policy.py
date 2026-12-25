@@ -114,6 +114,7 @@ class ClauseAndWarningTests(SimpleTestCase):
         self.assertEqual(b.clause(q("n6.1"), a, {"n6.1.x": "our IT desk"}), "Our IT desk approves new AI tools.")
         self.assertEqual(b.clause(q("n12.2"), a), "")
         self.assertEqual(b.clause(q("n12.2"), a, {"n12.2.x": "the front desk"}), "Reach them here: the front desk.")
+        self.assertEqual(b.clause(q("n12.2"), a, {"n12.2.a": EMAIL}), f"Reach them here: email {EMAIL}.")
         self.assertEqual(b.clause(q("n1.3"), a), "")
 
     def test_half_typed_classic_answers_give_no_half_sentence(self):
@@ -228,7 +229,7 @@ class CardTests(TestCase):
         self.a["answers"]["n10.2"] = ["n10.2.b"]
         self._approve(10)
         self.assertEqual(pc.card_rules(self.org, 10, aup_store.card(self.org, 10)["lines"])[-1],
-                         ("text", "Never use one in these meetings: legal."))
+                         ("text", "Never use one in these meetings: meetings with counsel."))
 
     def test_a_long_link_is_broken_into_lines_that_fit(self):
         from PIL import Image, ImageDraw
@@ -422,3 +423,14 @@ class QuestionApiTests(TestCase):
         self.assertIn("5.4", by_key.json()["errors"])
         self.assertIn("n1.1", self._preview(answers={"0.1": "Acme"}).json()["errors"])
         self.assertEqual(self._preview(answers="nonsense").status_code, 400)
+
+
+class PlainWordsTests(SimpleTestCase):
+    def test_no_law_or_legal_wording_in_the_questions(self):
+        words = re.compile(r"\b(legal|legally|law|laws|lawful|unlawful|illegal|statutory|legislation|gdpr|hipaa)\b", re.I)
+        for question in b.bank(b.AI)["questions"]:
+            texts = [question["text"], question["help"], question["template"], question["example"]]
+            for opt in question["options"]:
+                texts += [opt["text"], opt["note"], opt["wording"], opt["item"], opt["warn"]]
+            for text in texts:
+                self.assertIsNone(words.search(text or ""), text)
