@@ -33,6 +33,15 @@ from functools import lru_cache
 from pathlib import Path
 
 _BANK_FILE = Path(__file__).resolve().parent / "data" / "aup_question_bank.json"
+_AI_BANK_FILE = Path(__file__).resolve().parent / "data" / "ai_policy_bank.json"
+
+# Two question sets, both with 14 topics:
+#   "ai"       the AI policy questions (data/ai_policy_bank.json, ids "n<topic>.<q>"): new organizations
+#   "classic"  the older acceptable use questions (ids "<topic>.<q>"): organizations that already approved
+#              cards from them keep them, with their wording and agreements
+# The answers carry their set under SET_KEY, so everything that takes answers uses the right questions.
+SET_KEY = "_set"
+CLASSIC, AI = "classic", "ai"
 
 # Organization Profile questions → (AUP point, position) in the policy.
 ORG_PLACEMENT = {"0.1": (1, "start"), "0.6": (14, "end"), "0.7": (14, "end"),
@@ -93,8 +102,15 @@ class AupAnswersError(ValueError):
 
 # ---------- question bank ----------
 
-@lru_cache(maxsize=1)
-def bank() -> dict:
+def set_of(answers: dict | None) -> str:
+    return AI if (answers or {}).get(SET_KEY) == AI else CLASSIC
+
+
+@lru_cache(maxsize=2)
+def bank(name: str = CLASSIC) -> dict:
+    if name == AI:
+        data = json.loads(_AI_BANK_FILE.read_text(encoding="utf-8"))
+        return _index(data)
     data = json.loads(_BANK_FILE.read_text(encoding="utf-8"))
     for q in data["questions"]:
         drop = _DROP_OPTIONS.get(q["id"], ())
@@ -105,6 +121,10 @@ def bank() -> dict:
                 q["options"].insert(len(q["options"]) if at is None else at, full)
         for o in q["options"]:
             o.update(_REWORD.get(o["id"], {}))
+    return _index(data)
+
+
+def _index(data: dict) -> dict:
     data["by_id"] = {q["id"]: q for q in data["questions"]}
     for q in data["questions"]:
         q["option_by_id"] = {o["id"]: o for o in q["options"]}
@@ -112,14 +132,14 @@ def bank() -> dict:
 
 
 def question(qid: str) -> dict:
-    return bank()["by_id"][qid]
+    return bank(AI if qid.startswith("n") else CLASSIC)["by_id"][qid]
 
 
-def recommended_answers() -> dict:
+def recommended_answers(name: str = CLASSIC) -> dict:
     """The pre-selected (green) answers — what 'accept the whole section'
     submits. Typed answers have no recommendation and stay empty."""
-    answers = {}
-    for q in bank()["questions"]:
+    answers = {SET_KEY: AI} if name == AI else {}
+    for q in bank(name)["questions"]:
         picked = [o["id"] for o in q["options"] if o["recommended"]]
         if q["type"] == "single" and picked:
             answers[q["id"]] = picked[0]
@@ -131,7 +151,7 @@ def recommended_answers() -> dict:
 # ---------- show-if ----------
 
 def _chosen_texts(answers: dict, qid: str) -> list[str]:
-    q = bank()["by_id"].get(qid)
+    q = bank(set_of(answers))["by_id"].get(qid)
     value = answers.get(qid)
     if q is None or value in (None, "", []):
         return []
@@ -158,7 +178,7 @@ def is_visible(q: dict, answers: dict) -> bool:
 
 
 def visible_questions(answers: dict, section: int | None = None) -> list[dict]:
-    return [q for q in bank()["questions"]
+    return [q for q in bank(set_of(answers))["questions"]
             if (section is None or q["section"] == section) and q["id"] not in HIDDEN and is_visible(q, answers)]
 
 
@@ -223,6 +243,8 @@ def _mid_sentence(text: str) -> str:
 def _item(opt: dict, fills: dict) -> str:
     """One chosen option as list text, with its typed detail."""
     fill = (fills.get(opt["id"]) or "").strip()
+    if opt.get("item"):  # the exact words for the policy's list
+        return opt["item"].replace("{fill}", fill)
     if opt["id"].endswith(".x") or opt["text"].lower().startswith("other (please specify"):
         return fill
     base = _SPECIFY.sub(" ", opt["text"]).strip()
@@ -253,7 +275,12 @@ def _render(q: dict, answers: dict, fills: dict, org: dict) -> dict | None:
         if opt is None or opt["no_sentence"]:
             return None
         if opt["wording"]:
-            text = opt["wording"].replace("{fill}", (fills.get(opt["id"]) or "").strip())
+            fill = (fills.get(opt["id"]) or "").strip()
+            if "{fill}" in opt["wording"] and not fill and q["id"].startswith("n"):
+                return None  # nothing typed yet: no half sentence in the preview
+            text = opt["wording"].replace("{fill}", fill)
+            if opt["wording"].startswith("{fill}"):
+                text = text[:1].upper() + text[1:]
         elif template:  # no reviewed sentence yet → insert the answer as-is
             text = template.replace("{%s}" % q["id"], _item(opt, fills))
         else:
@@ -263,13 +290,16 @@ def _render(q: dict, answers: dict, fills: dict, org: dict) -> dict | None:
         if not template:
             return None
         opts = [q["option_by_id"][i] for i in value if i in q["option_by_id"]]
+        if q["id"].startswith("n"):  # details not typed yet: no half sentence in the preview
+            opts = [o for o in opts if not _needs_fill(q, o) or (fills.get(o["id"]) or "").strip()]
         items = [_item(o, fills) for o in opts]
+        exact = {_item(o, fills) for o in opts if o.get("item")}
         items = [i for i in items if i]
         if not items:
             return None
         if template.strip() == "{%s}." % q["id"]:  # each option is its own rule
             return {"qid": q["id"], "text": " ".join(_sentence(i) for i in items), "items": items}
-        text = template.replace("{%s}" % q["id"], _join([_mid_sentence(i) for i in items]))
+        text = template.replace("{%s}" % q["id"], _join([_mid_sentence(i) if i not in exact else i for i in items]))
         return {"qid": q["id"], "text": _sentence(_fill_org(text, org)), "items": items}
     if not template:
         return None
@@ -282,6 +312,34 @@ def _render(q: dict, answers: dict, fills: dict, org: dict) -> dict | None:
 def _fill_org(text: str, org: dict) -> str:
     """Templates may mention other answers, e.g. the company name."""
     return re.sub(r"\{(\d+\.\d+)\}", lambda m: org.get(m.group(1), m.group(0)), text)
+
+
+def clause(q: dict, answers: dict, fills: dict | None = None) -> str:
+    """The policy sentence one answered question gives ("Your policy will say"), or ""."""
+    name = str(answers.get("0.1") or "").strip()
+    fills = fills or {}
+
+    def typed(oid) -> bool:  # False while its "add your own" / "(specify)" box is still empty
+        opt = q["option_by_id"].get(oid)
+        return opt is None or not _needs_fill(q, opt) or bool((fills.get(oid) or "").strip())
+
+    value = answers.get(q["id"])
+    if isinstance(value, list):
+        answers = {**answers, q["id"]: [i for i in value if typed(i)]}
+    elif not typed(value):
+        return ""
+    try:
+        c = _render(q, answers, fills, {"0.1": name, "0.2": str(answers.get("0.2") or "").strip() or name})
+    except (KeyError, TypeError, ValueError):  # a half-typed answer must not break the screen
+        return ""
+    return c["text"] if c else ""
+
+
+def warning(q: dict, answers: dict) -> str:
+    """"Check this": the note on a chosen option that is riskier than what AIDL suggests, or ""."""
+    value = answers.get(q["id"])
+    ids = value if isinstance(value, list) else [value]
+    return " ".join(o["warn"] for o in q["options"] if o["id"] in ids and o.get("warn"))
 
 
 def generate(answers: dict, fills: dict | None = None, *, strict: bool = True) -> dict:
@@ -310,7 +368,7 @@ def generate(answers: dict, fills: dict | None = None, *, strict: bool = True) -
         clauses.setdefault(q["section"], []).append(clause)
 
     points = []
-    for s in bank()["sections"]:
+    for s in bank(set_of(answers))["sections"]:
         if s["no"] == 0:
             continue
         extra = placed.get(s["no"], {"start": [], "end": []})
@@ -318,6 +376,8 @@ def generate(answers: dict, fills: dict | None = None, *, strict: bool = True) -
                        "clauses": extra["start"] + clauses.get(s["no"], []) + extra["end"]})
 
     def labels(qid):
+        if set_of(answers) == AI:  # the organization profile questions are only in the classic set
+            return []
         return [_item(o, fills) or o["text"] for o in
                 (question(qid)["option_by_id"].get(i) for i in
                  (answers.get(qid) if isinstance(answers.get(qid), list) else [answers.get(qid)]))

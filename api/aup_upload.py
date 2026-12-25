@@ -62,10 +62,17 @@ def can_upload(org: Organization | None) -> bool:
     return org is not None and (org.plan or "trial") in settings.AUP_UPLOAD_PLANS
 
 
-def point_titles() -> list[dict]:
-    """The 14 AIDL AUP points (question bank sections 1–14)."""
+def point_titles(name: str = aup_builder.CLASSIC) -> list[dict]:
+    """The 14 policy points of one question set (its sections 1–14)."""
     return [{"no": s["no"], "title": s["title"], "intro": s["intro"]}
-            for s in aup_builder.bank()["sections"] if 1 <= s["no"] <= POINTS]
+            for s in aup_builder.bank(name)["sections"] if 1 <= s["no"] <= POINTS]
+
+
+def cards_set(cards: list[dict]) -> str:
+    """The question set an upload's cards were written for, from their titles. The organization may have moved
+    to the other set in between, and the cards must keep the topics they were written for."""
+    ai = {p["no"]: p["title"] for p in point_titles(aup_builder.AI)}
+    return aup_builder.AI if any(ai.get(c["no"]) == c["title"] for c in cards) else aup_builder.CLASSIC
 
 
 # ---------- reading the file ----------
@@ -252,7 +259,9 @@ def _prompt(upload: AupUpload, points: list[dict]) -> str:
 def generate(upload: AupUpload) -> list[dict]:
     """All 14 cards, checked. Asks again for points the first answer missed;
     raises AIError if the model can't produce them."""
-    points = point_titles()
+    from .aup_store import policy_set
+
+    points = point_titles(policy_set(Organization.objects.filter(pk=upload.organization_id).first()))
     got = _ask(upload, points)
     missing = [p for p in points if p["no"] not in got]
     if missing:
@@ -395,6 +404,7 @@ def publish(org: Organization, upload: AupUpload, admin: AIDLUser | None, send_o
     cards = cards_of(upload)
     if len(cards) != POINTS:
         raise UploadError("These cards are incomplete. Upload the file again.")
+    aup_store.use_policy_set(org, cards_set(cards))
     for p in to_points(cards):
         policy_cards.approve(org, admin, p["no"], {}, send_on, card_lines=[c["text"] for c in p["clauses"]],
                              source="upload", file_name=upload.file_name, deliver=False)

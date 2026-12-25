@@ -855,7 +855,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         if n not in addon_policy.pc.TOPICS or addon_policy.is_locked(org, n):
             return _update(home_card(user, org, event=event), "That topic is part of the Basic and Advanced plans.")
         if do == "policy_open":
-            return _navigate({"pushCard": addon_policy.topic_card(org, n, addon_policy.answers(org))})
+            return _navigate({"pushCard": addon_policy.topic_card(org, n, addon_policy.answers(org, user))})
         a = addon_policy.read_form(org, n, _form(event), p)
         addon_policy.aup_store.save_answers(org, a["answers"], a["fills"], a["tools"])
         return _navigate({"updateCard": addon_policy.topic_card(org, n, a)})
@@ -867,7 +867,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         problem = addon_policy.approve(user, org, n, a)
         if problem:
             return _navigate({"updateCard": addon_policy.topic_card(org, n, a, problem)}, notice=problem)
-        done = f"✅ “{addon_policy.pc.SHORT[n]}” is in your policy."
+        done = f"✅ “{addon_policy.pc.short(org, n)}” is in your policy."
         return _navigate(root, {"updateCard": home_card(user, org, done, event)}, notice=done)
     if do in ("allow_message", "policy_upload") and addon_policy.missing_message_scope(event):
         # Google's granular consent: Google shows its own "Allow" screen, then repeats this action.

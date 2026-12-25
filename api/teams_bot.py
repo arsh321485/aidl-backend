@@ -365,11 +365,11 @@ def send_welcome(org: Organization, user: AIDLUser, note: str = "", sleep: bool 
 def send_policy_card(org: Organization, user: AIDLUser, n: int, version: str, sleep: bool = True) -> str:
     from . import card_image
     from .image_cache import predraw
-    from .policy_cards import SHORT
+    from .policy_cards import short
 
     kind = f"aup-{n}"
     predraw(card_image.png_for, kind, org)
-    return send_private(org, user, f"aup:{n}:{version}", f"Policy card: {SHORT.get(n, '')}",
+    return send_private(org, user, f"aup:{n}:{version}", f"Policy card: {short(org, n)}",
                         "Read it and press I agree. It counts towards your AI Driving Licence.",
                         image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org),
                         actions=[execute("✅ I agree", "agree", n=n, version=version)], sleep=sleep)
@@ -423,7 +423,7 @@ def _licence_card(org: Organization, user: AIDLUser, sleep: bool) -> str:
         return send_private(org, user, "avatar", "One last step: create your avatar",
                             "Your licence shows your avatar. It takes a minute.",
                             actions=[open_url("Create my avatar", start_url(user))], sleep=sleep)
-    from . import learner_progress
+    from . import learner_progress, rewards
 
     version = licence_image.url_version(user, org)
     well_done = (f"Well done, {_first(user)}. Valid until {user.licence_expires_at:%d %b %Y}."
@@ -435,7 +435,9 @@ def _licence_card(org: Organization, user: AIDLUser, sleep: bool) -> str:
                         image=licence_image.image_url(user.licence_number, version=version), alt="AI Driving Licence",
                         actions=[open_url("Download", licence_image.image_url(user.licence_number, download=True,
                                                                               version=version)),
-                                 open_url("Share", licence_image.share_url(user.licence_number))], sleep=sleep)
+                                 open_url("Share", licence_image.share_url(user.licence_number)),
+                                 *([open_url("🎁 Your rewards", rewards.start_url(user))]
+                                   if rewards.can_open(user) else [])], sleep=sleep)
 
 
 def advance(org: Organization, user: AIDLUser, sleep: bool = True) -> dict:
@@ -507,16 +509,16 @@ def maintain(org: Organization) -> dict:
 def _agree(org: Organization, user: AIDLUser, data: dict) -> tuple[str, str]:
     from . import aup_store
     from .licensing import acknowledge
-    from .policy_cards import SHORT
+    from .policy_cards import short
 
     n = int(data["n"]) if str(data.get("n", "")).isdigit() else 0
     current = aup_store.required_points(org).get(n)
     if not current:
         return "Policy card", "That card isn't in use any more."
     if str(data.get("version")) != current:
-        return f"Policy card: {SHORT.get(n, '')}", "This card was updated. A new version is on its way to you."
+        return f"Policy card: {short(org, n)}", "This card was updated. A new version is on its way to you."
     acknowledge(user, aup_store.point_item(n), current)
-    return f"Policy card: {SHORT.get(n, '')}", f"Agreed · {timezone.now():%d %b %Y}"
+    return f"Policy card: {short(org, n)}", f"Agreed · {timezone.now():%d %b %Y}"
 
 
 def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> dict:

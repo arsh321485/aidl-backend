@@ -452,6 +452,7 @@ class GmailAddonTests(TestCase):
         self.assertEqual(resp.status_code, 200, resp.content)
         return resp.json()
 
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_admin_chooses_which_policy_topics_the_team_agrees_to(self, *_):
         from api import aup_store
         from api import policy_cards as pc
@@ -461,7 +462,7 @@ class GmailAddonTests(TestCase):
         text = json.dumps(self._card(self._home()), ensure_ascii=False)
         self.assertIn("Not added yet", text)
         self.assertIn("0 of 2</b> topics in your policy", text)
-        self.assertIn("12 more topics</b> with Basic and Advanced", text)  # locked ones in one short block
+        self.assertIn("Unlock with a paid plan</b> · 12 more topics", text)  # locked ones in one short block
         self.assertNotIn("Enterprise", text)
         self.assertIn("See plans", text)
 

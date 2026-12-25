@@ -2456,6 +2456,7 @@ class PopupTimingTests(TestCase):
         self.assertIn("views.update:aidl_company", order)        # first time: about your company
 
 
+@override_settings(POLICY_QUESTION_SET="classic")  # classic wording
 class AupBuilderTests(SimpleTestCase):
     """AUP generator (aup_builder.py) built from the manager's question bank."""
 
@@ -2539,6 +2540,7 @@ class AupBuilderTests(SimpleTestCase):
 
 
 
+@override_settings(POLICY_QUESTION_SET="classic")  # classic wording
 class PolicyCardsSlackTests(TestCase):
     """The AI policy as policy cards (policy_cards.py, design E:\\AIDL Policy
     Cards (Slack).html): about your company → laws card, pick a topic, the
@@ -4133,6 +4135,7 @@ class CardAckTests(TestCase):
         self.assertEqual(AppRequest.objects.get().from_card, self.cards[2]["title"])
 
 
+@override_settings(POLICY_QUESTION_SET="classic")  # classic wording
 class ApprovedToolsListTests(TestCase):
     """Only Approved apps appear on the lists employees see."""
 
@@ -4878,6 +4881,7 @@ class AupUploadTests(TestCase):
         self.assertIn("isn't set up", err.exception.message)
 
     # generation
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_cards_are_checked_against_the_policy(self):
         from . import aup_upload
         from .models import AupUpload
@@ -5943,6 +5947,7 @@ class TeamsWithoutBotTests(TestCase):
 
     # ---------- step 1: a policy card ----------
 
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_policy_card_saves_redraws_and_approves(self):
         from . import aup_store
 
@@ -6461,10 +6466,11 @@ class TeamsWithoutBotTests(TestCase):
         student = make_user(self.org, microsoft_id="google:g7")
         AIDLUser.objects.filter(pk=student.pk).update(provider="google_classroom")
         student.refresh_from_db()
-        self.assertEqual(_return_url(student), "")  # no AIDL class yet: just close the tab
+        page = _return_url(student)  # their AIDL page, which shows the licence, with or without a class
+        self.assertTrue(page.endswith("/api/google-classroom/learn/"))
         AidlClass.objects.create(organization_id=str(self.org.pk), teacher_user_id="t1", course_id="c1",
                                  link="https://classroom.google.com/c/abc")
-        self.assertEqual(_return_url(student), "https://classroom.google.com/c/abc")
+        self.assertEqual(_return_url(student), page)
 
     def test_channel_card_has_a_public_image_and_opens_our_page(self):
         from .teams_channel import post

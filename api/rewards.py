@@ -3,8 +3,8 @@
 The AIDL team adds offers in the staff admin (models.RewardOffer). Everyone whose licence is ACTIVE
 (licensing.licence_status), in any organization, sees the current offers on the website's rewards
 page (frontend /rewards) and copies a code from there. The "🎁 Your rewards" link is on the licence
-in Google Workspace (Gmail panel, learner page) and Google Classroom (learner page, licence post);
-Slack and Teams don't show it yet.
+in Google Workspace (Gmail panel, learner page), Google Classroom (learner page, licence post), Slack (licence
+card, Menu) and Teams (licence page, private bot message). It is personal: never in a channel post.
 
 Sign-in works like the avatar page (avatar.py): the licence carries
 start_url(member), a link that doesn't expire. Opening it goes through GET /api/rewards/start/,
@@ -48,7 +48,7 @@ def _signature(user_id: str) -> str:
 
 
 def start_url(member: AIDLUser) -> str:
-    """The "🎁 See your rewards" link for a licence message. It doesn't expire; each click makes a fresh token."""
+    """The "🎁 Your rewards" link for a licence message. It doesn't expire; each click makes a fresh token."""
     uid = str(member.pk)
     return f"{settings.BACKEND_URL}/api/rewards/start/?u={uid}&s={_signature(uid)}"
 
@@ -148,7 +148,7 @@ def rewards_start(request):
 def rewards_api(request):
     member = _member_for(request.GET.get("token") or "")
     if member is None:
-        return Response({"detail": "This link has expired. Open “See your rewards” again."},
+        return Response({"detail": "This link has expired. Open “Your rewards” again."},
                         status=status.HTTP_401_UNAUTHORIZED)
     state = licence_status(member)
     body = {"name": member.full_name or member.email, "licence_status": state,

@@ -1,0 +1,34 @@
+<script>
+// A changed answer can show or hide other questions and changes the wording: save and redraw, keeping your place
+// (scroll and keyboard focus).
+(function () {
+  var form = document.getElementById("pc"), key = "aidl-pc-place", redrawing = false, approving = false;
+  function same(a, b) { return a.name === b.name && a.value === b.value; }
+  try {
+    var place = JSON.parse(sessionStorage.getItem(key) || "null");
+    sessionStorage.removeItem(key);
+    if (place && place.page === location.pathname) {
+      window.scrollTo(0, place.y);
+      var el = place.name && Array.prototype.find.call(form.elements, function (e) {
+        return e.type === "radio" || e.type === "checkbox" ? same(e, place) : e.name === place.name; });
+      if (el) el.focus({ preventScroll: true });
+    }
+  } catch (e) {}
+  function redraw() { if (!approving) { redrawing = true; form.submit(); } }
+  window.addEventListener("pagehide", function () {
+    if (!redrawing) return;
+    var at = document.activeElement || {};
+    try { sessionStorage.setItem(key, JSON.stringify({ page: location.pathname, y: window.scrollY,
+      name: form.contains(at) ? at.name : "", value: at.value || "" })); } catch (err) {}
+  });
+  form.addEventListener("change", function (e) { if (e.target.classList.contains("redraw")) redraw(); });
+  // Enter in a text box shows the new sentence; it never approves the card.
+  form.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); redraw(); }
+  });
+  // Pressing Approve straight after typing: the typed words go with it, without a redraw in between.
+  var approve = form.querySelector("button[name=action]");
+  approve.addEventListener("pointerdown", function () { approving = true; });
+  document.addEventListener("pointerup", function (e) { if (!approve.contains(e.target)) approving = false; });
+})();
+</script>

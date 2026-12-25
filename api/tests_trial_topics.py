@@ -1,9 +1,9 @@
 """The Trial includes 2 policy topics (Passwords & Sign-in, Email, Chat & Social Media); the
-other 11 are shown after them, marked as paid, and open an upgrade screen."""
+other 12 are shown after them, marked as paid, and open an upgrade screen."""
 
 import json
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from . import aup_store, policy_cards as pc, policy_cards_slack as pcs
 from .tests import make_org, make_user
@@ -14,6 +14,7 @@ def _text(view) -> str:
     return json.dumps(view, ensure_ascii=False)
 
 
+@override_settings(POLICY_QUESTION_SET="classic")  # classic wording
 class TrialTopicTests(TestCase):
     def setUp(self):
         self.org = trial_org()

@@ -191,6 +191,9 @@ MS_BOT_MESSAGING_ENDPOINT = (
     os.getenv("MS_BOT_MESSAGING_ENDPOINT")
     or "https://aidl-backend.onrender.com/api/teams/bot/messages/"
 ).strip()
+# Questions a new organization's AI policy is written from: "ai" (24 AI policy questions, api/data/ai_policy_bank.json)
+# or "classic". Organizations that already approved cards keep the questions they started with.
+POLICY_QUESTION_SET = os.getenv("POLICY_QUESTION_SET", "ai").strip().lower()
 # Nuggets (nuggets.py): short follow-up cards after someone acknowledges a card. OFF by default.
 # NUGGETS_ON_TRIAL: also on the 7-day Trial (the manager is deciding); NUGGETS_PER_DAY: the most one person gets a day.
 NUGGETS_ENABLED = os.getenv("NUGGETS_ENABLED", "False").lower() in ("1", "true", "yes")

@@ -2161,6 +2161,7 @@ class GoogleClassroomPolicy(GoogleClassroomAdminCenter):
         self.assertContains(resp, "0 of 2 approved")  # the Trial: 2 topics
         self.assertEqual(self.client.get("/api/google-classroom/admin/regulators/").status_code, 200)
 
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_policy_card_page_and_incomplete_answers(self):
         from api import policy_cards as pc
         self._school()
@@ -2172,6 +2173,7 @@ class GoogleClassroomPolicy(GoogleClassroomAdminCenter):
         resp = self.client.post(f"/api/google-classroom/admin/policy/{n}/", {"action": "approve", "when": "today"})
         self.assertContains(resp, "Please check")
 
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_approved_card_reaches_the_learner_flow(self):
         from api import policy_cards as pc
         from api import aup_store
@@ -2190,6 +2192,7 @@ class GoogleClassroomPolicy(GoogleClassroomAdminCenter):
         ravi = AIDLUser.objects.get(microsoft_id="google:s1")
         self.assertEqual(aup_store.pending_points(ravi, org), [])
 
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_trial_has_2_free_topics_like_slack_and_teams(self):
         from api import policy_cards as pc
         self._school()
@@ -2329,6 +2332,7 @@ class GoogleClassroomSetup(GoogleClassroomAidlClass):
         self.assertTrue(self.client.get("/api/google-classroom/open/")["Location"].startswith(
             "https://classroom.google.com/c/aidl2"))
 
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_policy_is_prefilled_and_one_click_starts_everything(self):
         from api import admin_setup, aup_store, card_approval
 
@@ -2364,6 +2368,7 @@ class GoogleClassroomSetup(GoogleClassroomAidlClass):
         # Classroom's setup summary says it's done.
         self.assertIn("🎉 Setup done · 2 of 2", [m["title"] for m in self.fake.materials.values()])
 
+    @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
     def test_an_empty_answer_is_asked_for_and_nothing_is_approved(self):
         from api import admin_setup, aup_store
 

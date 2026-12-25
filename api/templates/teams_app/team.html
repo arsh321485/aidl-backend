@@ -22,20 +22,8 @@
 {% endif %}
 <section class="box">
   <h2>Team progress</h2>
-  <p class="muted">{{ progress.members }} member{{ progress.members|pluralize }} · 🪪 {{ progress.licensed }} licensed · 📖 {{ progress.highway_code }} Highway Code · 🚦 {{ progress.traffic_light }} Traffic Light · 📄 {{ progress.aup }} policy{% if progress.waiting_seat %} · ⏳ {{ progress.waiting_seat }} waiting for a seat{% endif %}</p>
-  <div class="scroll"><table>
-    <thead><tr><th>Name</th><th>Status</th><th>Policy cards</th><th>AI-policy cards</th><th>Awareness cards</th><th></th></tr></thead>
-    <tbody>
-    {% for r in progress.rows %}
-      <tr><td><b>{{ r.name }}</b><br><span class="muted">{{ r.email }}</span></td><td>{{ r.label }}</td><td>{{ r.aup_points }}</td>
-        <td>{% if r.ai.ai_total %}{{ r.ai.ai_done }} of {{ r.ai.ai_total }}{% else %}—{% endif %}</td>
-        <td>{% if r.acks %}{{ r.acks.0 }} of {{ r.acks.1 }}{% if r.acks.2 %} · ⏰ {{ r.acks.2 }} overdue{% endif %}{% else %}—{% endif %}</td>
-        <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ r.id }}"><button class="btn sm no">Remove</button></form></td></tr>
-    {% empty %}<tr><td colspan="6" class="muted">Nobody yet.</td></tr>{% endfor %}
-    </tbody>
-  </table></div>
-  {% if progress.removed %}<h3 style="margin-top:12px">Removed</h3>
-  <div class="list">{% for m in progress.removed %}<div>{{ m.name }} <span class="muted">{{ m.email }}{% if m.licensed %} · licence suspended, still holds a seat{% endif %}</span></div>{% endfor %}</div>{% endif %}
+  <div id="team-list">{% include "teams_app/_team_list.html" %}</div>
+  <form method="post" id="remove-person">{% csrf_token %}<input type="hidden" name="action" value="remove"></form>
   <div class="row" style="margin-top:12px"><a class="btn" href="{% url 'teams-app-coverage' %}">⬇ Export coverage</a> <a class="btn" href="{% url 'teams-app-admin' %}">← Admin Center</a></div>
 </section>
 {% endblock %}
@@ -50,6 +38,38 @@
   if (all) all.addEventListener("change", function () {
     document.querySelectorAll("[name=people]").forEach(function (c) { c.checked = all.checked; });
   });
+})();
+</script>
+<script>
+// The team list, live: people show up as they are added and move on as they finish cards. Stops while the tab is hidden.
+(function () {
+  var box = document.getElementById("team-list"), started = Date.now(), timer = 0, last = "", busy = false;
+  function later() {
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(ask, Date.now() - started < 180000 ? 5000 : 20000);
+  }
+  function show(html) {
+    if (html === last) return;
+    var at = document.activeElement, id = box.contains(at) ? at.value : "", table = box.querySelector(".scroll");
+    var x = table ? table.scrollLeft : 0;
+    box.innerHTML = last = html;
+    if ((table = box.querySelector(".scroll"))) table.scrollLeft = x;
+    if (id) box.querySelectorAll("button").forEach(function (b) { if (b.value === id) b.focus({ preventScroll: true }); });
+  }
+  function ask() {
+    if (busy) return;
+    busy = true;
+    fetch("{% url 'teams-app-team-list' %}", { credentials: "same-origin" }).then(function (r) {
+      if (r.status === 403) return null;   // signed out: the next click says so
+      if (!r.ok) throw new Error(r.status);
+      return r.text().then(function (html) { show(html); busy = false; later(); });
+    }).catch(function () { busy = false; later(); });
+  }
+  document.addEventListener("visibilitychange", function () {
+    clearTimeout(timer);
+    if (!document.hidden) { started = Date.now(); ask(); }
+  });
+  later();
 })();
 </script>
 {% endblock %}

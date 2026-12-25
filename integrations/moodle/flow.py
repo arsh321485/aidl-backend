@@ -38,7 +38,7 @@ def learner_context(user: AIDLUser, org: Organization) -> dict:
     from api.avatar import can_change, start_url
     from api.employee_flow import stage
     from api.plans import cadence
-    from api.policy_cards import ICONS, SHORT
+    from api.policy_cards import icon, short
 
     if user.slack_left_at:  # "removed from the programme" (the field is shared by every platform)
         return {"blocked": ("You're no longer in the programme", f"You were removed from {org.name}'s AIDL "
@@ -55,7 +55,7 @@ def learner_context(user: AIDLUser, org: Organization) -> dict:
         ctx["policy_count"] = len(versions)
         return ctx
 
-    ctx["policy"] = [{"n": n, "title": SHORT.get(n, ""), "icon": ICONS.get(n, ""), "version": versions[n],
+    ctx["policy"] = [{"n": n, "title": short(org, n), "icon": icon(org, n), "version": versions[n],
                       "image": card_image.image_url(f"aup-{n}", org)} for n in aup_store.pending_points(user, org)]
     for item, kind in (("traffic_light", "traffic"), ("highway_code", "highway")):
         if now == item:
