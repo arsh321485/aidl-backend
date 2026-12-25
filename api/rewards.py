@@ -48,7 +48,7 @@ def _signature(user_id: str) -> str:
 
 
 def start_url(member: AIDLUser) -> str:
-    """The "🎁 See your rewards" link for a licence message. It doesn't expire; each click makes a fresh token."""
+    """The "🎁 Your rewards" link for a licence message. It doesn't expire; each click makes a fresh token."""
     uid = str(member.pk)
     return f"{settings.BACKEND_URL}/api/rewards/start/?u={uid}&s={_signature(uid)}"
 
@@ -148,7 +148,7 @@ def rewards_start(request):
 def rewards_api(request):
     member = _member_for(request.GET.get("token") or "")
     if member is None:
-        return Response({"detail": "This link has expired. Open “See your rewards” again."},
+        return Response({"detail": "This link has expired. Open “Your rewards” again."},
                         status=status.HTTP_401_UNAUTHORIZED)
     state = licence_status(member)
     body = {"name": member.full_name or member.email, "licence_status": state,
