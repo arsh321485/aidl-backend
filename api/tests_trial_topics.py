@@ -1,5 +1,5 @@
 """The Trial includes 2 policy topics (Passwords & Sign-in, Email, Chat & Social Media); the
-other 11 are shown after them, marked as paid, and open an upgrade screen."""
+other 12 are shown after them, marked as paid, and open an upgrade screen."""
 
 import json
 

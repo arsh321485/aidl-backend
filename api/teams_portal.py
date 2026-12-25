@@ -30,10 +30,10 @@ from django.urls import Resolver404, resolve, reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
-from . import (admin_perms, admin_setup, app_requests, aup_store, aup_upload, card_ack, card_approval, card_image,
-               licence_image, licensing, policy_awareness, regulators, teams_channel)
+from . import (admin_perms, admin_setup, app_requests, aup_builder, aup_store, aup_upload, card_ack, card_approval, card_image,
+               licence_image, licensing, policy_awareness, regulators, rewards, teams_channel)
 from . import policy_cards as pc
 from . import policy_cards_slack
 from .models import AIDLUser, AppRequest, AupUpload, Organization, PackageDelivery, RegisteredApp
@@ -337,8 +337,7 @@ def _next_card(member: AIDLUser):
 
 @_page
 def me(request, user, org):
-    from .employee_flow import stage
-    from .policy_cards import ICONS, SHORT
+    from .employee_flow import LAST_CARD, licence_step, stage
 
     if user.role == AIDLUser.Role.ADMIN:
         return _admins_not_learners(request, user, org)
@@ -353,7 +352,9 @@ def me(request, user, org):
     from .avatar import start_url
 
     ctx = {"welcome": not user.slack_onboarded_at, "stage": now, "avatar_url": start_url(user), **_menu(user),
-           "cadence": cadence(org)[:1].upper() + cadence(org)[1:], "first": _first(user)}
+           "cadence": cadence(org)[:1].upper() + cadence(org)[1:], "first": _first(user),
+           "step": licence_step(user, org), "last_card": "" if user.licence_issued else LAST_CARD.format(word="licence"),
+           "state": _me_state(user, org)}
     if ctx["welcome"]:
         ctx["policy_count"] = len(aup_store.required_points(org))
         return _render(request, user, org, "me.html", **ctx)
@@ -362,7 +363,7 @@ def me(request, user, org):
     ctx["progress"] = learner_progress.summary(user, org)
     ctx["history"] = learner_progress.history(user, org)
     versions = aup_store.required_points(org)
-    ctx["policy"] = [{"n": n, "title": SHORT.get(n, ""), "icon": ICONS.get(n, ""), "version": versions[n],
+    ctx["policy"] = [{"n": n, "title": pc.short(org, n), "icon": pc.icon(org, n), "version": versions[n],
                       "image": card_image.image_url(f"aup-{n}", org)} for n in aup_store.pending_points(user, org)]
     for item, kind in (("traffic_light", "traffic"), ("highway_code", "highway")):
         if now == item:
@@ -382,11 +383,42 @@ def me(request, user, org):
             "download": licence_image.image_url(user.licence_number, download=True, version=version),
             "share": "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(verify, safe=""),
             "next": _next_card(user),
+            "rewards": rewards.start_url(user) if rewards.can_open(user) else "",
         }
     acked = set(_paw_acked(user))
     ctx["awareness"] = [{**c, "image": card_image.image_url(f"paw-{c['id']}", org)}
                         for c in policy_awareness.approved(org) if user.licence_issued and c["id"] not in acked]
     return _render(request, user, org, "me.html", **ctx)
+
+
+def _me_state(user: AIDLUser, org: Organization) -> str:
+    """Changes when their page would look different: a card done or approved elsewhere, their avatar saved, the licence."""
+    from .employee_flow import cards_left, stage
+
+    now = stage(user, org)
+    ready = now not in ("traffic_light", "highway_code") or card_approval.is_approved(org, now)
+    return "-".join(str(v) for v in (now, cards_left(user, org), int(ready), int(user.licence_issued),
+                                     int(bool(user.avatar_data))))
+
+
+def _json_session(request, admin: bool):
+    """(user, org) for the pages' own polling, with the pages' own rules (_page / _admin_page), else (None, None).
+    No redirect to Microsoft: the page that asks stops asking, and the next click signs in."""
+    user = _signed_in(request)
+    org = get_organization_for_user(user) if user is not None else None
+    if user is None or not teams_channel.is_teams(org) or (user.role == AIDLUser.Role.ADMIN) != admin:
+        return None, None
+    return user, org
+
+
+@never_cache
+@require_GET
+def me_status(request):
+    """A learner's page asks this while it's open: {"state", "avatar": saved}. About themselves only."""
+    user, org = _json_session(request, admin=False)
+    if user is None or user.slack_left_at or not admin_setup.started(org):
+        return JsonResponse({"signed_out": True}, status=403)
+    return JsonResponse({"state": _me_state(user, org), "avatar": bool(user.avatar_data)})
 
 
 def _menu(user: AIDLUser, from_card: str = "") -> dict:
@@ -663,13 +695,13 @@ def policy(request, user, org):
     topics = []
     for n in pc.ordered(org):
         st = states.get(n) or {"state": "new"}
-        qs = len(pc.questions(n, answers)) + (1 if n == 7 else 0)
-        topics.append({"n": n, "title": pc.SHORT[n], "icon": pc.ICONS[n], "state": st["state"],
+        qs = policy_cards_slack.question_count(n, answers)
+        topics.append({"n": n, "title": pc.short(org, n), "icon": pc.icon(org, n), "state": st["state"],
                        "agreed": st.get("agreed", 0), "day": _day(st.get("send_on")), "qs": qs,
                        "locked": pc.is_locked(org, n), "free": n in pc.FREE_TOPICS})
     on_trial = any(t["locked"] for t in topics)
     return _render(request, user, org, "policy.html", topics=topics, done=len(states), upload_allowed=can_upload(org),
-                   on_trial=on_trial, trial=pc.trial_summary(), perks=policy_cards_slack.PERKS, can_upgrade=_can(user)["can_billing"])
+                   on_trial=on_trial, trial=pc.trial_summary(org), perks=policy_cards_slack.PERKS, can_upgrade=_can(user)["can_billing"])
 
 
 def _options(q: dict, value) -> list[dict]:
@@ -684,8 +716,9 @@ def _needs_fill(opt: dict) -> bool:
 
 
 def _policy_context(org: Organization, n: int, a: dict) -> dict:
+    """The topic's questions as road-sign cards (teams_app/_policy_questions.html; Google Classroom uses it too)."""
     out = []
-    for q in pc.questions(n, a["answers"]):
+    for number, q in enumerate(pc.questions(n, a["answers"]), 1):
         value = a["answers"].get(q["id"])
         chosen = value if isinstance(value, list) else [value]
         fills = []
@@ -696,10 +729,13 @@ def _policy_context(org: Organization, n: int, a: dict) -> dict:
                 fills.append({"id": opt["id"], "value": a["fills"].get(opt["id"], ""),
                               "label": "Type your own" if own else f"{base} — {q['fill_label'] or 'details'}"})
         out.append({**q, "value": value if not isinstance(value, list) else "", "options": _options(q, value),
-                    "fills": fills, "show_tools": q["id"] == "7.1" and value == pc.APPROVED_AI})
+                    "fills": fills, "show_tools": pc.shows_tools(q, a["answers"]), "number": number,
+                    "own_words": any(o["id"].endswith(".x") for o in q["options"]),
+                    "warning": aup_builder.warning(q, a["answers"]),
+                    "clause": aup_builder.clause(q, a["answers"], a["fills"])})
     tools = aup_store.allowed_tools(org, list(dict.fromkeys(aup_store._starting_tools(org) + pc.POPULAR_AI_TOOLS + a["tools"])))
     return {"questions": out, "tools": [{"name": t, "checked": t in a["tools"]} for t in tools],
-            "preview": pc.lines(n, a)}
+            "preview": pc.lines(n, a), "position": policy_cards_slack.position(org, n)}
 
 
 def _read_policy(org: Organization, post) -> tuple[dict, str, str]:
@@ -728,9 +764,9 @@ def policy_card(request, user, org, n: int):
     if n not in pc.TOPICS:
         return redirect("teams-app-policy")
     if pc.is_locked(org, n):  # a paid topic on the Trial
-        return _render(request, user, org, "policy_locked.html", title=pc.SHORT[n], icon=pc.ICONS[n],
+        return _render(request, user, org, "policy_locked.html", title=pc.short(org, n), icon=pc.icon(org, n),
                        perks=policy_cards_slack.PERKS, can_upgrade=_can(user)["can_billing"],
-                       trial=pc.trial_summary())
+                       trial=pc.trial_summary(org))
     a, when, day, errors = aup_store.answers(org), "today", "", {}
     if request.method == "POST":
         post = request.POST.copy()
@@ -747,11 +783,11 @@ def policy_card(request, user, org, n: int):
                     send_on = day
             if not errors:
                 pc.approve(org, user, n, a, send_on)
-                return _flash(request, f"Policy card “{pc.SHORT[n]}” approved." + _when_note(org, send_on),
+                return _flash(request, f"Policy card “{pc.short(org, n)}” approved." + _when_note(org, send_on),
                               reverse("teams-app-policy"))
         aup_store.save_answers(org, a["answers"], a["fills"], a["tools"])
     existing = aup_store.card(org, n)
-    return _render(request, user, org, "policy_card.html", n=n, title=pc.SHORT[n], icon=pc.ICONS[n], existing=existing,
+    return _render(request, user, org, "policy_card.html", n=n, title=pc.short(org, n), icon=pc.icon(org, n), existing=existing,
                    errors=list(errors.values()), when=when, day=day or (timezone.localdate() + timedelta(days=1)).isoformat(),
                    **_policy_context(org, n, a))
 
@@ -1006,6 +1042,24 @@ def team(request, user, org):
     token = teams_channel.token_for(org)
     people = (directory_users(token) if token else None) if can["can_team"] else []
     known = _known_ids(org)
+    return _render(request, user, org, "team.html", progress=_team_rows(org), plan=usage(org), can=can,
+                   directory_failed=people is None, people=[p for p in (people or []) if p["user_id"] not in known])
+
+
+def _where_they_are(row: dict, policy_sent: int) -> str:
+    """One person's line in the team list."""
+    if row["member"].licence_issued:
+        return "✅ Licensed"
+    left = (row["highway_code_at"] is None) + (row["traffic_light_at"] is None) + max(policy_sent - row["aup_points"], 0)
+    if not left:
+        return licensing.STATUS_LABELS["waiting_seat"]
+    if not row["member"].slack_onboarded_at and row["status"] == "not_started":
+        return "⏳ Added, hasn't started yet"
+    return f"📖 On their cards ({left} left)"
+
+
+def _team_rows(org: Organization) -> dict:
+    """Everyone in the programme, for the team page and its live list."""
     acks = card_ack.member_stats(org)
     rows = licensing.team_progress(org)
     from .learner_progress import team_counts
@@ -1013,11 +1067,20 @@ def team(request, user, org):
     counts = team_counts(org, [r["member"] for r in rows["rows"]])
     for r in rows["rows"]:
         r["id"] = str(r["member"].pk)
-        r["label"] = licensing.STATUS_LABELS.get(r["status"], r["status"])
+        r["label"] = _where_they_are(r, rows["policy_sent"])
         r["acks"] = acks.get(r["id"])
         r["ai"] = counts[r["id"]]
-    return _render(request, user, org, "team.html", progress=rows, plan=usage(org), can=can, directory_failed=people is None,
-                   people=[p for p in (people or []) if p["user_id"] not in known])
+    return rows
+
+
+@never_cache
+@require_GET
+def team_list(request):
+    """The team list by itself, asked every few seconds by the open team page (never asks Microsoft)."""
+    user, org = _json_session(request, admin=True)
+    if user is None:
+        return JsonResponse({"signed_out": True}, status=403)
+    return render(request, "teams_app/_team_list.html", {"progress": _team_rows(org)})
 
 
 def _known_ids(org: Organization) -> set[str]:

@@ -175,6 +175,47 @@ def _avatar_url(member: AIDLUser) -> str:
     return start_url(member)
 
 
+# Under every card while there's no licence yet: what the last one brings. {word}: "license" in Slack, "licence" on
+# AIDL's own pages.
+LAST_CARD = "⏳ Was this your last card? Your {word} comes next, right here."
+
+
+def _last_card(member: AIDLUser) -> list[dict]:
+    return [] if member.licence_issued else [_context(LAST_CARD.format(word="license"))]
+
+
+def cards_left(member: AIDLUser, org: Organization) -> int:
+    """How many cards still stand between this person and their licence."""
+    from .licensing import ONBOARDING_REQUIREMENTS, acknowledged_items
+
+    done = acknowledged_items(member)
+    return (sum(item not in done for item in ONBOARDING_REQUIREMENTS)
+            + len(aup_store.pending_points(member, org)))
+
+
+def licence_step(member: AIDLUser, org: Organization) -> dict | None:
+    """The "Get your AI Driving Licence" step, always visible until the licence is there (Slack's Home tab, the Teams
+    page): {"title", "text", "left", "avatar": their avatar is what's missing}. None once they have it."""
+    from . import trial
+
+    title = "🪪 Get your AI Driving Licence"
+    if member.licence_issued:
+        return None if member.avatar_data else {
+            "title": title, "left": 0, "avatar": True,
+            "text": "Every card is done. Create your avatar and your licence appears here by itself."}
+    left = cards_left(member, org)
+    if trial.expired(org):  # nothing is issued after the Trial, whatever is left
+        text = (f"{org.name}'s {trial.trial_days()}-day AIDL Trial has ended, so licences are on hold. Your AIDL admin "
+                "can upgrade the plan to continue.")
+    elif left:
+        text = (f"{left} card{'s' if left != 1 else ''} left. Finish {'them' if left != 1 else 'it'} and your licence "
+                "appears here by itself.")
+    else:
+        text = (f"You've finished every card. All licence seats on {org.name}'s plan are in use, so your licence will "
+                "be issued as soon as one is free. Your AIDL admin has been told.")
+    return {"title": title, "text": text, "left": left, "avatar": False}
+
+
 def _approved(org: Organization, item: str) -> bool:
     from .card_approval import is_approved
 
@@ -190,6 +231,7 @@ def traffic(member: AIDLUser, org: Organization, done: bool = False) -> dict:
         _card_image("traffic_light", org),
         _done("Traffic Light Check done") if done else _actions("aidl_flow_tl", _button(
             "Got it. Next: The Highway Code →", "aidl_flow_tl", "next", "primary")),
+        *_last_card(member),
     ])
 
 
@@ -201,6 +243,7 @@ def highway(member: AIDLUser, org: Organization, done: bool = False) -> dict:
         _card_image("highway_code", org),
         _done("Highway Code done") if done else _actions("aidl_flow_hc", _button(
             "Got it. Get my license →", "aidl_flow_hc", "next", "primary")),
+        *_last_card(member),
     ])
 
 
@@ -215,12 +258,14 @@ def policy_card(member: AIDLUser, org: Organization, n: int, agreed: bool = Fals
         return card(f"{org.name} policy — {short(org, n)}: agreed.", label, COLOR["green"], [
             _card_image(f"aup-{n}", org),
             _done("Agreed"),
+            *_last_card(member),
         ])
     return card(f"{org.name} policy — {short(org, n)}. Read it and press I agree.", label, COLOR["asphalt"], [
         _card_image(f"aup-{n}", org),
         _actions("aidl_flow_aup", _button("✅ I agree", "aidl_flow_aup", f"{aup_store.point_item(n)}|{ver}",
                                           "primary")),
         _context("Your agreement is time-stamped and saved to your AIDL record."),
+        *_last_card(member),
     ])
 
 
@@ -259,6 +304,15 @@ def _verify_url(number: str) -> str:
     from . import licence_image
 
     return licence_image.share_url(number)
+
+
+def _rewards_button(member: AIDLUser, text: str) -> list[dict]:
+    """The link is this person's own: only in their DM, their Home tab and their popup."""
+    from . import rewards
+
+    if not rewards.can_open(member):
+        return []
+    return [_button(text, "aidl_link_rewards", "rewards", url=rewards.start_url(member))]
 
 
 def licence(member: AIDLUser, org: Organization) -> dict:
@@ -311,7 +365,8 @@ def licence(member: AIDLUser, org: Organization) -> dict:
                  ":white_check_mark: The Highway Code"),
         _section(f":spiral_calendar_pad: Your next card arrives {when}. Keep the Traffic Light and Highway Code "
                  "cards handy."),
-        _actions("aidl_licence_more", _button("☰ Menu", "aidl_employee_menu", "licence")),
+        _actions("aidl_licence_more", *_rewards_button(member, "🎁 Your rewards"),
+                 _button("☰ Menu", "aidl_employee_menu", "licence")),
     ])
 
 
@@ -320,7 +375,8 @@ def menu_view(member: AIDLUser, source: str = "") -> dict:
     Change avatar is gone from every old message once the one change is used."""
     from . import avatar
 
-    blocks = []
+    blocks = [_section("*Your rewards*\nVoucher codes for people with a valid licence.", accessory=b)
+              for b in _rewards_button(member, "🎁 Open rewards")]
     if avatar.can_change(member):
         blocks.append(_section("*Change avatar*\nYou can change it once. After that it stays on your licence.",
                                accessory=_button("🎨 Change avatar", "aidl_link_avatar", "change",
@@ -389,7 +445,17 @@ def post_licence(member: AIDLUser) -> dict:
     if org is None or not org.slack_bot_token:
         return {}
     member.refresh_from_db()
+    _redraw_home(org, member)
     return post(org, member, licence(member, org))
+
+
+def _redraw_home(org: Organization, member: AIDLUser) -> None:
+    """Their Home tab may still be open on "create your avatar": show the licence there too."""
+    from . import admin_home
+    from .slack_modals import in_background
+
+    if admin_home.home_confirmed(org):
+        in_background(admin_home.publish_for, org, member)
 
 
 def start(org: Organization, member: AIDLUser) -> dict:

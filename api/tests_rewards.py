@@ -166,7 +166,7 @@ class RewardsTests(TestCase):
 @override_settings(FRONTEND_URL=FRONT, BACKEND_URL=BACK)
 class RewardsLinkTests(TestCase):
     """The "🎁 Your rewards" link reaches licence holders in Google Workspace (Gmail) and Google Classroom.
-    Slack and Teams don't show it yet."""
+    Slack and Teams: tests_screens_parity.py."""
 
     def setUp(self):
         self.org = make_org(name="Acme")
