@@ -171,7 +171,7 @@ def is_held(member: AIDLUser, org: Organization | None = None) -> bool:
         return False
     lights = traffic_lights.version(org) != ACK_VERSION and traffic_lights.approved_at(org)[:10] >= _hold_from()
     cards = {n for n, c in aup_store.due_cards(org).items() if card_holds(c)}
-    if not (lights or cards) or is_renewing(member, org):
+    if not (lights or cards) or is_renewing(member, org) or aup_store.on_google_or_moodle(org):
         return False
     return bool(lights and "traffic_light" not in acknowledged_items(member, org)
                 or cards.intersection(aup_store.pending_points(member, org) if cards else ()))

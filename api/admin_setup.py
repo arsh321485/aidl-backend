@@ -122,7 +122,7 @@ def aup_change(org: Organization, st: dict | None = None) -> dict:
 
 
 def accepted_count(org: Organization, item: str) -> int:
-    from .licensing import ACK_VERSION
+    from .licensing import item_version
 
     ids = [str(pk) for pk in _slack_learners(org).values_list("pk", flat=True)]
     if item == "aup":  # everyone who agreed to every policy card sent so far
@@ -137,7 +137,7 @@ def accepted_count(org: Organization, item: str) -> int:
             if req.get(it) == ver:
                 per_user[uid] = per_user.get(uid, 0) + 1
         return sum(1 for n in per_user.values() if n >= len(req))
-    return Acknowledgement.objects.filter(user_id__in=ids, item=item, version=ACK_VERSION).count()
+    return Acknowledgement.objects.filter(user_id__in=ids, item=item, version=item_version(org, item)).count()
 
 
 def _upload_summary(org: Organization) -> dict:

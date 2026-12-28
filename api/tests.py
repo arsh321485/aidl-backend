@@ -2756,6 +2756,8 @@ class PolicyCardsSlackTests(TestCase):
         update(self.org, flow_started="2026-10-14")
         self._event("U5")
         member = AIDLUser.objects.get(microsoft_id="slack:T9:U5")
+        acknowledge(member, "traffic_light")
+        acknowledge(member, "highway_code")
         a = aup_store.answers(self.org)
         a["answers"]["8.5"] = "the Communications team"
         with self.settings(SLACK_REPLY_SYNC=True), patch("api.slack_client.slack_api", side_effect=self._fake):
@@ -2765,8 +2767,6 @@ class PolicyCardsSlackTests(TestCase):
         self.assertTrue(any(m == "chat.postMessage" and "/api/cards/aup-7/" in json.dumps(b) for m, b in self.calls))
         self.assertTrue(any(m == "chat.scheduleMessage" and "/api/cards/aup-5/" in json.dumps(b) for m, b in self.calls))
         self.assertEqual(set(aup_store.required_points(self.org)), {7})                         # 5 isn't due yet
-        acknowledge(member, "traffic_light")
-        acknowledge(member, "highway_code")
         self.assertEqual(issue_licence_if_ready(member, self.org), "not_ready")
         acknowledge(member, "aup_7", aup_store.card_version(self.org, 7))
         self.assertEqual(issue_licence_if_ready(member, self.org), "issued")
@@ -3288,8 +3288,8 @@ def right_answer(member, org, item="traffic_light"):
 
 
 class PolicyCardDeliveredOnceTests(TestCase):
-    """An employee is on the Welcome card (Let's go not pressed yet) and an admin approves a policy
-    card: it reaches them at once, and pressing Let's go must not send the same card again."""
+    """An admin approves a policy card: people who are past the road rules get it at once, someone still on an
+    earlier step gets it after the Highway Code, and nobody gets the same card twice."""
 
     SECRET = "shh"
     _signed = SlackOnboardingTests._signed
@@ -3323,6 +3323,12 @@ class PolicyCardDeliveredOnceTests(TestCase):
     def _press_lets_go(self):
         self._press("aidl_flow_start", "start")
 
+    def _past_the_road_rules(self):
+        from .licensing import acknowledge
+
+        acknowledge(self.member, "traffic_light")
+        acknowledge(self.member, "highway_code")
+
     def _press(self, action_id, value):
         from urllib.parse import urlencode
 
@@ -3344,21 +3350,19 @@ class PolicyCardDeliveredOnceTests(TestCase):
                 if m in ("chat.postMessage", "chat.scheduleMessage") and mark in json.dumps(b)
                 and b.get("channel") in ("U5", "D7")]
 
-    def test_a_card_approved_on_the_welcome_screen_is_not_sent_again_by_lets_go(self):
+    def test_a_card_approved_on_the_welcome_screen_comes_after_the_road_rules(self):
         self._approve_card(2)
-        self.assertEqual(len(self._sent(2)), 1)        # delivered at once
         self._press_lets_go()
-        self.assertEqual(len(self._sent(2)), 1)        # NOT again
-        self.assertEqual(len(self._sent(1)), 0)        # the policy cards come after the road rules
         self._press("aidl_flow_tl", "v1")
+        self.assertEqual([len(self._sent(n)) for n in (1, 2, 3)], [0, 0, 0])
         self._press("aidl_flow_hc", "next")
-        self.assertEqual([len(self._sent(n)) for n in (1, 2, 3)], [1, 1, 0])   # then one at a time
+        self.assertEqual([len(self._sent(n)) for n in (1, 2, 3)], [1, 0, 0])   # one at a time
         self._press_lets_go()                          # a second press of the same button
-        self.assertEqual(len(self._sent(2)), 1)
         self.assertEqual(len(self._sent(1)), 1)
 
     def test_a_dated_card_is_scheduled_once_not_again_by_lets_go(self):
         day = (timezone.localdate() + timedelta(days=3)).isoformat()
+        self._past_the_road_rules()
         self._approve_card(2, send_on=day)
         self.assertEqual([m for m, b in self.calls if m == "chat.scheduleMessage" and "/api/cards/aup-2/" in json.dumps(b)],
                          ["chat.scheduleMessage"])
@@ -3370,12 +3374,14 @@ class PolicyCardDeliveredOnceTests(TestCase):
         from . import aup_store
         from .licensing import acknowledge
 
+        self._past_the_road_rules()
         self._approve_card(2)
         acknowledge(self.member, aup_store.point_item(2), aup_store.card_version(self.org, 2))
         self._press_lets_go()
         self.assertEqual(len(self._sent(2)), 1)
 
     def test_a_new_version_is_delivered_again_once(self):
+        self._past_the_road_rules()
         self._approve_card(2)
         self._approve_card(2, card_lines=["A different rule.", "Another new rule."])
         self.assertEqual(len(self._sent(2)), 2)        # the first version, then the new one

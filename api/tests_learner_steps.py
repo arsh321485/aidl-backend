@@ -70,6 +70,8 @@ class Base(TestCase):
         return quick_checks._find(self.member, self.org, item)["ok"]
 
     def agree(self, n):
+        if not quick_checks.passed(self.member, self.org, f"aup_{n}"):
+            self.press("aidl_quick_check", f"aup_{n}|{self.right(f'aup_{n}')}")
         self.press("aidl_flow_aup", f"aup_{n}|{aup_store.card_version(self.org, n)}")
 
     def avatar(self):

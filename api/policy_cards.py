@@ -542,7 +542,9 @@ def approve_recommended(org: Organization, admin: AIDLUser | None, ns: list[int]
 
 
 def deliver_cards(org_pk, ns: list[int]) -> int:
-    """Send these cards to everyone in the programme (or schedule them)."""
+    """Send these cards to everyone in the programme (or schedule them). Someone still on an earlier step gets
+    them after the Highway Code, one at a time."""
+    from . import employee_flow
     from .admin_setup import _slack_learners
     from .teams_channel import announce_policy, is_teams
 
@@ -551,6 +553,8 @@ def deliver_cards(org_pk, ns: list[int]) -> int:
         return announce_policy(org, ns)
     count = 0
     for member in _slack_learners(org):
+        if employee_flow.stage(member, org) in ("welcome", "avatar", "traffic_light", "highway_code"):
+            continue
         for n in ns:
             count += _send(org, member, n)
     return count

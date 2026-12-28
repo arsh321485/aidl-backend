@@ -112,7 +112,7 @@ def _policy_set(org: Organization | None, data: dict) -> str:
     name = settings.POLICY_QUESTION_SET
     if name in (aup_builder.AI, aup_builder.CLASSIC):
         return name
-    return aup_builder.AI if org is not None and (_is_school(org, data) or _on_google_or_moodle(org)) else aup_builder.FINAL
+    return aup_builder.AI if org is not None and (_is_school(org, data) or on_google_or_moodle(org)) else aup_builder.FINAL
 
 
 def policy_set(org: Organization | None) -> str:
@@ -145,9 +145,10 @@ def _is_school(org: Organization, data: dict) -> bool:
     return "education" in industry or "school" in industry
 
 
-def _on_google_or_moodle(org: Organization) -> bool:
+def on_google_or_moodle(org: Organization) -> bool:
     """Google Classroom, Google Workspace and Moodle organizations keep the 14 AI policy topics their screens are
-    made for. Asked once per organization object, and only while nothing is approved yet."""
+    made for, and their licences are never put on hold: those screens don't explain a hold yet. Asked once per
+    organization object."""
     if org.slack_team_id or org.teams_team_id or org.ms_tenant_id:
         return False
     if not hasattr(org, "_google_or_moodle"):
@@ -270,7 +271,7 @@ def save_card(org: Organization, n: int, title: str, lines: list[str], *, by: AI
         "title": title, "lines": lines, "version": ver,
         "number": int(old.get("number") or 0) + (old.get("version") != ver),
         "send_on": send_on, "sent_at": "" if send_on else timezone.now().isoformat(),
-        "approved_by": str(by.pk) if by else "", "source": source, "file_name": file_name,
+        "approved_at": timezone.now().isoformat(), "approved_by": str(by.pk) if by else "", "source": source, "file_name": file_name,
         "scheduled": {},  # member id → [channel, scheduled message id]
         "delivered": {},  # member id → version: who was given this version (sent now or scheduled)
         "history": history,
