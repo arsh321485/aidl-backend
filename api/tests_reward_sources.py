@@ -282,6 +282,95 @@ class AtollsOfferReaderTests(TestCase):
         self.assertEqual(rs._own_site("https://www.lg.com/fr"), "https://www.lg.com/fr")
 
 
+class KouponakisReaderTests(TestCase):
+    """Greece (Kouponakis.gr)."""
+
+    def setUp(self):
+        self.site = next(s for s in rs.SOURCES if s.name == "Kouponakis.gr")
+
+    def _page(self, *offers):
+        import json
+
+        rows = "".join(f"{i + 30:x}:{json.dumps(o, ensure_ascii=False, separators=(',', ':'))}\n" for i, o in enumerate(offers))
+        half = len(rows) // 2  # the website cuts its data in the middle of an offer
+        return "".join(f"<script>self.__next_f.push([1,{json.dumps(part)}])</script>" for part in (rows[:half], rows[half:]))
+
+    def _offer(self, number, code, shop="Notino", slug="notino", **extra):
+        return {"id": str(number), "slug": f"offer-{number}", "storeSlug": slug, "storeName": shop, "badges": "$1f",
+                "title": f"Κουπόνι {shop}: -15%", "code": code, "type": "code" if code else "offer", "status": "active",
+                "startsAt": None, "expiresAt": f"{NEXT_YEAR}-01-03T23:59:59+02:00", "storeUrl": f"https://www.{slug}.gr/", **extra}
+
+    def test_shop_page_gives_the_working_codes_under_their_own_shop(self):
+        page = self._page(self._offer(1, "SALE"), self._offer(2, None), self._offer(3, "OLD20", status="expired"),
+                          self._offer(4, "SOON20", startsAt=f"{NEXT_YEAR}-06-01T00:00:00+02:00"),
+                          self._offer(5, "θα λάβετε στο εμαιλ σας"), self._offer(6, "NODATE5", expiresAt=None),
+                          self._offer(7, "LRI20", "La Redoute", "laredoute"), self._offer(1, "SALE"),
+                          self._offer(8, "KUPLIO13"), self._offer(9, "E78E91A0"))
+        found = rs.pick(self.site.read(page), timezone.now(), self.site)
+        self.assertEqual([(f.code, f.brand, f.link) for f in found],
+                         [("SALE", "Notino", "https://www.notino.gr/"), ("NODATE5", "Notino", "https://www.notino.gr/"),
+                          ("LRI20", "La Redoute", "https://www.laredoute.gr/")])
+        self.assertEqual((found[0].title, found[0].ends_on.date().isoformat()), ("Κουπόνι Notino: -15%", f"{NEXT_YEAR}-01-03"))
+        self.assertIsNone(found[1].ends_on)
+
+    def test_main_page_gives_shops_with_a_working_code_first(self):
+        page = self._page(self._offer(1, None, "Temu", "temu"), self._offer(2, "SALE"), self._offer(3, None),
+                          self._offer(4, "OLD", "Wolt", "wolt", status="expired"))
+        self.assertEqual(rs.kouponakis_shops(page), ["notino", "temu", "wolt"])
+        self.assertEqual(rs.kouponakis_shops("<html>no data</html>"), [])
+
+    def test_only_people_in_greece_see_the_codes(self):
+        from . import rewards
+
+        pages = {self.site.index: self._page(self._offer(1, "SALE")), self.site.url("notino"): self._page(self._offer(1, "SALE"))}
+        with mock.patch.object(rs, "fetch", side_effect=pages.get):
+            rs.run(sources=[self.site], pause=0)
+        self.assertEqual((rewards._code("Greece"), rewards._code("gr")), ("GR", "GR"))
+        self.assertEqual([o.code for o in rewards.for_country(rewards.current_offers(), "GR")], ["SALE"])
+        self.assertEqual(rewards.for_country(rewards.current_offers(), "IN"), [])
+
+
+class KuponcodeReaderTests(TestCase):
+    """Poland (KuponCode.pl): one page with every shop's codes."""
+
+    def setUp(self):
+        self.site = next(s for s in rs.SOURCES if s.name == "KuponCode.pl")
+
+    def _card(self, code, shop="Maczfit", checked=None, until="", source="strona sklepu", tag=""):
+        checked = checked or timezone.now().strftime("%d.%m.%Y")
+        until = f'<span class="tg tg-valid" data-until="{until}">Ważne do {until}</span>' if until else ""
+        button = f'<button type="button" class="copy" data-code="{code}">Kopiuj kod</button>' if code else ""
+        return (f'<article class="cp">{tag}{until}<a class="cp-store" href="/kod-rabatowy/x/">{shop}</a>'
+                f'<p class="cp-title"><a href="/kod-rabatowy/x/">35% taniej &amp; więcej</a></p>{button}'
+                f'<p class="cp-src">Odczyt <span class="mono">{checked}</span>, {source}</p></article>')
+
+    def _found(self, *cards):
+        return rs.pick(self.site.read("".join(cards)), timezone.now(), self.site)
+
+    def test_reads_every_shops_codes_with_their_last_day(self):
+        found = self._found(self._card("HEJ35", until=f"31.12.{NEXT_YEAR}"), self._card("SANTA", "SFD"), self._card(""),
+                            self._card("OLD20", until="01.01.2020"))
+        self.assertEqual([(f.code, f.brand, f.title) for f in found],
+                         [("HEJ35", "Maczfit", "35% taniej & więcej"), ("SANTA", "SFD", "35% taniej & więcej")])
+        self.assertEqual((found[0].ends_on.date().isoformat(), found[1].ends_on), (f"{NEXT_YEAR}-12-31", None))
+
+    def test_partner_codes_and_ones_not_checked_lately_are_left_out(self):
+        self.assertEqual(self._found(self._card("PART10", source="kod z programu partnerskiego"),
+                                     self._card("AD10", tag='<span class="tg tg-ad">Reklama</span>'),
+                                     self._card("STALE10", checked="01.01.2020")), [])
+
+    def test_more_codes_than_on_a_shop_page_are_kept_and_only_poland_sees_them(self):
+        from . import rewards
+
+        page = "".join(self._card(f"KOD{i}", "SFD") for i in range(20))
+        with mock.patch.object(rs, "fetch", side_effect={"https://kuponcode.pl/kody-rabatowe/": page}.get):
+            report = rs.run(sources=[self.site], pause=0)
+        self.assertEqual((report["added"], report["sites"]["KuponCode.pl"]["failed"]), (20, []))
+        shown = rewards.for_country(rewards.current_offers(), "PL")
+        self.assertEqual((len(shown), rewards._offer(shown[0], "PL")["link"]), (20, "https://sklep.sfd.pl"))
+        self.assertEqual(rewards.for_country(rewards.current_offers(), "GB"), [])
+
+
 class AtollsRunTests(TestCase):
     """run() for two countries' websites with their pages served from memory."""
 

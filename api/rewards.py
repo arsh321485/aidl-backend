@@ -35,7 +35,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from . import deal_sites
+from . import deal_sites, shop_sites
 from .licensing import licence_status
 from .models import AIDLUser, RewardOffer
 
@@ -114,8 +114,10 @@ def _country(request, member: AIDLUser) -> str:
 def _offer(o: RewardOffer, country: str = "") -> dict:
     """One offer for the page, with the title from that country's website when there is one (its money, its language)."""
     title = (o.titles or {}).get(country) or o.title
+    # The agent's codes often come without the shop's website; one added by hand keeps what the team typed.
+    link = o.link or (shop_sites.site(o.brand, country) if o.source else "")
     return {"id": str(o.pk), "brand": o.brand, "title": title, "description": o.description, "code": o.code,
-            "link": o.link, "ends_at": o.ends_at.isoformat() if o.ends_at else None}
+            "link": link, "ends_at": o.ends_at.isoformat() if o.ends_at else None}
 
 
 # What the page says when the licence isn't valid (no codes are sent then).

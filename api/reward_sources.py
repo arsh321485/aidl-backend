@@ -9,8 +9,9 @@ people in that country:
 * Other countries (ATOLLS_SITES: Coupons.com and CupoNation; ATOLLS_OFFER_SITES: the same company's websites in
   its other layout, for Europe and Mexico): one reader per layout. Their shops aren't listed here:
   each day the agent takes the website's most popular shops (SHOPS_PER_SITE) from its main coupon page.
-  The Philippines (SPOT.ph) and the Gulf + Egypt (the coupon.ae network: COUPONNET_SITES) work the same way,
-  each with its own reader.
+  Poland (KuponCode.pl) has one page with every shop's codes.
+  The Philippines (SPOT.ph), Greece (Kouponakis.gr) and the Gulf + Egypt (the coupon.ae network:
+  COUPONNET_SITES) work the same way, each with its own reader.
 
 * no duplicates: one row per shop + code, whichever website found it; a code seen again is updated (and gets
   that website's country too, when another country's website lists the same code; each country keeps the title
@@ -45,6 +46,7 @@ logger = logging.getLogger(__name__)
 
 PER_STORE = 10  # codes kept per shop and website: the websites list their best codes first
 SHOPS_PER_SITE = 12  # shops read each day on a website that picks its own popular shops (ATOLLS_SITES)
+MAX_AGE_DAYS = 30  # on websites that say when they last checked a code: older ones are left out
 PAUSE_SECONDS = 2.0  # between pages, to be polite to the websites
 TIMEOUT = 25
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -93,6 +95,9 @@ class Source:
     # and the function that finds them there (main page html → shop page slugs, most popular first).
     index: str = ""
     find_shops: callable = field(default=None, repr=False)
+    max_shops: int = 0  # shops read each day there; 0 = SHOPS_PER_SITE
+    shops: tuple[str, ...] = ()  # a fixed list of its shop pages, instead of STORES or a main page
+    max_codes: int = 0  # codes kept per page; 0 = PER_STORE (more when one page lists every shop's codes)
 
     def site_tied(self, code: str) -> bool:
         code = code.upper()
@@ -358,6 +363,75 @@ def spot_shops(page: str) -> list[str]:
     return out
 
 
+def _kouponakis_offers(page: str) -> list[dict]:
+    """Kouponakis.gr: every offer object in the page's data ({"id", "slug", "storeName", "code", …}), once each."""
+    data, decoder, seen, out = _page_data(page), json.JSONDecoder(), set(), []
+    for m in re.finditer(r'\{"id":"\d+","slug":"', data):
+        try:
+            o, _ = decoder.raw_decode(data, m.start())
+        except ValueError:
+            continue
+        if o.get("storeSlug") and o["id"] not in seen:
+            seen.add(o["id"])
+            out.append(o)
+    return out
+
+
+def _kouponakis_code(o: dict) -> bool:
+    """An offer with a code that works now (type "code"; the pages list ended ones too, status "expired").
+    Random-looking ones ("E78E91A0", ten a day for one shop) work for one person only: left out."""
+    starts = _iso_day(o.get("startsAt"))
+    if re.fullmatch(r"(?=.*\d)(?=.*[A-F])[0-9A-F]{8}", str(o.get("code") or "")):
+        return False
+    return (o.get("type") == "code" and o.get("status") == "active" and isinstance(o.get("code"), str)
+            and isinstance(o.get("title"), str) and not (starts and starts > datetime.now(timezone.utc)))
+
+
+def read_kouponakis(page: str) -> list[Found]:
+    """Kouponakis.gr (Greece): a shop page's working codes. Every offer names its own shop, so one from another
+    shop on the page is saved under its real name."""
+    return [Found(_clean(o["code"]), _clean(o["title"]), _iso_day(o.get("expiresAt")), _clean(o.get("storeName") or ""),
+                  _own_site(o.get("storeUrl")))
+            for o in _kouponakis_offers(page) if _kouponakis_code(o)]
+
+
+def kouponakis_shops(page: str) -> list[str]:
+    """The shops on the main coupon page, the ones with a working code first (most offers there have none)."""
+    out = []
+    for o in sorted(_kouponakis_offers(page), key=lambda o: not _kouponakis_code(o)):
+        slug = o["storeSlug"]
+        if slug not in out and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", slug):
+            out.append(slug)
+    return out
+
+
+def _dotted_day(text: str) -> datetime | None:
+    """"31.12.2026" → the end of that day; None if unreadable."""
+    try:
+        return datetime.strptime((text or "").strip(), "%d.%m.%Y").replace(hour=23, minute=59, second=59, tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def read_kuponcode(page: str) -> list[Found]:
+    """KuponCode.pl (Poland): one page lists every shop's codes, each an <article class="cp"> with the day the
+    website last read it at the shop ("Odczyt 16.12.2026"). Left out: codes from its own partner programmes
+    (marked "Reklama" / "z programu partnerskiego") and ones it hasn't checked for MAX_AGE_DAYS."""
+    oldest, out = datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS), []
+    for card in re.findall(r'<article class="cp".*?</article>', page, re.S):
+        code = re.search(r'data-code="([^"]*)"', card)
+        title = re.search(r'class="cp-title">(.*?)</p>', card, re.S)
+        shop = re.search(r'class="cp-store"[^>]*>([^<]*)<', card)
+        checked = re.search(r'class="cp-src">.*?(\d{2}\.\d{2}\.\d{4})', card, re.S)
+        checked = _dotted_day(checked.group(1)) if checked else None
+        if not (code and title and shop and checked) or checked < oldest or "tg-ad" in card or "partnersk" in card:
+            continue
+        ends = re.search(r'data-until="([^"]*)"', card)
+        out.append(Found(_clean(code.group(1)), _clean(re.sub(r"<[^>]+>", "", title.group(1))),
+                         _dotted_day(ends.group(1)) if ends else None, _clean(shop.group(1))))
+    return out
+
+
 def _couponnet_offers(page: str) -> list[dict]:
     """coupon.ae / coupon.bh / coupon.sa…: every offer button's data-… values, in page order."""
     out = []
@@ -410,7 +484,7 @@ ATOLLS_OWN_MARKS = ("CUPONATION", "MYDEALZ", "HUKD", "HOTUK", "DEALABS", "PEPPER
 # Countries outside India: (website name, country, shop page with {slug}, main coupon page). Same reader.
 # The Pepper communities (mydealz, hotukdeals, Dealabs, Chollometro, Pepper NL/PL, Pepperdeals.se,
 # Promodescuentos) were here until 2026-12-24: they refuse our servers (403 on Render and Contabo), so
-# ATOLLS_OFFER_SITES replaced them. Poland has no website we can read yet.
+# ATOLLS_OFFER_SITES replaced them (Poland: KuponCode.pl since 2026-12-28).
 ATOLLS_SITES = [
     ("Coupons.com", "US", "https://www.coupons.com/{slug}", "https://www.coupons.com/"),
     ("CupoNation AU", "AU", "https://www.cuponation.com.au/{slug}", "https://www.cuponation.com.au/"),
@@ -444,6 +518,11 @@ SOURCES = [
            own_marks=ATOLLS_OWN_MARKS) for name, country, page, index in ATOLLS_OFFER_SITES] + [
     Source("SPOT.ph", "PH", "https://coupons.spot.ph/{slug}", read_spot, index="https://coupons.spot.ph/",
            find_shops=spot_shops, own_marks=("SPOT",)),
+    Source("Kouponakis.gr", "GR", "https://kouponakis.gr/katastima/{slug}", read_kouponakis,
+           index="https://kouponakis.gr/kouponia", find_shops=kouponakis_shops, own_marks=("KOUPONAK", "KUPLIO"),
+           max_shops=30),  # Greece's only website, so more of its shops (KUPLIO13… are another website's codes)
+    Source("KuponCode.pl", "PL", "https://kuponcode.pl/{slug}/", read_kuponcode, shops=("kody-rabatowe",), max_codes=80,
+           own_marks=("KUPONCODE",)),
 ] + [Source(name, country, f"https://{host}/{{slug}}", read_couponnet, index=f"https://{host}/",
             find_shops=couponnet_shops) for name, country, host in COUPONNET_SITES]
 
@@ -466,7 +545,7 @@ def fetch(url: str) -> str | None:
 
 def pick(found: list[Found], now: datetime, source: Source | None = None) -> list[Found]:
     """The codes worth keeping from one page: valid ones not tied to the coupon website, each code once,
-    the first PER_STORE."""
+    the first PER_STORE (or the website's max_codes)."""
     seen, out = set(), []
     for f in found:
         if not _valid_code(f.code) or not f.title or f.code in seen or (f.ends_on and f.ends_on <= now):
@@ -475,7 +554,7 @@ def pick(found: list[Found], now: datetime, source: Source | None = None) -> lis
             continue
         seen.add(f.code)
         out.append(f)
-    return out[:PER_STORE]
+    return out[:source.max_codes if source and source.max_codes else PER_STORE]
 
 
 def save(source: Source, slug: str, found: list[Found], now: datetime) -> tuple[int, int]:
@@ -518,10 +597,12 @@ def switch_off_gone(read: set[tuple[str, str]], started: datetime) -> int:
 
 def shops_for(source: Source, stores: list[str] | None) -> list[str] | None:
     """The shop pages to read on this website today; None when its main page can't be read."""
+    if source.shops:
+        return list(source.shops)
     if not source.index:
         return stores or list(STORES)
     page = fetch(source.index)
-    return None if page is None else (source.find_shops or atolls_shops)(page)[:SHOPS_PER_SITE]
+    return None if page is None else (source.find_shops or atolls_shops)(page)[:source.max_shops or SHOPS_PER_SITE]
 
 
 def collect(source: Source, stores: list[str] | None, started: datetime, pause: float) -> tuple[dict, list]:

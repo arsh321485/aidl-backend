@@ -3,10 +3,10 @@
 from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
-from . import avatar, rewards
+from . import avatar, rewards, shop_sites
 from .models import AIDLUser, RewardOffer
 from .tests import make_org, make_user
 
@@ -19,6 +19,29 @@ def licensed(org, **kwargs) -> AIDLUser:
     return make_user(org, role=AIDLUser.Role.LEARNER, licence_issued=True, licence_number="AIDL-1234-5678",
                      licence_issued_at=timezone.now(), licence_expires_at=timezone.now() + timedelta(days=30),
                      full_name="Ada Learner", **kwargs)
+
+
+class ShopLinkTests(SimpleTestCase):
+    """The "Use it on …" link of a code whose coupon website doesn't say where the shop is (shop_sites.py)."""
+
+    def _link(self, country, **row):
+        return rewards._offer(RewardOffer(**{"title": "x", "code": "X1", "source": "Coupon.bh", **row}), country)["link"]
+
+    def test_each_country_gets_its_own_shop_and_else_the_main_one(self):
+        self.assertEqual(self._link("BH", brand="Bath & Body Works"), "https://www.bathandbodyworks.com.bh")
+        self.assertEqual(self._link("KW", brand="Bath and body works"), "https://www.bathandbodyworks.com.kw")
+        self.assertEqual(self._link("BH", brand="AliExpress"), "https://www.aliexpress.com")
+        self.assertEqual(self._link("BH", brand="Amazon"), "")  # only Egypt's is known: never another country's shop
+        self.assertEqual(self._link("BH", brand="A new shop"), "")
+
+    def test_a_saved_link_and_the_teams_own_offers_stay_as_they_are(self):
+        self.assertEqual(self._link("BH", brand="AliExpress", link="https://shop.example"), "https://shop.example")
+        self.assertEqual(self._link("BH", brand="AliExpress", source=""), "")
+
+    def test_every_website_is_a_plain_https_address_without_tracking(self):
+        for name, sites in shop_sites.SITES.items():
+            for url in sites.values():
+                self.assertRegex(url, r"^https://[a-z0-9.-]+(/[a-z/]*)?$", name)
 
 
 @override_settings(FRONTEND_URL=FRONT, BACKEND_URL=BACK)
