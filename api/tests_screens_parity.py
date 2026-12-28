@@ -6,7 +6,7 @@ import re
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -115,7 +115,7 @@ class LastCardAndLicenceStepTests(ScreensCase):
                     _dump(employee_flow.highway(self.member, self.org))]
 
         self.assertTrue(all(LAST.format("license") in c for c in slack()))
-        self.assertEqual(self._me().count(LAST.format("licence")), 3)  # two policy cards and the Traffic Light Check
+        self.assertEqual(self._me().count(LAST.format("licence")), 1)  # Teams shows one card at a time
         self._finish(self.member)
         self.assertFalse(any("Was this your last card" in c for c in slack()))
         self.assertNotIn("Was this your last card", self._me())
@@ -134,8 +134,9 @@ class LastCardAndLicenceStepTests(ScreensCase):
         home, page = self._both()
         for shown in (home, page):
             self.assertIn("Every card is done. Create your avatar and your licence appears here by itself.", shown)
-            self.assertIn("🎨 Create my avatar", shown)
-        for text in ("⏳ Waiting for your avatar…", "✅ I've made it", "🎨 Open the avatar page again",
+            self.assertIn("Create my avatar", shown)
+        page = _client(self.member).get("/api/teams/app/me/?wait=1").content.decode()
+        for text in ("Waiting for your avatar…", "I've made it", "Open the avatar page again",
                      "Make and save your avatar in the other tab, then come back here. Your licence shows by itself."):
             self.assertIn(text, page)
         self._finish_avatar()
@@ -199,10 +200,9 @@ class TeamsLiveEndpointTests(ScreensCase):
         with patch("api.microsoft_auth.directory_users") as directory:
             html = _client(self.admin).get(self.LIST).content.decode()
         directory.assert_not_called()  # polled: never asks Microsoft
-        rows = dict(re.findall(r"<tr><td><b>([^<]+)</b>.*?</td><td[^>]*>([^<]+)</td>", html))
-        self.assertEqual({k: v.replace("&#x27;", "'") for k, v in rows.items()}, {
-            "Jordan Ellis": "✅ Licensed", "Meera Nair": "⏳ Added, hasn't started yet",
-            "Sam Okafor": "📖 On their cards (1 left)"})
+        rows = dict(re.findall(r"<b>([^<]+)</b><small>([^<]+)</small>", html))
+        self.assertEqual({k: v.split(", AIDL-")[0] for k, v in rows.items()}, {
+            "Jordan Ellis": "Licensed", "Meera Nair": "Not started", "Sam Okafor": "On the Highway Code"})
         self.assertEqual(html, _client(self.admin).get(self.LIST).content.decode())  # redrawn only when it changes
 
 
@@ -230,8 +230,9 @@ class QuestionCardTests(ScreensCase):
     def test_teams_shows_the_warning_and_the_sentence(self):
         from django.utils.html import escape
 
-        n, q, x = self._risky()
-        page = _client(make_user(x["org"])).get(f"/api/teams/app/admin/policy/{n}/")
+        with self.settings(POLICY_QUESTION_SET=aup_builder.AI):  # the 14-topic set on the same page
+            n, q, x = self._risky()
+            page = _client(make_user(x["org"])).get(f"/api/teams/app/admin/policy/{n}/")
         self.assertContains(page, "<b>Check this.</b> " + escape(aup_builder.warning(q, x["a"]["answers"])))
         self.assertContains(page, "<b>Your policy will say</b> "
                             + escape(aup_builder.clause(q, x["a"]["answers"], x["a"]["fills"])))
@@ -239,6 +240,7 @@ class QuestionCardTests(ScreensCase):
         numbers = [c["number"] for c in page.context["questions"]]
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
 
+    @override_settings(POLICY_QUESTION_SET=aup_builder.AI)
     def test_teams_empty_answers(self):
         org = make_org(name="New Co", teams_team_id="team-9", ms_tenant_id="tenant-9", plan="basic")
         client = _client(make_user(org))
@@ -273,23 +275,28 @@ class QuestionCardTests(ScreensCase):
 class TrialCopyTests(TestCase):
     def test_numbers_come_from_the_trial_itself(self):
         org = trial_org()
-        teams = make_org(name="Teams Co", plan="trial", teams_team_id="team-3", ms_tenant_id="tenant-3")
-        aup_store.save_company(teams, ["India"], "Other")
         aup_store.save_company(org, ["India"], "Other")
         slack = _dump(pcs.topics_view(org, {}))
-        with patch("api.teams_channel.dispatch_if_due"):
-            page = _client(make_user(teams)).get("/api/teams/app/admin/policy/").content.decode()
         self.assertIn("*🔒 Unlock with a paid plan*  ·  12 more topics", slack)
-        self.assertIn("🔒 Unlock with a paid plan · 12 more topics", page)
-        self.assertIn("Give your team the full AI policy", page)
-        self.assertIn("Your Trial covers 2 topics. Basic and Advanced add:", page)
-        for shown in (slack, page):
-            self.assertIn("Upgrade to give your team the full AI policy.", shown)
-            self.assertNotIn("essentials", shown)
-            self.assertNotIn("11 more", shown)
+        self.assertIn("Upgrade to give your team the full AI policy.", slack)
+        self.assertNotIn("essentials", slack)
+        self.assertNotIn("11 more", slack)
         self.assertIn("topic 1 of 2", pcs.position(org, 5))
         self.assertEqual(pcs.position(make_org(name="Paid", plan="basic"), 5), "point 5 of 14")
         self.assertIn("2 of 2 policy cards approved.", self._sent(org))
+
+    def test_teams_numbers_come_from_the_trial_itself(self):
+        teams = make_org(name="Teams Co", plan="trial", teams_team_id="team-3", ms_tenant_id="tenant-3")
+        s = pc.trial_summary(teams)
+        with patch("api.teams_channel.dispatch_if_due"):
+            client = _client(make_user(teams))
+            page = client.get("/api/teams/app/admin/policy/").content.decode()
+            locked = next(n for n in pc.ordered(teams) if pc.is_locked(teams, n))
+            paid = client.get(f"/api/teams/app/admin/policy/{locked}/").content.decode()
+        self.assertIn(f"0 of {s['free']} policy cards approved", page)
+        self.assertIn(f"The other {s['paid']} come with Basic or Advanced.", page)
+        self.assertIn(f"The Trial includes {s['free']} cards: ", paid)
+        self.assertIn(f"All {s['free'] + s['paid']} policy cards, not just {s['free']}", paid)
 
     def _sent(self, org) -> str:
         a = aup_store.answers(org)

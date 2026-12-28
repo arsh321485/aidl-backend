@@ -356,8 +356,12 @@ def ensure_home(org: Organization) -> None:
 # ---------- starting the programme, reminders ----------
 
 def start_programme(org: Organization) -> tuple[int, int]:
-    """Step 5: the Welcome post, every policy card due, and an email with the link."""
+    """Step 5: the Welcome post and an email with the link. The cards approved by now wait on each person's own page,
+    one at a time after the road rules; only a card that is new or changed later gets its own post."""
     from . import teams_bot
+    from .admin_setup import update
+
+    update(org, teams_policy_welcome={str(n): c["version"] for n, c in _due_policy(org).items()})
 
     people = list(_people(org))
     private, channel = teams_bot.split_people(org, people)  # people who opened the AIDL bot get it privately
@@ -365,9 +369,8 @@ def start_programme(org: Organization) -> tuple[int, int]:
         teams_bot.send_welcome(org, member)
     if channel or not people:
         post_once(org, "welcome", f"Welcome to your AI Driving Licence, {org.name}",
-                  "One short card at a time. About 10 minutes, and you get your AI Driving Licence at the end.",
+                  "Create your licence, learn the rules, agree, and it becomes valid. It takes about 10 minutes.",
                   button=("Let's go →", card_link(org, "me/")), mention=channel)
-    announce_policy(org, sorted(_due_policy(org)))
     for member in channel:
         email(member, "Your AI Driving Licence",
               f"{org.name} has started its AI Driving Licence programme. It takes about 10 minutes.", "me/")
@@ -376,8 +379,10 @@ def start_programme(org: Organization) -> tuple[int, int]:
 
 def remind_everyone(org: Organization) -> tuple[int, int]:
     from . import teams_bot
+    from .licence_renewal import is_renewing
+    from .licensing import is_held
 
-    pending = [m for m in _people(org) if not m.licence_issued or not m.avatar_data]
+    pending = [m for m in _people(org) if not m.licence_issued or not m.avatar_data or is_held(m, org) or is_renewing(m, org)]
     private, channel = teams_bot.split_people(org, pending)
     for member in private:
         teams_bot.send_reminder(org, member, f"remind:all:{timezone.now().date().isoformat()}",
@@ -403,33 +408,97 @@ def _due_policy(org: Organization) -> dict[int, dict]:
 
 
 def announce_policy(org: Organization, ns: list[int]) -> int:
-    from . import aup_store, card_image
-    from .admin_setup import started
+    """New and changed policy cards: one post each in the channel. People with the AIDL bot get their next card there."""
+    from . import aup_store, card_image, teams_bot
+    from .admin_setup import started, state
+    from .editions import noun
     from .image_cache import predraw
-    from . import teams_bot
+    from .licensing import card_holds
     from .policy_cards import short
 
     if not started(org):
         return 0
     due = _due_policy(org)
-    count = 0
+    ns = [n for n in ns if n in due]
+    if not ns:
+        return 0
     learners = list(_people(org))
     private, channel = teams_bot.split_people(org, learners)
+    count = sum(teams_bot.send_next(org, member, ns) for member in private)
+    if learners and not channel:  # everyone has it privately: nothing for the channel
+        return count
+    at_start = state(org).get("teams_policy_welcome") or {}
+    holders = [m for m in channel if m.licence_issued]
+    held = []
     for n in ns:
-        c = due.get(n)
-        if c is None:
-            continue
-        for member in private:  # opened the AIDL bot: their own card, once they pressed Let's go
-            if member.slack_onboarded_at and n in aup_store.pending_points(member, org):
-                count += teams_bot.send_policy_card(org, member, n, c["version"]) == "sent"
-        if learners and not channel:  # everyone has it privately: nothing for the channel
+        c, item = due[n], aup_store.point_item(n)
+        if at_start.get(str(n)) == c["version"]:  # part of the programme they started with
             continue
         kind = f"aup-{n}"
         predraw(card_image.png_for, kind, org)
-        count += post_once(org, f"aup:{n}:{c['version']}", f"Policy card: {short(org, n)}",
-                           "Read it and press I agree. It counts towards your AI Driving Licence.",
-                           image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org),
-                           button=("Read & agree →", card_link(org, "me/")))
+        text = "Read it and press I agree. It counts towards your AI Driving Licence."
+        if holders:
+            changed = _seen_before(org, item, c["version"])
+            text = (f"Your {noun(org)} {'changed' if changed else 'has added'} a policy card. Please read it and agree"
+                    f"{' again' if changed else ''}.")
+            if card_holds(c):
+                text += " Your licence is on hold until you do."
+        if post_once(org, f"aup:{n}:{c['version']}", f"Policy card: {short(org, n)}", text,
+                     image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org),
+                     button=("Read & agree →", card_link(org, "me/"))):
+            count += 1
+            held = holders
+    _tell_held(org, held)
+    return count
+
+
+def _seen_before(org: Organization, item: str, version: str) -> bool:
+    """Somebody here agreed to an earlier version of this card."""
+    from .models import Acknowledgement
+
+    return Acknowledgement.objects.filter(organization_id=str(org.pk), item=item).exclude(version=version).exists()
+
+
+def _tell_held(org: Organization, members: list[AIDLUser]) -> None:
+    """A licence went on hold: tell its owner by email, once a day however many cards changed."""
+    from .licensing import is_held
+
+    today = timezone.now().date().isoformat()
+    for member in members:
+        if not is_held(member, org):
+            continue
+        try:
+            TeamsPost.objects.create(organization_id=str(org.pk), key=f"hold:{member.pk}:{today}")
+        except IntegrityError:
+            continue
+        email(member, "Your AI Driving Licence is on hold",
+              "There are new rules to read. Your licence becomes valid again as soon as you finish.", "me/")
+
+
+def announce_traffic_light(org: Organization) -> int:
+    """A new version of the Traffic Light Check, once people have read an older one: one post, and an email to everyone
+    whose licence is now on hold. Safe to run again."""
+    from . import card_approval, card_image, teams_bot, traffic_lights
+    from .admin_setup import started
+    from .editions import noun
+    from .image_cache import predraw
+
+    version = traffic_lights.version(org)
+    if (not started(org) or not card_approval.is_approved(org, "traffic_light")
+            or not _seen_before(org, "traffic_light", version)):
+        return 0
+    private, channel = teams_bot.split_people(org, list(_people(org)))
+    count = sum(teams_bot.send_next(org, member) for member in private)
+    if not channel:
+        return count
+    predraw(card_image.png_for, "traffic_light", org)
+    if post_once(org, f"tl:{version}", "Traffic Light Check: new version",
+                 f"Your {noun(org)} updated the Traffic Light Check. Please read it again. If you already have a licence, "
+                 "it is on hold until you do.",
+                 image=card_image.image_url("traffic_light", org), alt=card_image.alt_text("traffic_light", org),
+                 button=("Read & agree →", card_link(org, "me/"))):
+        count += 1
+        _tell_held(org, [m for m in channel if m.licence_issued])
     return count
 
 
@@ -450,13 +519,23 @@ def _post_awareness(org: Organization, card: dict) -> bool:
                      button=("Got it →", card_link(org, f"me/cards/{card['no']}/")))
 
 
+def _post_todays_cards(org: Organization, members: list[AIDLUser]) -> bool:
+    """In a hospital every job has its own cards, so the channel gets one post for everyone whose card arrived, and
+    each person's card is on their own page."""
+    local = timezone.now() + timedelta(seconds=_tz_offset(org))
+    return post_once(org, f"awareness:{local:%Y-%m-%d-%H}", "Your next AI awareness card is here",
+                     "Cards differ by job. Open AIDL to read yours. It takes about 30 seconds.",
+                     button=("Open AIDL →", card_link(org, "me/")), mention=members)
+
+
 def sync_package(org: Organization, member: AIDLUser, full: bool = False) -> dict:
     """package_delivery.sync_package for Teams: the same rules (first card now,
     the rest at the plan's cadence, approved cards only, postponed ones at the
     end) with the slots saved here for dispatch() instead of handed to Slack."""
-    from . import trial
-    from .card_approval import deliverable
-    from .package_delivery import pause_package, post_times, within_trial
+    from . import teams_bot, trial
+    from .card_approval import APPROVED, sequence
+    from .editions import is_hospital
+    from .package_delivery import pause_package, post_times, remaining, within_trial
     from .plans import plan_key, schedule_of
 
     if not member.licence_issued:
@@ -470,13 +549,14 @@ def sync_package(org: Organization, member: AIDLUser, full: bool = False) -> dic
         pause_package(org, member)
     PackageDelivery.objects.filter(user_id=str(member.pk), status__in=[
         PackageDelivery.Status.CANCELLED, PackageDelivery.Status.FAILED]).delete()
-    cards = deliverable(org)
+    everything = sequence(org, member=member)
+    cards = [c for c in everything if c["approval"] == APPROVED]
     approved = {c["no"] for c in cards}
     PackageDelivery.objects.filter(user_id=str(member.pk), status=PackageDelivery.Status.SCHEDULED).exclude(
         card_no__in=approved).delete()
     rows = list(PackageDelivery.objects.filter(user_id=str(member.pk)))
     have = {r.card_no for r in rows}
-    todo = [(c["position"], c) for c in cards if c["no"] not in have]
+    todo = remaining(org, member, [c for c in cards if c["no"] not in have], len(everything), len(rows))
     if not todo:
         return {"sent_now": 0, "scheduled": 0}
     now = timezone.now()
@@ -486,10 +566,13 @@ def sync_package(org: Organization, member: AIDLUser, full: bool = False) -> dic
         position, card = todo.pop(0)
         PackageDelivery.objects.create(**common, card_no=card["no"], post_order=position, post_at=now,
                                        status=PackageDelivery.Status.SENT)
-        _post_awareness(org, card)
+        if teams_bot.private_ready(org, member):
+            teams_bot.send_awareness_card(org, member, card)
+        elif not is_hospital(org):  # a hospital's card depends on the job: theirs is on their page
+            _post_awareness(org, card)
         result["sent_now"] = 1
     start = max([now] + [r.post_at for r in rows if r.status == PackageDelivery.Status.SCHEDULED])
-    slots = within_trial(org, post_times(start, len(todo), schedule_of(org), _tz_offset(org)))
+    slots = within_trial(org, post_times(start, len(todo), schedule_of(org, member), _tz_offset(org)))
     for (position, card), when in zip(todo, slots):
         PackageDelivery.objects.create(**common, card_no=card["no"], post_order=position, post_at=when)
         result["scheduled"] += 1
@@ -510,7 +593,9 @@ def deliver_due(org: Organization, member: AIDLUser | None = None) -> int:
     rows = list(rows)
     PackageDelivery.objects.filter(pk__in=[r.pk for r in rows]).update(status=PackageDelivery.Status.SENT)
     from . import teams_bot
+    from .editions import is_hospital
 
+    hospital, waiting = is_hospital(org), {}
     for no in sorted({r.card_no for r in rows}):
         card = card_by_no(no)
         if card is None:
@@ -519,8 +604,12 @@ def deliver_due(org: Organization, member: AIDLUser | None = None) -> int:
         private, channel = teams_bot.split_people(org, members)
         for member in private:
             teams_bot.send_awareness_card(org, member, card)
-        if channel or not members:  # the rest, as before: one post in the channel
+        if hospital:
+            waiting.update({m.pk: m for m in channel})
+        elif channel or not members:  # the rest, as before: one post in the channel
             _post_awareness(org, card)
+    if waiting and member is None:  # with `member` they are looking at their page already
+        _post_todays_cards(org, list(waiting.values()))
     return len(rows)
 
 
@@ -692,7 +781,7 @@ def welcome_one(org: Organization, member: AIDLUser, note: str = "") -> None:
         teams_bot.send_welcome(org, member, note)
     else:
         post(org, f"Welcome to your AI Driving Licence, {(member.full_name or 'there').split()[0]}",
-             "One short card at a time, about 10 minutes.", button=("Let's go →", card_link(org, "me/")), mention=[member])
+             "Create your licence, learn the rules, agree, and it becomes valid. It takes about 10 minutes.", button=("Let's go →", card_link(org, "me/")), mention=[member])
     email(member, "Your AI Driving Licence",
           f"{note}You've joined {org.name}'s AI Driving Licence programme. It takes about 10 minutes.", "me/")
 
@@ -815,6 +904,7 @@ def dispatch(org: Organization) -> dict:
         return out
     out["trial_closed"] = close_trial(org)
     out["cards"] = deliver_due(org)
+    out["traffic_light"] = announce_traffic_light(org)
     out["policy"] = announce_policy(org, sorted(_due_policy(org)))
     out["awareness"] = post_policy_awareness(org)
     out["reminders"] = send_reminders(org)

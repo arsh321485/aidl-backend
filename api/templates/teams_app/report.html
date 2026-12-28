@@ -1,0 +1,20 @@
+{% extends "teams_app/screen.html" %}
+{% block title %}Report a problem · AIDL{% endblock %}
+{% block panel %}
+{% if done %}
+<h1>Reported</h1>
+<p><b>{{ done }}</b></p>
+<p style="margin-top:8px">{{ after }}</p>
+{% else %}
+<h1>Report a problem</h1>
+<p>Honest mistakes happen. Reporting early helps everyone.</p>
+{% endif %}
+<div class="kc sect" style="max-width:760px"><div class="in" style="padding-block:4px">{% for s in steps %}<div class="kl"{% if forloop.first %} style="border:0"{% endif %}><span class="sq" aria-hidden="true">{{ s.icon }}</span><span><b>{{ s.title }}</b><br>{{ s.text }}</span></div>{% endfor %}</div></div>
+{% if not done %}
+<form method="post" class="sect" style="max-width:760px">{% csrf_token %}
+  <h3>What happened?</h3><p class="muted">{{ no_details }}</p>
+  {% for k in kinds %}<button class="qa" name="kind" value="{{ k.key }}"><span class="sq" aria-hidden="true">{{ k.icon }}</span><span>{{ k.text }}</span></button>{% endfor %}
+</form>
+{% endif %}
+<div class="row top"><a class="btn{% if done %} go{% endif %}" href="{% url 'teams-app-me' %}">Back</a></div>
+{% endblock %}

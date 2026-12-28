@@ -1,0 +1,22 @@
+{% extends "teams_app/screen.html" %}
+{% block title %}Approved tools · AIDL{% endblock %}
+{% block panel %}
+<h1>Approved tools</h1>
+<p>{% if listed %}The AI tools you may use at {{ org.name }}, and the most sensitive data each one is approved for.{% else %}{{ org.name }} hasn't listed its AI tools yet.{% endif %}</p>
+{% if tools %}
+<div class="field sect" style="margin-bottom:0"><label for="find">Can I use this tool?</label><input id="find" type="search" placeholder="Type its name" autocomplete="off"></div>
+<ul class="ppl" id="tools">{% for t in tools %}<li><div class="who1"><b>{{ t.name }}</b></div><span class="st ok" style="white-space:normal">{{ t.limit }}</span></li>{% endfor %}</ul>
+{% endif %}
+<p class="notebox" role="status" id="other">Any other tool: ask for approval first.</p>
+<div class="row top"><a class="btn go" href="{% url 'teams-app-request' %}">Request an app</a><a class="btn" href="{% url 'teams-app-me' %}">Back</a></div>
+{% endblock %}
+{% block script %}{% if tools %}<script>
+(function () {
+  var find = document.getElementById("find"), note = document.getElementById("other");
+  find.addEventListener("input", function () {
+    var q = find.value.trim().toLowerCase(), shown = 0;
+    document.querySelectorAll("#tools li").forEach(function (li) { var ok = li.querySelector("b").textContent.toLowerCase().indexOf(q) >= 0; li.hidden = !ok; li.style.display = ok ? "" : "none"; shown += ok; });
+    note.textContent = shown ? "Any other tool: ask for approval first." : "That tool isn't approved. Ask for approval before you use it.";
+  });
+})();
+</script>{% endif %}{% endblock %}

@@ -1,84 +1,109 @@
-{% extends "teams_app/base.html" %}
+{% extends "teams_app/screen.html" %}
 {% block title %}My AI Driving Licence · AIDL{% endblock %}
-{% block body %}
-{% if welcome %}
-<section class="box">
-  <h1>👋 Hi {{ first }}, welcome to your AI Driving Licence</h1>
-  <p class="muted" style="margin-top:6px">{{ org.name }} · AI Driving Licence programme · {{ org.plan|upper }}</p>
-  <p>{{ org.name }} uses AI every day. AIDL helps you use it safely and confidently, one short card at a time.</p>
-  <div class="grid2" style="margin:12px 0">
-    <div><b>Takes</b><br>About 10 min</div>
-    <div><b>You get</b><br>AI Driving Licence</div>
-    <div><b>After that</b><br>{{ cadence }}</div>
-  </div>
-  <h3>Your route today</h3>
-  <div class="list">
-    {% if policy_count %}<div>📜 <b>{{ org.name }} policy</b> · {{ policy_count }} short card{{ policy_count|pluralize }} to agree to</div>{% endif %}
-    <div>🚦 <b>Traffic Light Check</b> · what's safe to paste</div>
-    <div>📖 <b>The Highway Code</b> · 5 everyday rules</div>
-  </div>
-  <form method="post" action="{% url 'teams-app-me-action' %}" class="row" style="margin-top:14px">
-    {% csrf_token %}<input type="hidden" name="action" value="start">
-    <button class="btn go">Let's go →</button>
-    {% if not user.avatar_data %}<a class="btn" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a>{% endif %}
-  </form>
-  <p class="muted" style="margin-top:12px">🔒 Your progress is private to you and your AIDL admin.</p>
-</section>
+{% block style %}<style>
+.rt { list-style:none; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:#2b2a24; color:#fff; border:3px solid var(--ink); font:700 14px/1.25 var(--ui); margin:0 0 18px; padding:0; } .rt li { padding:9px 4px 13px; text-align:center; border-bottom:4px dashed #77724f; overflow-wrap:anywhere; } .rt small { display:block; font-weight:500; font-size:13px; color:#d9d1b4; } .rt .on { background:var(--yellow); color:var(--ink); border-color:var(--ink); } .rt .on small { color:var(--ink); } .rt .at { box-shadow:inset 0 0 0 3px #fff; }
+.w { max-width:680px; } img.lic { display:block; width:100%; height:auto; }
+.pbar { height:16px; border:2px solid var(--ink); background:#fff; } .pbar i { display:block; height:100%; background:var(--green); }
+.spin { width:34px; height:34px; border:4px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin 1s linear infinite; flex:none; } @keyframes spin { to { transform:rotate(360deg); } }
+@media (max-width:560px) { .rt { font-size:12px; } .rt small { font-size:11px; } .rt li { padding-inline:2px; overflow-wrap:normal; hyphens:auto; } }
+</style>{% endblock %}
+{% block panel %}
+<ol class="rt" aria-label="Your route">{% for s in route %}<li class="{% if s.done %}on{% endif %}{% if s.at %} at{% endif %}"{% if s.at %} aria-current="step"{% endif %}>{{ s.title }}<small>{{ s.sub }}</small></li>{% endfor %}</ol>
+
+{% if stage == "welcome" %}
+<h1>Hi {{ first }}, welcome to your AI Driving Licence</h1>
+<p>{{ org.name }} uses AI every day. AIDL helps you use it safely, one short card at a time.</p>
+<ol class="stepl">
+  <li><span class="dm on" aria-hidden="true"><b>1</b></span><div><b>Create your licence.</b><small>Pick an avatar and get a provisional licence.</small></div></li>
+  <li><span class="dm on" aria-hidden="true"><b>2</b></span><div><b>Learn the rules.</b><small>Read the Traffic Light Check{% if policy_count %}, the Highway Code and {{ policy_count }} policy card{{ policy_count|pluralize }}{% else %} and the Highway Code{% endif %}.</small></div></li>
+  <li><span class="dm on" aria-hidden="true"><b>3</b></span><div><b>Agree, and it becomes valid.</b><small>A few cards have one quick question.</small></div></li>
+</ol>
+<p style="margin-top:14px">It takes about 10 minutes.</p>
+<form method="post" action="{% url 'teams-app-me-action' %}" class="row top">
+  {% csrf_token %}<button class="btn go" name="action" value="start">{% if user.avatar_data %}Let's go{% else %}Create my licence{% endif %}</button>
+  {% if not user.avatar_data %}<button class="btn" name="action" value="later">Read the rules first</button>{% endif %}
+</form>
+<p class="muted" style="margin-top:14px">Your progress is private to you and your AIDL admin.</p>
+
 {% else %}
 
-{% if progress.total %}
-<section class="box flat" id="my-progress">
-  <h2>{% if progress.complete %}🎉 All caught up{% else %}Your progress{% endif %}</h2>
-  <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.percent }}" aria-label="Cards acknowledged"
-       style="height:16px;border:2px solid var(--ink);background:#fff"><div style="height:100%;width:{{ progress.percent }}%;background:var(--green)"></div></div>
-  <p style="margin:6px 0 0"><b>{{ progress.percent }}%</b> · {{ progress.done }} of {{ progress.total }} cards acknowledged{% if progress.pending %} · {{ progress.pending }} pending{% endif %}</p>
+{% if status == "ON_HOLD" and step %}
+<div class="notebox" id="licence-step" style="margin:0 0 18px"><p>Your licence is on hold</p><p style="font-weight:500">{{ step.text }}</p></div>
+{% endif %}
+
+{% if stage == "avatar" or step.avatar %}
+{% if wait %}
+<section id="avatar-wait" role="status">
+  <div class="row" style="flex-wrap:nowrap;gap:14px"><div class="spin" aria-hidden="true"></div>
+    <div><h1>Waiting for your avatar…</h1><p>Make and save your avatar in the other tab, then come back here. Your licence shows by itself.</p></div></div>
+  <p id="avatar-none" class="notebox" hidden>Your avatar isn't saved yet. Finish it in the other tab, or open the avatar page again.</p>
+  <div class="row top"><button class="btn go" type="button" id="avatar-done">I've made it</button><a class="btn" href="{{ avatar_url }}" target="_blank" rel="noopener">Open the avatar page again</a></div>
+</section>
+{% else %}
+<section id="avatar-start">
+  <h1>{% if stage == "avatar" %}Create your licence{% else %}Every card is done{% endif %}</h1>
+  <p>{% if stage == "avatar" %}Pick an avatar for your licence. It takes about a minute, and you get a provisional licence straight away.{% else %}{{ step.text }}{% endif %}</p>
+  <div class="row top"><a class="btn go" id="avatar-go" href="{{ avatar_url }}" target="_blank" rel="noopener">Create my avatar</a>
+  {% if stage == "avatar" %}<form method="post" action="{% url 'teams-app-me-action' %}">{% csrf_token %}<button class="btn" name="action" value="later">Read the rules first</button></form>{% endif %}</div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if provisional and fresh %}
+<section style="margin-bottom:26px"><h1>Your provisional licence</h1>
+<p>This is your provisional licence, {{ first }}. The L means you are still learning. It becomes valid once you have read the road rules{% if policy_count %} and agreed to {{ policy_count }} policy card{{ policy_count|pluralize }}{% endif %}.</p>
+<div class="w" style="margin-top:14px"><img class="lic" src="{{ provisional }}" alt="Your provisional AI Driving Licence"></div></section>
+{% endif %}
+
+{% if card %}
+<section class="w" id="card">
+  {% if card.waiting %}
+  <h1>Your next card is on its way</h1>
+  <p>Your AIDL admin is approving it for {{ org.name }}. It appears here as soon as it's approved, so there's nothing to do until then.</p>
+  {% else %}
+  <p class="muted">{{ card.label }}{% if card.place %}, {{ card.place|lower }}{% endif %}</p>
+  <h1 style="margin-bottom:10px">{{ card.title }}</h1>
+  {% if card.note %}<p class="notebox" style="margin:0 0 12px">{{ card.note }}</p>{% endif %}
+  {% if card.changed %}<div class="kc" style="margin-bottom:12px"><div class="in"><h3>What changed</h3><ul style="margin:6px 0 0;padding-left:20px">{% for x in card.changed %}<li>{{ x }}</li>{% endfor %}</ul></div></div>{% endif %}
+  <img class="card" src="{{ card.image }}" alt="{{ card.title }}">
+  {% if card.check %}
+  <div class="qz"><h3><span class="sq" aria-hidden="true">{{ card.check.icon }}</span><span><small>Quick check</small>{{ card.check.question }}</span></h3>
+    {% if card.check.passed %}<p class="qw" role="status"><b>Correct.</b> {{ card.check.why }}</p>
+    {% else %}
+    <form method="post" action="{% url 'teams-app-me-action' %}">{% csrf_token %}<input type="hidden" name="action" value="check"><input type="hidden" name="item" value="{{ card.check.item }}">
+      {% for o in card.check.options %}<button class="qa{% if o.wrong %} bad{% endif %}" name="choice" value="{{ o.i }}"{% if o.wrong %} disabled{% endif %}><i aria-hidden="true"></i>{{ o.text }}</button>{% endfor %}</form>
+    <p class="qw" role="status">{% if card.check.tried %}<b>Not that one.</b> {{ card.check.why }} Try again.{% else %}Choose an answer to continue.{% endif %}</p>
+    {% endif %}</div>
+  {% endif %}
+  {% if not card.check or card.check.passed %}
+  <form method="post" action="{% url 'teams-app-me-action' %}" class="row top">{% csrf_token %}<input type="hidden" name="action" value="{{ card.action }}">{% if card.n %}<input type="hidden" name="n" value="{{ card.n }}">{% endif %}<input type="hidden" name="version" value="{{ card.version }}">
+    <button class="btn go">{{ card.button }}</button></form>
+  {% if card.action == "agree" %}<p class="muted" style="margin-top:8px">Your agreement is time-stamped and saved to your AIDL record.</p>{% endif %}
+  {% endif %}
+  {% endif %}
+  {% if last_card %}<p class="muted" style="margin-top:12px">{{ last_card }}</p>{% endif %}
 </section>
 {% endif %}
 
-{% if step and not step.avatar %}
-<section class="box" id="licence-step">
-  <h2>{{ step.title }}</h2>
-  <p style="margin:0">{{ step.text }}</p>
-</section>
-{% elif step %}
-<section class="box" id="avatar-start">
-  <h2>{{ step.title }}</h2>
-  <p>{{ step.text }}</p>
-  <div class="row"><a class="btn go" id="avatar-go" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Create my avatar</a></div>
-</section>
-<section class="box" id="avatar-wait" role="status" hidden>
-  <div class="row" style="flex-wrap:nowrap;gap:14px">
-    <div class="spin" aria-hidden="true"></div>
-    <div><h2>⏳ Waiting for your avatar…</h2>
-      <p>Make and save your avatar in the other tab, then come back here. Your licence shows by itself.</p>
-      <p id="avatar-none" hidden><b>Your avatar isn't saved yet.</b> Finish it in the other tab, or open the avatar page again.</p></div>
-  </div>
-  <div class="row" style="margin-top:6px">
-    <button class="btn ok" type="button" id="avatar-done">✅ I've made it</button>
-    <a class="btn" href="{{ avatar_url }}" target="_blank" rel="noopener">🎨 Open the avatar page again</a>
-  </div>
-</section>
-<style>
-  .spin { width:34px; height:34px; border:4px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin 1s linear infinite; flex:none; }
-  @keyframes spin { to { transform:rotate(360deg); } }
-  @media (prefers-reduced-motion:reduce) { .spin { animation-duration:6s; } }
-</style>
-{% endif %}
-
-{% if licence %}
-<section class="box done">
-  <h1>🎉 You're road-ready, {{ first }}!</h1>
-  <p class="muted" style="margin-top:6px">Traffic Light, Highway Code and every policy card agreed.</p>
-  <p>Here's your AI Driving Licence{% if user.licence_expires_at %}, valid till <b>{{ user.licence_expires_at|date:"j F Y" }}</b>{% endif %}.</p>
-  <img class="lic" src="{{ licence.image }}" alt="AI Driving Licence {{ user.licence_number }}">
-  <div class="row" style="margin-top:14px">
-    <a class="btn go" href="{{ licence.download }}">📥 Download licence</a>
+{% if stage == "licence" and licence %}
+<section>
+  {% if status == "EXPIRED" %}
+  <h1>Time to renew your licence</h1>
+  <p>This licence expired on {{ until|date:"j F Y" }}. {% if expired_can_renew %}Agree to your policy cards again to renew it.{% else %}Your admin needs to choose a plan before you can renew it.{% endif %}</p>
+  {% if expired_can_renew %}<form method="post" action="{% url 'teams-app-me-action' %}" class="row top">{% csrf_token %}<button class="btn go" name="action" value="renew">Renew my licence</button></form>{% endif %}
+  {% else %}
+  <h1>You're road-ready, {{ first }}!</h1>
+  <p>Well done. Your licence is valid.{% if until %} It runs until <b>{{ until|date:"j F Y" }}</b>.{% endif %}</p>
+  {% endif %}
+  <div class="w" style="margin-top:14px"><img class="lic" src="{{ licence.image }}" alt="AI Driving Licence {{ user.licence_number }}"></div>
+  <div class="row top">
+    <a class="btn{% if status != 'EXPIRED' and not awareness %} go{% endif %}" href="{{ licence.download }}">Download licence</a>
     <a class="btn" href="{{ licence.share }}" target="_blank" rel="noopener">{% include "licence/_brand.html" with brand="linkedin" %}Share on LinkedIn</a>
     {% if licence.rewards %}<a class="btn" href="{{ licence.rewards }}" target="_blank" rel="noopener">🎁 Your rewards</a>{% endif %}
     <details class="pop">
       <summary class="btn">📤 Share</summary>
       <div class="list">
-        <div><b>Copy your link</b><br>{{ licence.link }}</div>
+        <div style="overflow-wrap:anywhere"><b>Copy your link</b><br>{{ licence.link }}</div>
         <div class="row">
           <a class="btn" href="{{ licence.share_x }}" target="_blank" rel="noopener">{% include "licence/_brand.html" with brand="x" %}Post on X</a>
           <a class="btn" href="{{ licence.share_facebook }}" target="_blank" rel="noopener">{% include "licence/_brand.html" with brand="facebook" %}Facebook</a>
@@ -87,112 +112,72 @@
       </div>
     </details>
   </div>
-  <div class="row" style="margin-top:8px">{% include "teams_app/_menu.html" %}</div>
-  <p class="muted" style="margin-top:12px">🗓 {% if licence.next %}Your next card arrives {{ licence.next.post_at|date:"j F Y" }}.{% else %}Your next card is on its way.{% endif %} Keep the Traffic Light and Highway Code cards handy.</p>
 </section>
 {% endif %}
 
-{% for c in policy %}
-<section class="box">
-  <p class="muted"><b>Policy card · {{ c.icon }} {{ c.title }}</b> · {{ org.name }} AI policy</p>
-  <img class="card" src="{{ c.image }}" alt="Policy card: {{ c.title }}">
-  <form method="post" action="{% url 'teams-app-me-action' %}" style="margin-top:12px">
-    {% csrf_token %}<input type="hidden" name="action" value="agree"><input type="hidden" name="n" value="{{ c.n }}"><input type="hidden" name="version" value="{{ c.version }}">
-    <button class="btn ok">✅ I agree</button>
-  </form>
-  <p class="muted" style="margin-top:8px">Your agreement is time-stamped and saved to your AIDL record.</p>
-  {% if last_card %}<p class="muted" style="margin:10px 0 0">{{ last_card }}</p>{% endif %}
+{% if awareness %}
+<section class="w sect" id="awareness">
+  <p class="muted">{{ awareness.label }}{% if awareness_more %}, {{ awareness_more }} more after this one{% endif %}</p>
+  <h2>{{ awareness.title }}</h2>
+  <img class="card" src="{{ awareness.image }}" alt="{{ awareness.title }}">
+  {% if awareness.no %}<form method="post" action="{% url 'teams-app-card' awareness.no %}" class="row top">{% csrf_token %}<button class="btn go">Got it</button></form>
+  {% else %}<form method="post" action="{% url 'teams-app-me-action' %}" class="row top">{% csrf_token %}<input type="hidden" name="action" value="paw"><input type="hidden" name="id" value="{{ awareness.id }}"><button class="btn go">Got it</button></form>{% endif %}
 </section>
-{% endfor %}
-
-{% if waiting %}
-<section class="box">
-  <h2>⏳ Your next card is on its way</h2>
-  <p>Your AIDL admin is approving it for {{ org.name }}. It appears here as soon as it's approved, so there's nothing to do until then.</p>
-</section>
-{% elif traffic %}
-<section class="box">
-  <p class="muted"><b>🚦 Traffic Light Check</b> · Before you paste anything</p>
-  <img class="card" src="{{ traffic }}" alt="Traffic Light Check">
-  <form method="post" action="{% url 'teams-app-me-action' %}" style="margin-top:12px">
-    {% csrf_token %}<input type="hidden" name="action" value="traffic_light">
-    <button class="btn ok">Got it. Next: The Highway Code →</button>
-  </form>
-  {% if last_card %}<p class="muted" style="margin:10px 0 0">{{ last_card }}</p>{% endif %}
-</section>
-{% elif highway %}
-<section class="box">
-  <p class="muted"><b>📖 The Highway Code</b> · Section A · Learner Rules</p>
-  <img class="card" src="{{ highway }}" alt="The Highway Code">
-  <form method="post" action="{% url 'teams-app-me-action' %}" style="margin-top:12px">
-    {% csrf_token %}<input type="hidden" name="action" value="highway_code">
-    <button class="btn ok">Got it. Get my licence →</button>
-  </form>
-  {% if last_card %}<p class="muted" style="margin:10px 0 0">{{ last_card }}</p>{% endif %}
-</section>
-{% elif stage == "policy" %}
-<section class="box">
-  <h2>📜 One more step for your licence</h2>
-  <p>Agree to the policy card{{ policy|length|pluralize }} above and your AI Driving Licence is issued.</p>
-</section>
+{% elif stage == "licence" and licence and status == "ACTIVE" %}
+<p class="sect">{% if next_at %}You're up to date. Your next card arrives on {{ next_at|date:"l j F" }} at {{ next_at|date:"H:i" }}.{% else %}You're up to date. Your next card is on its way.{% endif %}</p>
 {% endif %}
 
-{% for c in awareness %}
-<section class="box">
-  <p class="muted"><b>AI awareness · {{ c.icon }} {{ c.title }}</b></p>
-  <img class="card" src="{{ c.image }}" alt="{{ c.title }}">
-  <form method="post" action="{% url 'teams-app-me-action' %}" style="margin-top:12px">
-    {% csrf_token %}<input type="hidden" name="action" value="paw"><input type="hidden" name="id" value="{{ c.id }}">
-    <button class="btn ok">✅ Got it</button>
-  </form>
+{% if step and not step.avatar and status != "ON_HOLD" %}
+<section class="sect" id="licence-step"><h3>{{ step.title }}</h3><p>{{ step.text }}</p></section>
+{% endif %}
+{% if progress.total %}
+<section class="sect" id="my-progress">
+  <h3>{% if progress.complete %}All caught up{% else %}Your progress{% endif %}</h3>
+  <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.percent }}" aria-label="Cards acknowledged" style="margin-top:8px"><i style="width:{{ progress.percent }}%"></i></div>
+  <p style="margin-top:6px"><b>{{ progress.percent }}%</b> · {{ progress.done }} of {{ progress.total }} cards acknowledged{% if progress.pending %} · {{ progress.pending }} pending{% endif %}</p>
 </section>
-{% endfor %}
-
+{% endif %}
 {% if history %}
-<section class="box flat" id="my-cards">
-  <details>
-    <summary><b>Cards you've done ({{ history|length }})</b> · look one up again</summary>
-    <div class="list">
-      {% for h in history %}
-      <div><p class="muted" style="margin:0 0 6px"><b>{{ h.title }}</b> · ✅ {{ h.at|date:"j M Y" }}</p>
-        <img class="card" loading="lazy" src="{{ h.image }}" alt="{{ h.title }}"></div>
-      {% endfor %}
-    </div>
+<section class="sect" id="my-cards">
+  <details class="fold"><summary><b>Cards you've done ({{ history|length }})</b></summary>
+    <p class="muted">{{ history|length }} earlier card{{ history|length|pluralize }}, open to read again.</p>
+    <div class="list w">{% for h in history %}<div><p class="muted" style="margin:0 0 6px"><b>{{ h.title }}</b>, {{ h.at|date:"j M Y" }}</p><img class="card" loading="lazy" src="{{ h.image }}" alt="{{ h.title }}"></div>{% endfor %}</div>
   </details>
 </section>
 {% endif %}
 {% endif %}
+<div class="row sect" style="border-top:2px solid var(--ink);padding-top:14px">
+  {% if tools %}<a class="btn" href="{% url 'teams-app-tools' %}">Approved tools</a>{% endif %}
+  <a class="btn" href="{% url 'teams-app-report' %}">Report a problem</a>
+  {% if stage != "welcome" %}{% include "teams_app/_menu.html" %}{% endif %}
+</div>
 {% endblock %}
-{% block script %}{% if not welcome and step %}
+{% block script %}{% if stage != "welcome" and step or stage == "avatar" %}
 <script>
 // Until the licence is here: look now and then whether something changed (a card approved or done elsewhere, the avatar
 // saved, a seat freed) and show it. Nothing is asked while this tab is hidden.
 (function () {
-  var state = "{{ state|escapejs }}", timer = 0, started = Date.now(), waiting = false;
-  var start = document.getElementById("avatar-start"), wait = document.getElementById("avatar-wait");
-  var none = document.getElementById("avatar-none");
+  var state = "{{ state|escapejs }}", timer = 0, started = Date.now(), waiting = {{ wait|yesno:"true,false" }};
+  var go = document.getElementById("avatar-go"), done = document.getElementById("avatar-done"), none = document.getElementById("avatar-none");
   function later() {
     clearTimeout(timer);
     if (!document.hidden) timer = setTimeout(ask, waiting ? 4000 : Date.now() - started < 180000 ? 10000 : 30000);
   }
+  function show() { if (waiting) location.href = location.pathname; else location.reload(); }
   function ask(clicked) {
     clearTimeout(timer);
     fetch("{% url 'teams-app-me-status' %}", { credentials: "same-origin" }).then(function (r) {
       if (r.status === 403) { if (clicked === true) location.reload(); return; }   // signed out
       if (!r.ok) throw new Error(r.status);
       return r.json().then(function (d) {
-        if (d.state !== state) { location.reload(); return; }
+        if (d.state !== state) { show(); return; }
         if (clicked === true && none) none.hidden = false;
         later();
       });
     }).catch(later);
   }
-  if (start) {
-    document.getElementById("avatar-go").addEventListener("click", function () {
-      setTimeout(function () { start.hidden = true; wait.hidden = false; waiting = true; later(); }, 0);   // after the tab opens
-    });
-    document.getElementById("avatar-done").addEventListener("click", function () { ask(true); });
-  }
+  if (go) go.addEventListener("click", function () { setTimeout(function () { location.href = location.pathname + "?wait=1"; }, 0); });   // after the tab opens
+  if (done) done.addEventListener("click", function () { ask(true); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(timer); else ask(); });
   later();
 })();

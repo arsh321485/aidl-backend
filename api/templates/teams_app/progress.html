@@ -1,0 +1,47 @@
+{% extends "teams_app/screen.html" %}
+{% block title %}Progress · AIDL{% endblock %}
+{% block style %}<style>
+.trip { position:relative; height:64px; margin:16px 0; background:#2b2a24; border:3px solid var(--ink); overflow:hidden; } .trip::before { content:""; position:absolute; inset:auto 0 14px; height:5px; background:repeating-linear-gradient(90deg,#fff 0 30px,transparent 30px 52px); } .trip::after { content:""; position:absolute; inset:0 0 0 auto; width:56px; background:repeating-conic-gradient(#fff 0 25%,#14140f 0 50%) 0 0/20px 20px; }
+.trip i { position:absolute; bottom:8px; width:92px; } .trip svg { display:block; width:100%; } .trip b { position:absolute; right:68px; top:5px; font:400 22px/1 var(--disp); color:var(--yellow); } .trip b.lf { right:auto; left:12px; }
+.stg { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:12px; } .stg a { display:flex; flex-direction:column; gap:5px; padding:12px; background:#fff; border:3px solid var(--ink); color:var(--ink); line-height:1.25; text-decoration:none; } .stg a:hover { background:#fffbe9; }
+.stg strong { font:400 32px/1 var(--disp); } .stg span { font-weight:700; font-size:15px; flex:1; } .stg i { display:block; height:12px; background:var(--soft); border:2px solid var(--ink); } .stg u { display:block; height:100%; background:var(--yellow); } .stg .s-valid u { background:var(--green); } .stg .s-expired u { background:#e23a2e; } .stg .s-hold u { background:#ff8a00; }
+.stg [aria-current], .stg [aria-current]:hover { background:var(--ink); color:#fff; } .stg [aria-current] small { color:#e6dfc4; } .stg [aria-current] i { background:#55523f; border-color:#fff; }
+.bars { list-style:none; margin:10px 0 0; padding:0; } .bars li { display:grid; grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.5em; gap:12px; align-items:center; padding:7px 0; border-top:1px solid var(--line); font-size:15px; } .bars li > span:last-child { text-align:right; font-weight:700; white-space:nowrap; } .bar { height:16px; background:var(--soft); } .bar i { display:block; height:100%; background:var(--yellow); border:2px solid var(--ink); }
+@media (min-width:900px) { .stg:has(a:nth-child(6)) { grid-template-columns:repeat(3,minmax(0,1fr)); } .stg:has(a:nth-child(7)) { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (max-width:560px) { .stg { grid-template-columns:minmax(0,1fr); } .stg a { display:grid; grid-template-columns:56px minmax(0,1fr); gap:4px 10px; align-items:center; } .stg strong { grid-row:1/4; font-size:28px; } .bars li { grid-template-columns:minmax(0,1fr) auto; } .bars .bar { grid-column:1/-1; grid-row:2; } }
+</style>{% endblock %}
+{% block panel %}
+<h1>{{ valid }} of {{ total }} hold{% if valid == 1 %}s{% endif %} a valid licence</h1>
+{% if lead %}<p>{{ lead }}. You see only the people in your department.</p>{% elif not started %}<p>The programme hasn't started yet.</p>{% endif %}
+<div class="trip" role="img" aria-label="{{ pct }}% of the team hold a valid licence"><i style="left:calc((100% - 150px) * {{ pct }} / 100)"><svg viewBox="0 0 156 74"><path d="M4 52V32q2-8 14-9l16-19q3-4 10-4h44q8 0 13 6l16 19 24 5q9 2 9 11v11z" fill="#e23a2e" stroke="#14140f" stroke-width="4" stroke-linejoin="round"/><path d="M42 23 55 8h15v15zM78 23V8h14l13 15z" fill="#eaf4fb" stroke="#14140f" stroke-width="3"/><circle cx="38" cy="54" r="13"/><circle cx="38" cy="54" r="5" fill="#fff"/><circle cx="116" cy="54" r="13"/><circle cx="116" cy="54" r="5" fill="#fff"/></svg></i><b{% if pct > 60 %} class="lf"{% endif %}>{{ pct }}%</b></div>
+{% if not lead and departments %}<form method="get" class="cols"><div class="field"><label for="dep">Department</label><select id="dep" name="dep"><option value="">All departments</option>{% for d in departments %}<option{% if d == dep %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></div><div><button class="btn">Show</button></div></form>{% endif %}
+<p class="muted" style="margin-top:14px">Choose a stage to see who is in it.</p>
+<nav class="stg" aria-label="Stages">{% for c in counts %}<a class="s-{{ c.key }}" href="?stage={% if c.key != stage %}{{ c.key }}{% endif %}&amp;dep={% if not lead %}{{ dep|urlencode }}{% endif %}#who"{% if c.key == stage %} aria-current="true"{% endif %}><strong>{{ c.n }}</strong><span>{{ c.label }}</span><i aria-hidden="true"><u style="width:{{ c.pct }}%"></u></i><small>{{ c.pct }}% of team</small></a>{% endfor %}</nav>
+
+<h3 class="sect" id="who">{{ stage_label }}: {{ list.total }} {{ list.total|pluralize:"person,people" }}</h3>
+{% if list.rows %}<ul class="ppl" style="margin-top:8px">{% for r in list.rows %}<li><span class="av" aria-hidden="true">{% if r.avatar %}<img src="data:image/png;base64,{{ r.avatar }}" alt="">{% else %}{{ r.initials }}{% endif %}</span>
+  <div class="who1"><b>{{ r.name }}</b><small>{{ r.text }}{% if r.awareness %}. {{ r.awareness.0 }} of {{ r.awareness.1 }} awareness card{{ r.awareness.1|pluralize }}{% if r.awareness.2 %}, {{ r.awareness.2 }} overdue{% endif %}{% endif %}{% if r.ai.ai_total %}. {{ r.ai.ai_done }} of {{ r.ai.ai_total }} AI-policy cards{% endif %}</small></div>
+  {% if r.check %}<a class="btn sm" href="{{ r.check }}" target="_blank" rel="noopener" aria-label="Check {{ r.name }}'s licence">Check licence</a>{% endif %}</li>{% endfor %}</ul>
+{% if list.pages > 1 %}<div class="pgr">{% if list.prev %}<a class="btn sm" href="?stage={{ stage }}&amp;dep={{ dep|urlencode }}&amp;page={{ list.prev }}#who">Back</a>{% else %}<span></span>{% endif %}<span>{{ list.from }} to {{ list.to }} of {{ list.total }}</span>{% if list.next %}<a class="btn sm" href="?stage={{ stage }}&amp;dep={{ dep|urlencode }}&amp;page={{ list.next }}#who">Next</a>{% else %}<span></span>{% endif %}</div>{% endif %}
+{% else %}<p class="muted" style="margin-top:6px">Nobody here.</p>{% endif %}
+{% if can.can_send and started and behind %}<form method="post" action="{% url 'teams-app-admin-action' %}" class="row top">{% csrf_token %}<input type="hidden" name="action" value="remind"><button class="btn go">Remind {{ behind }} {{ behind|pluralize:"person,people" }}</button></form>{% endif %}
+
+{% if groups %}<h3 class="sect">Valid licences by group</h3><ul class="bars">{% for g in groups %}<li><span>{{ g.name }}</span><span class="bar" aria-hidden="true"><i style="width:{{ g.pct }}%"></i></span><span>{{ g.licensed }} of {{ g.people }}</span></li>{% endfor %}</ul>{% endif %}
+{% if by_department %}<h3 class="sect">Valid licences by department</h3><ul class="bars">{% for g in by_department %}<li><a href="?dep={{ g.name|urlencode }}">{{ g.name }}</a><span class="bar" aria-hidden="true"><i style="width:{{ g.pct }}%"></i></span><span>{{ g.licensed }} of {{ g.people }}</span></li>{% endfor %}</ul>{% endif %}
+
+{% if acks and acks.sent %}<h3 class="sect">Awareness cards</h3>
+<p>{{ acks.acked }} of {{ acks.sent }} acknowledged. This month: {{ acks.month_acked }} of {{ acks.month_sent }}.</p>
+{% if acks.overdue %}<ul class="ppl" style="margin-top:8px">{% for o in acks.overdue %}<li><div class="who1"><b>{{ o.name }}</b><small>Overdue: {{ o.title }}</small></div><form method="post" action="{% url 'teams-app-admin-action' %}">{% csrf_token %}<input type="hidden" name="action" value="remind_person"><input type="hidden" name="user_id" value="{{ o.user_id }}"><button class="btn sm" aria-label="Remind {{ o.name }}">Remind</button></form></li>{% endfor %}</ul>{% endif %}{% endif %}
+
+<h3 class="sect">Problems reported</h3>
+{% if reports.total %}<p class="muted">{{ reports.total }} report{{ reports.total|pluralize }} in total, {{ reports.open|length }} open.</p>
+{% if reports.open %}<ul class="ppl" style="margin-top:8px">{% for r in reports.open %}<li><div class="who1"><b>{{ r.text }}</b><small>{{ r.who }}{% if r.department %}, {{ r.department }}{% endif %}, {{ r.at|date:"j M Y, H:i" }}</small></div><form method="post" action="{% url 'teams-app-report-close' %}">{% csrf_token %}<input type="hidden" name="report_id" value="{{ r.id }}"><button class="btn sm">Mark as dealt with</button></form></li>{% endfor %}</ul>{% endif %}
+{% else %}<p class="muted">None yet. {% if hospital %}Staff{% else %}Your team{% endif %} can report a problem from their AIDL page in one tap.</p>{% endif %}
+
+{% if checks %}<h3 class="sect">Quick checks, right first time</h3><p class="muted">A low bar shows a rule that people find hard.</p>
+<ul class="bars">{% for c in checks %}<li><span>{{ c.title }}</span><span class="bar" aria-hidden="true"><i style="width:{{ c.pct }}%"></i></span><span>{{ c.first }} of {{ c.of }}</span></li>{% endfor %}</ul>{% endif %}
+
+<h3 class="sect">Who has agreed to what</h3>
+<p>Record for an audit: every person and card, with the version, the date they agreed and their quick check.</p>
+<div class="row top"><a class="btn" href="{% url 'teams-app-record' %}">Download the record</a></div>
+{% endblock %}

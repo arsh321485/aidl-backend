@@ -6020,6 +6020,7 @@ class TeamsWithoutBotTests(TestCase):
         self.assertIsNotNone(aup_store.card(self.org, 2))
         self.assertEqual(self.posts, [])                                                        # not started yet
 
+    @override_settings(POLICY_QUESTION_SET="classic")
     def test_approving_with_a_missing_answer_shows_it_and_saves_nothing(self):
         from . import aup_store
 
@@ -6060,6 +6061,14 @@ class TeamsWithoutBotTests(TestCase):
 
     # ---------- the programme, start to finish ----------
 
+    def _pass_quick_checks(self):
+        from . import aup_store, quick_checks
+
+        for item in ("traffic_light", *(aup_store.point_item(n) for n in aup_store.required_points(self.org))):
+            q = quick_checks._find(self.member, self.org, item)
+            if q is not None:
+                quick_checks.answer(self.member, self.org, item, q["ok"])
+
     def test_full_journey_from_start_to_licence_to_got_it(self):
         from . import aup_store
         from .models import PackageDelivery
@@ -6074,20 +6083,21 @@ class TeamsWithoutBotTests(TestCase):
         self.assertTrue(any(t.startswith("Welcome") for t in self._titles()))
         welcome = next(p for p in self.posts if p["subject"].startswith("Welcome"))
         self.assertEqual(welcome["mentions"][0]["mentioned"]["user"]["id"], self.member.microsoft_id)
-        self.assertEqual(sum(t.startswith("Policy card") for t in self._titles()), 14)
+        self.assertFalse(any(t.startswith("Policy card") for t in self._titles()))  # they follow on each person's page
         self.assertTrue(any(self.member.email in m.to for m in self.mail.outbox))
 
         page = me.get("/api/teams/app/me/").content.decode()
-        self.assertIn("Let's go", page)
-        me.post("/api/teams/app/me/action/", {"action": "start"})
+        self.assertIn("Create my licence", page)
+        me.post("/api/teams/app/me/action/", {"action": "later"})  # the rules first, the avatar at the end
         page = me.get("/api/teams/app/me/").content.decode()
         self.assertIn("Traffic Light Check", page)
-        self.assertIn("I agree", page)
+        self.assertNotIn("I agree", page)  # one card at a time
 
         # an out-of-date card is refused, then the current one counts
         resp = me.post("/api/teams/app/me/action/", {"action": "agree", "n": "1", "version": "P1-OLD"})
         self.assertIn("updated", resp["Location"])
         self.org.refresh_from_db()
+        self._pass_quick_checks()
         for n, ver in aup_store.required_points(self.org).items():
             me.post("/api/teams/app/me/action/", {"action": "agree", "n": str(n), "version": ver})
         self.member.refresh_from_db()
