@@ -8,8 +8,8 @@ Rules:
   channel they become a team member when the plan has a free seat;
   otherwise AIDL takes them out of the channel. In Teams the same rule is
   teams_channel.demoted (Welcome post and email, or out of the Team).
-- Any admin can remove a team member: they're taken out of the AIDL channel
-  and offboarded (licence suspended, cards stopped; a licence they earned
+- Any admin can remove a team member, and a department lead someone in their own department: they're taken out
+  of the AIDL channel and offboarded (licence suspended, cards stopped; a licence they earned
   keeps counting toward the plan — see plans.py).
 """
 
@@ -104,12 +104,16 @@ def remove_admin(org: Organization, by: AIDLUser, user_id: str) -> tuple[bool, s
 
 
 def remove_member(org: Organization, by: AIDLUser, user_id: str) -> tuple[bool, str]:
-    """Take a team member out of AIDL (any admin)."""
+    """Take a team member out of AIDL (any admin, or their department's lead)."""
+    from . import programme
     from .slack_onboarding import offboard_member
 
-    if by.role != AIDLUser.Role.ADMIN:
+    lead = programme.leads(by)
+    if str(by.organization_id) != str(org.pk) or not by.is_active or (by.role != AIDLUser.Role.ADMIN and not lead):
         return False, "Only AIDL admins can remove people."
     target = _target(org, user_id)
+    if target is not None and lead and target.department != lead:
+        return False, "That person isn't in your department."
     if target is None or target.role == AIDLUser.Role.ADMIN:
         return False, "That person isn't a team member."
     if target.slack_left_at:

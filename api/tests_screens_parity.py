@@ -6,7 +6,7 @@ import re
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -114,7 +114,7 @@ class LastCardAndLicenceStepTests(ScreensCase):
                     _dump(employee_flow.traffic(self.member, self.org)),
                     _dump(employee_flow.highway(self.member, self.org))]
 
-        self.assertTrue(all(LAST.format("license") in c for c in slack()))
+        self.assertTrue(all(LAST.format("licence") in c for c in slack()))
         self.assertEqual(self._me().count(LAST.format("licence")), 3)  # two policy cards and the Traffic Light Check
         self._finish(self.member)
         self.assertFalse(any("Was this your last card" in c for c in slack()))
@@ -218,6 +218,7 @@ class QuestionCardTests(ScreensCase):
         org.refresh_from_db()
         return q["section"], q, {"org": org, "a": aup_store.answers(org)}
 
+    @override_settings(POLICY_QUESTION_SET=aup_builder.AI)  # the questions _risky picks from
     def test_slack_shows_the_warning_then_the_sentence(self):
         n, q, x = self._risky()
         blocks = pcs.card_view(x["org"], n, x["a"], {})["blocks"]
@@ -279,22 +280,22 @@ class TrialCopyTests(TestCase):
         slack = _dump(pcs.topics_view(org, {}))
         with patch("api.teams_channel.dispatch_if_due"):
             page = _client(make_user(teams)).get("/api/teams/app/admin/policy/").content.decode()
-        self.assertIn("*🔒 Unlock with a paid plan*  ·  12 more topics", slack)
-        self.assertIn("🔒 Unlock with a paid plan · 12 more topics", page)
+        left = pc.trial_summary(org)["paid"]
+        self.assertIn(f"*🔒 Unlock with a paid plan*  ·  {left} more topics", slack)
+        self.assertIn(f"🔒 Unlock with a paid plan · {left} more topics", page)
         self.assertIn("Give your team the full AI policy", page)
         self.assertIn("Your Trial covers 2 topics. Basic and Advanced add:", page)
         for shown in (slack, page):
             self.assertIn("Upgrade to give your team the full AI policy.", shown)
             self.assertNotIn("essentials", shown)
-            self.assertNotIn("11 more", shown)
-        self.assertIn("topic 1 of 2", pcs.position(org, 5))
-        self.assertEqual(pcs.position(make_org(name="Paid", plan="basic"), 5), "point 5 of 14")
+        self.assertIn("topic 1 of 2", pcs.position(org, pc.free_topics(org)[0]))
+        self.assertEqual(pcs.position(make_org(name="Paid", plan="basic"), 5), f"point 5 of {aup_store.point_count(org)}")
         self.assertIn("2 of 2 policy cards approved.", self._sent(org))
 
     def _sent(self, org) -> str:
         a = aup_store.answers(org)
-        for n in pc.FREE_TOPICS:
+        for n in pc.free_topics(org):
             pc.approve(org, None, n, a, deliver=False)
-        text = _dump(pcs.sent_view(org, 5, {}))
+        text = _dump(pcs.sent_view(org, n, {}))
         self.assertNotIn("Send as many as you like", text)
         return text

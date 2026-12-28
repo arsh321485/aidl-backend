@@ -262,13 +262,12 @@ def _avatar_url(member: AIDLUser) -> str:
     return start_url(member)
 
 
-# Under every card while there's no licence yet: what the last one brings. {word}: "license" in Slack, "licence" on
-# AIDL's own pages.
+# Under every card while there's no licence yet: what the last one brings ({word} is always "licence").
 LAST_CARD = "⏳ Was this your last card? Your {word} comes next, right here."
 
 
 def _last_card(member: AIDLUser) -> list[dict]:
-    return [] if member.licence_issued else [_context(LAST_CARD.format(word="license"))]
+    return [] if member.licence_issued else [_context(LAST_CARD.format(word="licence"))]
 
 
 def cards_left(member: AIDLUser, org: Organization) -> int:
@@ -582,13 +581,17 @@ def begin(member: AIDLUser, later: bool = False) -> None:
                                               defaults={"organization_id": member.organization_id})
 
 
-def stage(member: AIDLUser, org: Organization) -> str:
+def stage(member: AIDLUser, org: Organization, *, rows: list | None = None, points: dict | None = None) -> str:
     """The step the employee is on (STAGES): the next thing they are missing.
 
     "avatar" only for someone who went through begin(), so the platforms without that step (they show the Traffic
     Light Check straight after their own Welcome page) carry on as before. Nobody who has read a card already goes
-    back to the Welcome or the avatar; without an avatar the licence card asks for it at the end."""
-    rows = list(Acknowledgement.objects.filter(user_id=str(member.pk)).values_list("item", "version"))
+    back to the Welcome or the avatar; without an avatar the licence card asks for it at the end.
+
+    `rows` [(item, version)] they agreed to and `points` (aup_store.required_points): given when a whole team is
+    looked at, so it doesn't take queries for each person."""
+    if rows is None:
+        rows = list(Acknowledgement.objects.filter(user_id=str(member.pk)).values_list("item", "version"))
     seen = {item for item, _version in rows}
     if not member.licence_issued and not any(item in licensing.ONBOARDING_REQUIREMENTS or aup_store.is_point_item(item)
                                              for item in seen):
@@ -600,7 +603,9 @@ def stage(member: AIDLUser, org: Organization) -> str:
         return "traffic_light"
     if ("highway_code", licensing.ACK_VERSION) not in rows:
         return "highway_code"
-    if not aup_store.all_points_accepted(member, org):
+    if points is None:
+        points = aup_store.required_points(org)
+    if any((aup_store.point_item(n), version) not in rows for n, version in points.items()):
         return "policy"
     return "licence"
 
@@ -912,14 +917,16 @@ def start_everyone(org: Organization) -> tuple[int, int]:
     return sent, len(members)
 
 
-def remind_everyone(org: Organization) -> tuple[int, int]:
-    """Post each unfinished employee's current card again — and ask licensed
+def remind_everyone(org: Organization, people: list[AIDLUser] | None = None) -> tuple[int, int]:
+    """(`people`: only these.) Post each unfinished employee's current card again — and ask licensed
     people who haven't created their avatar yet (their licence card follows
     once they do), or who have new rules to read or a licence to renew."""
     from .licence_renewal import is_renewing
     from .licensing import is_held, learners
 
-    pending = [m for m in learners(org).filter(microsoft_id__startswith=f"slack:{org.slack_team_id}:")
+    if people is None:
+        people = learners(org).filter(microsoft_id__startswith=f"slack:{org.slack_team_id}:")
+    pending = [m for m in people
                if not m.licence_issued or not m.avatar_data or is_held(m, org) or is_renewing(m, org)]
     sent = 0
     for m in pending:

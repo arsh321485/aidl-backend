@@ -129,8 +129,9 @@ def reset(org: Organization) -> dict:
     org.setup_state = json.dumps(kept) if kept else ""
     org.policy_answers = ""
     org.aup_data = ""
+    org.programme = ""  # departments, card times and the company's own Traffic Light data types
     org.owner_user_id = ""  # the next eligible person to sign in becomes Master Admin
-    org.save(update_fields=["setup_state", "policy_answers", "aup_data", "owner_user_id", "updated_at"])
+    org.save(update_fields=["setup_state", "policy_answers", "aup_data", "programme", "owner_user_id", "updated_at"])
     if org.plan == "trial":
         trial.restart(org)  # a new test starts a new Trial; plan and the rest of billing stay
     from api.slack_onboarding import forget_primary_admin

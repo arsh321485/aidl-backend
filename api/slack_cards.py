@@ -19,6 +19,7 @@ from .cards_catalog_data import MONTHLY_CARD_QUOTA
 from .licensing import licence_status
 from . import admin_perms
 from .plans import usage
+from .plans import _billing as plans_billing
 from .models import AIDLUser, CardRequest, RegisteredApp
 from .org_policy import get_answers, policy_effects
 from .org_service import compute_org_metrics, get_organization_for_user
@@ -460,6 +461,7 @@ def build_admin_cards_context(user: AIDLUser | None) -> dict:
         from .card_ack import admin_stats
 
         data["acks"] = admin_stats(org)
+        data.update(_programme_context(org, data))
     # What this admin may do in each setup step (the owner may do everything).
     owner = data.get("is_primary", True) or user is None
     data["can_policy"] = owner or bool(user and (user.perm_policy or user.perm_approve_apps))
@@ -511,6 +513,28 @@ def build_admin_cards_context(user: AIDLUser | None) -> dict:
                 "scheduled_date": dr.scheduled_at.strftime("%d %b %Y"),
             }
     return data
+
+
+def _programme_context(org, data: dict) -> dict:
+    """What the Admin Center needs about the edition, the policy, the people's stages and an upgrade."""
+    from datetime import datetime
+
+    from . import editions, policy_cards, problem_reports, slack_programme, trial
+    from .licensing import learners
+
+    data["team"]["policy_total"] = len(policy_cards.available(org))
+    out = {"noun": editions.noun(org), "open_reports": len(problem_reports.open_reports(org)), "stages": {},
+           "edition": slack_programme.edition_block(org), "upgraded": False}
+    if data["setup"]["cards_done"]:
+        at = list(slack_programme.stages(org, list(learners(org))).values())
+        out["stages"] = {k: at.count(k) for k in slack_programme.STAGES}
+    used = plans_billing(org).get("trial") or {}
+    if used.get("ended_by") == "upgrade" and not trial.is_trial(org):
+        try:  # "what is new" is shown for two weeks
+            out["upgraded"] = timezone.now() - datetime.fromisoformat(used["ends_at"]) < timedelta(days=14)
+        except (KeyError, TypeError, ValueError):
+            pass
+    return out
 
 
 def build_user_cards_context(user: AIDLUser | None, lights: list[str] | None = None) -> dict:
@@ -593,10 +617,11 @@ COVERAGE_COLUMNS = ("name", "email", "role", "status", "highway_code_accepted", 
 def coverage_data(org) -> dict:
     """Every member with licence, AUP status and the cards they have acknowledged — used
     by the Slack popup, the CSV file sent in Slack and the web page."""
+    from .aup_store import point_count
     from .learner_progress import team_counts
     from .licensing import STATUS_LABELS, team_progress
 
-    progress = team_progress(org)["rows"]
+    progress, points = team_progress(org)["rows"], point_count(org)
     counts = team_counts(org, [p["member"] for p in progress])
     day = lambda d: d.strftime("%Y-%m-%d") if d else ""  # noqa: E731
     rows = [
@@ -610,7 +635,7 @@ def coverage_data(org) -> dict:
             "license_number": p["member"].licence_number,
             "license_issued": day(p["member"].licence_issued_at),
             "aup_signed": "yes" if p["member"].aup_signed else "no",
-            "aup_accepted": day(p["aup_at"]) or f"{p['aup_points']}/14 points",
+            "aup_accepted": day(p["aup_at"]) or f"{p['aup_points']}/{points} points",
             "ai_policy_cards_acknowledged": counts[str(p["member"].pk)]["ai_done"],
             "ai_policy_cards_sent": counts[str(p["member"].pk)]["ai_total"],
             "awareness_cards_acknowledged": counts[str(p["member"].pk)]["aw_done"],

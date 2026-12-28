@@ -25,7 +25,8 @@ from .auth_jwt import create_access_token
 from .models import AIDLUser
 from . import billing, org_deletion, org_deletion_slack, slack_promo
 from . import (admin_home, admin_setup, app_requests, aup_slack, aup_store, aup_upload, aup_upload_slack, card_ack, card_approval,
-               card_review_slack, employee_flow, policy_cards_slack, slack_client, slack_modals)
+               card_review_slack, editions, employee_flow, policy_cards_slack, problem_reports, programme, quick_checks, slack_client, slack_modals,
+               slack_programme, slack_team)
 from .org_service import get_organization_for_user
 from .slack_blocks import admin_card_blocks, admin_card_text, highway_code_full_view, publish_admin_center, rating_blocks
 from .slack_cards import build_admin_cards_context, light_admin_context
@@ -106,6 +107,8 @@ def _reply(response_url: str, *, text: str, blocks: list | None = None, replace:
 def _private_link(request, user: AIDLUser, tab: str) -> str:
     base = request.build_absolute_uri("/").rstrip("/")
     token = create_access_token(user)
+    if tab == "record":  # the audit record; a department lead's holds only their department
+        return f"{base}/api/slack/cards/admin/coverage.csv?file=audit&token={token}"
     if tab == "csv":
         return f"{base}/api/slack/cards/admin/coverage.csv?token={token}"
     if tab == "home":
@@ -119,13 +122,22 @@ def _admin_for(payload: dict) -> AIDLUser | None:
     return AIDLUser.objects.filter(microsoft_id=f"slack:{team_id}:{slack_user}", is_active=True).first()
 
 
+def _person_here(payload: dict) -> tuple:
+    """(organization, person) from Slack's signed payload: the workspace's organization and who pressed, or
+    (None, None) unless that person belongs to it."""
+    org, person = _org_for_team(payload), _admin_for(payload)
+    if org is None or person is None or str(person.organization_id) != str(org.pk):
+        return None, None
+    return org, person
+
+
 # Slack drops a popup opened more than 3 seconds after the click, and building
 # the Admin Center data can take longer. Popup buttons therefore open a
 # "Loading…" popup at once (_preopen); _open_modal then fills that popup in.
 _PREOPENED: dict[str, str] = {}
 _PREOPEN_LOCK = threading.Lock()
 _POPUP_TITLES = {
-    "aidl_policy_open": "Add a policy card", "aidl_aup_view": "Your AI policy",
+    "aidl_policy_open": "Your AI policy", "aidl_policy_topic": "Policy card", "aidl_aup_view": "Your AI policy",
     "aidl_regulators_open": "Your regulators", "aidl_laws_open": "Your regulators",
     "aidl_company_open": "About your company",
     "aidl_add_people": "Add your team", "aidl_logo_open": "Company logo", "aidl_admin_edit": "Edit permissions", "aidl_team_manage": "Remove people", "aidl_team_progress": "Remove people",
@@ -137,33 +149,54 @@ _POPUP_TITLES = {
     "aidl_aup_upload_open": "Upload your AUP", "aidl_aup_upload_review": "Your AUP cards",
     "aidl_promo_schedule": "Change schedule",
     "aidl_delete_request": "Remove AIDL",
+    "aidl_team_open": "Your team", "aidl_person_open": "Edit person", "aidl_times_open": "Card times",
+    "aidl_departments_open": "Departments", "aidl_tl_open": "Traffic Light Check", "aidl_plan_cards_open": "Awareness cards",
+    "aidl_library_open": "Card library", "aidl_progress_open": "Progress", "aidl_stage_open": "Progress",
 }
 
 
-def _preopen(org, trigger_id: str, title: str, push: bool) -> None:
-    method = "views.push" if push else "views.open"
+def _on_top(view: dict | None) -> bool | str:
+    """How the next popup opens: False = there is none yet, True = on top of this one, or this popup's id when three
+    are open already (Slack's limit): the new one then takes its place."""
+    view = view or {}
+    below = view.get("previous_view_id")
+    if below and below != view.get("root_view_id"):
+        return view.get("id", "")
+    return bool(view.get("id"))
+
+
+def _show_popup(org, trigger_id: str, view: dict, push: bool | str) -> dict:
+    """views.open, views.push or views.update (see _on_top)."""
+    where = {"view_id": push} if isinstance(push, str) and push else {"trigger_id": trigger_id}
+    method = "views.update" if "view_id" in where else "views.push" if push else "views.open"
+    result = slack_client.slack_api(method, slack_client.bot_token(org), json={**where, "view": view})
+    if not result.get("ok"):
+        logger.warning("slack %s failed: %s %s", method, result.get("error"), result.get("response_metadata"))
+    return result
+
+
+def _preopen(org, trigger_id: str, title: str, push: bool | str) -> None:
     view = {"type": "modal", "callback_id": "aidl_loading", "title": {"type": "plain_text", "text": title[:24]},
             "close": {"type": "plain_text", "text": "Close"},
             "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "⏳ Loading…"}}]}
-    result = slack_client.slack_api(method, slack_client.bot_token(org), json={"trigger_id": trigger_id, "view": view})
+    result = _show_popup(org, trigger_id, view, push)
     view_id = (result.get("view") or {}).get("id", "")
     if view_id:
         with _PREOPEN_LOCK:
             _PREOPENED[trigger_id] = view_id
 
 
-def _finish_preopen(org, trigger_id: str) -> None:
+def _finish_preopen(org, trigger_id: str, words: str = "Your admin permissions don't include this.") -> None:
     """The click didn't open a popup after all (e.g. no permission)."""
     with _PREOPEN_LOCK:
         view_id = _PREOPENED.pop(trigger_id, "")
     if view_id:
         slack_client.slack_api("views.update", slack_client.bot_token(org), json={"view_id": view_id, "view": {
             "type": "modal", "title": {"type": "plain_text", "text": "AIDL"}, "close": {"type": "plain_text", "text": "Close"},
-            "blocks": [{"type": "section", "text": {"type": "mrkdwn",
-                                                    "text": "Your admin permissions don't include this."}}]}})
+            "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": words}}]}})
 
 
-def _open_modal(org, trigger_id: str, view: dict, push: bool = False) -> str:
+def _open_modal(org, trigger_id: str, view: dict, push: bool | str = False) -> str:
     """Opens (or pushes) a modal; returns its view id. If a "Loading…" popup
     was already opened for this click, it is filled in instead."""
     with _PREOPEN_LOCK:
@@ -174,10 +207,7 @@ def _open_modal(org, trigger_id: str, view: dict, push: bool = False) -> str:
         if not result.get("ok"):
             logger.warning("slack views.update failed: %s %s", result.get("error"), result.get("response_metadata"))
         return (result.get("view") or {}).get("id", "") or preopened
-    method = "views.push" if push else "views.open"
-    result = slack_client.slack_api(method, slack_client.bot_token(org), json={"trigger_id": trigger_id, "view": view})
-    if not result.get("ok"):
-        logger.warning("slack %s failed: %s %s", method, result.get("error"), result.get("response_metadata"))
+    result = _show_popup(org, trigger_id, view, push)
     return (result.get("view") or {}).get("id", "")
 
 
@@ -213,28 +243,37 @@ _SUBMIT_TAB = {
     app_requests.INFO: "ai-apps",
     "aidl_ack_alerts": "home",
     "aidl_delete_confirm": "home",
+    **{c: "home" for c in (slack_team.TEAM, slack_team.PERSON, slack_team.TIMES, slack_team.DEPARTMENTS,
+                           slack_programme.LIGHTS, slack_programme.LIBRARY)},
 }
+# Popups a department lead may submit too; each checks that the people are in their own department.
+_LEAD_SUBMITS = (slack_team.TEAM, slack_team.PERSON, "aidl_add_people")
 
 
 def _handle_submission(payload: dict):
     view = payload.get("view") or {}
     callback = view.get("callback_id", "")
     if callback == app_requests.CALLBACK:  # an employee's app request — any AIDL account
-        member = _admin_for(payload)
-        org = get_organization_for_user(member) if member else None
-        if member is None or org is None:
+        org, member = _person_here(payload)
+        if member is None:
             return JsonResponse(slack_modals.errors(name="Join the AIDL programme first."))
         return JsonResponse(app_requests.submit(member, org, view))
     tab = _SUBMIT_TAB.get(callback)
     if tab is None:
         return HttpResponse(status=200)
-    admin = _admin_for(payload)
-    org = get_organization_for_user(admin) if admin else None
-    if admin is None or admin.role != AIDLUser.Role.ADMIN or org is None:
+    org, admin = _person_here(payload)
+    lead = callback in _LEAD_SUBMITS and slack_team.may_open(org, admin)
+    if admin is None or (admin.role != AIDLUser.Role.ADMIN and not lead):
         return JsonResponse(slack_modals.errors(**{_first_block(view): "Only AIDL admins can do this."}))
     d = light_admin_context(admin)  # quick: Slack needs the answer within 3 seconds
     allowed = tab in d["tabs"]
-    if callback in ("aidl_card_request", "aidl_card_send"):
+    if callback in _LEAD_SUBMITS:
+        allowed = lead
+    elif callback in (slack_team.TIMES, slack_team.DEPARTMENTS):
+        allowed = d["can_team"]
+    elif callback == slack_programme.LIGHTS:
+        allowed = d["can_approve_cards"]
+    elif callback in ("aidl_card_request", "aidl_card_send"):
         allowed = d["can_manage_cards"]
     elif callback in (policy_cards_slack.CARD, policy_cards_slack.COMPANY, aup_upload_slack.UPLOAD,
                       aup_upload_slack.REVIEW):
@@ -271,12 +310,24 @@ def _handle_submission(payload: dict):
         app_requests.INFO: lambda: app_requests.submit_reason(admin, org, view),
         slack_promo.SCHEDULE: lambda: slack_promo.submit_schedule(admin, org, view),
         "aidl_delete_confirm": lambda: _submit_delete(admin, org, view),
+        slack_team.TEAM: lambda: slack_team.submit_search(org, admin, view),
+        slack_team.PERSON: lambda: slack_team.submit_person(org, admin, view),
+        slack_team.TIMES: lambda: slack_team.submit_times(org, view),
+        slack_team.DEPARTMENTS: lambda: slack_team.submit_departments(org, view),
+        slack_programme.LIGHTS: lambda: slack_programme.submit_lights(org, admin, view),
+        slack_programme.LIBRARY: lambda: slack_programme.submit_library(org, view),
     }
     result = handlers[callback]() or {}
     if "response_action" in result:
         return JsonResponse(result)
     meta = json.loads(view.get("private_metadata") or "{}")
     notice = result.get("notice", "")
+    below = view.get("previous_view_id") or ""
+    if result.get("back") and below:  # close this popup only; the Team popup under it shows the change
+        slack_modals.in_background(_redraw_team, org, admin, below, meta, notice)
+        return HttpResponse(status=200)
+    if result.get("approved"):
+        slack_modals.in_background(card_approval.after_change, org, admin, result["approved"])
     slack_modals.in_background(_notify, org, meta.get("channel_id", ""), payload["user"]["id"], notice, admin)
     if "view" in result:  # show a result page instead of closing (policy answers report)
         return JsonResponse({"response_action": "update", "view": result["view"]})
@@ -297,7 +348,7 @@ def _submit_policy(admin, org, view: dict) -> dict:
 
 
 def _submit_delete(admin, org, view: dict) -> dict:
-    values = view.get("values") or {}
+    values = (view.get("state") or {}).get("values") or {}
     reason = ((values.get("reason") or {}).get("reason_input") or {}).get("value", "")
     req = org_deletion.request_deletion(org, admin, reason)
     org_deletion.notify_team(req)
@@ -316,13 +367,20 @@ def _after_aup_published(org, admin) -> None:
             slack_client.bot_token(org), org, owner.microsoft_id.split(":")[-1], text="A policy card was approved",
             blocks=[{"type": "section", "text": {"type": "mrkdwn", "text":
                 f"✅ *{admin.full_name or admin.email}* approved a policy card for *{org.name}*. "
-                "See it in step 1 of the AIDL Admin Center."}}])
+                "See it in *Your AI policy* in the AIDL Admin Center."}}])
+
+
+def _redraw_team(org, viewer, view_id: str, meta: dict, notice: str) -> None:
+    from .admin_home import refresh
+
+    slack_client.slack_api("views.update", slack_client.bot_token(org), json={
+        "view_id": view_id, "view": slack_team.team_view(org, viewer, meta, notice)})
+    refresh(org)
 
 
 def _people_changed(payload: dict, action: dict) -> None:
-    user = _admin_for(payload)
-    org = get_organization_for_user(user) if user is not None else None
-    if org is None or user.role != AIDLUser.Role.ADMIN or not light_admin_context(user)["can_team"]:
+    org, user = _person_here(payload)
+    if not slack_team.may_open(org, user):
         return
     view = payload.get("view") or {}
     selected = [o.get("value") for o in action.get("selected_options") or []]
@@ -337,18 +395,16 @@ def _people_changed(payload: dict, action: dict) -> None:
 def _policy_action(payload: dict, action: dict) -> None:
     """Inside a policy-card popup: pick a topic, an answer changed (redraw —
     follow-ups and "Your team will see"), add pasted tools, back to topics."""
-    user = _admin_for(payload)
-    org = get_organization_for_user(user) if user is not None else None
+    org, user = _person_here(payload)
     if org is None or user.role != AIDLUser.Role.ADMIN or not light_admin_context(user)["can_policy"]:
         return
     view = payload.get("view") or {}
-    url = ""
-    if light_admin_context(user)["can_billing"] and not billing.on_promo(org):
-        url = f"{settings.FRONTEND_URL.rstrip('/')}/plans?token={create_access_token(user)}"
     new = policy_cards_slack.action(org, view, action.get("action_id", ""), action.get("value", ""),
-                                    action.get("block_id") or "", url)
+                                    action.get("block_id") or "", _plans_url(user), admin=user)
     if new is None:
         return
+    if action.get("action_id") == "aidl_pc_all":
+        slack_modals.in_background(_after_aup_published, org, user)
     result = slack_client.slack_api("views.update", slack_client.bot_token(org),
                                     json={"view_id": view.get("id", ""), "hash": view.get("hash", ""), "view": new})
     if not result.get("ok"):
@@ -416,11 +472,13 @@ def _send_aup_to_team(org, response_url: str) -> None:
 
 
 def _send_or_remind(org, admin, item: str, *, remind: bool, response_url: str, view_id: str) -> None:
-    """Setup step 4: send a learning card to the team (once — later joiners
+    """The last setup step: send a learning card to the team (once — later joiners
     get it automatically) or remind the people who haven't accepted it."""
-    if not remind and not card_approval.onboarding_ready(org):
-        text = ("⏳ Approve the onboarding cards first (the Traffic Light Check and the Highway Code) in "
-                "*4 · Card approval* in the Admin Center.")
+    if not remind and not admin_setup.can_start(org):
+        todo = ([] if card_approval.onboarding_ready(org) else
+                ["Approve the onboarding cards (the Traffic Light Check and the Highway Code)"])
+        todo += [need["text"] for need in admin_setup.needs(org)]
+        text = "⏳ The programme can start once this is done:\n" + "\n".join(f"•  {t}" for t in todo)
         if response_url:
             _reply(response_url, text=text)
         return
@@ -455,9 +513,15 @@ def _acknowledge(org, member, payload: dict, item: str) -> None:
         # A policy card from the older dashboard; a card not sent yet just refreshes.
         ver = required_points(org).get(int(item[4:]))
         if ver:
+            if not quick_checks.passed(member, org, item):  # it has a question now: send the card that asks it
+                employee_flow.post(org, member, employee_flow.policy_card(member, org, int(item[4:])))
+                return
             acknowledge(member, item, ver)
         tab = "aup"
     elif item in _ACK_TAB:
+        if not quick_checks.passed(member, org, item):
+            employee_flow.post(org, member, employee_flow.traffic(member, org))
+            return
         acknowledge(member, item)
         tab = _ACK_TAB[item]
     elif item == "aup":  # button on an old single-card AUP message
@@ -610,8 +674,9 @@ def slack_interactions(request):
     if payload.get("type") == "view_submission":
         return _handle_submission(payload)
     if payload.get("type") == "block_suggestion":  # the People search in Add your team (lists over 99)
-        org = _org_for_team(payload)
-        return JsonResponse({"options": slack_modals.people_options(org, payload.get("value", "")) if org else []})
+        org, person = _person_here(payload)
+        return JsonResponse({"options": slack_modals.people_options(org, payload.get("value", ""))
+                             if slack_team.may_open(org, person) else []})
     if payload.get("type") != "block_actions":
         return HttpResponse(status=200)
     if (payload.get("view") or {}).get("type") == "home":
@@ -634,8 +699,7 @@ def slack_interactions(request):
 
     # "I've read and accept" on the Highway Code / Traffic Light Check.
     if action_id.startswith("aidl_ack_"):
-        org = _org_for_team(payload)
-        member = _admin_for(payload)
+        org, member = _person_here(payload)
         if org is not None and member is not None:
             slack_modals.in_background(_acknowledge, org, member, payload, action.get("value", ""))
         return HttpResponse(status=200)
@@ -644,8 +708,7 @@ def slack_interactions(request):
     # licence. aidl_my_cards = My cards buttons on messages already sent or
     # scheduled (its value is the card's number, or "0").
     if action_id in ("aidl_employee_menu", "aidl_my_cards", "aidl_licence_share"):
-        org = _org_for_team(payload)
-        member = _admin_for(payload)
+        org, member = _person_here(payload)
         if org is not None and member is not None:
             value = action.get("value", "")
             if action_id == "aidl_licence_share":
@@ -661,18 +724,17 @@ def slack_interactions(request):
     # "🛣 Request an app" in the employee's Menu (on top of it, so Cancel goes
     # back), or on an older message.
     if action_id == "aidl_app_request_open":
-        org = _org_for_team(payload)
+        org, _person = _person_here(payload)
         if org is not None:
             value = action.get("value", "")
             title = card_ack.card_title(value[5:]) if value.startswith("card|") else ""
             slack_modals.in_background(_open_modal, org, payload.get("trigger_id", ""), app_requests.request_view(title),
-                                       push=bool((payload.get("view") or {}).get("id")))
+                                       push=_on_top(payload.get("view")))
         return HttpResponse(status=200)
 
     # ✅ Got it (card_ack.py) — on the cards and the reminder.
     if action_id == "aidl_card_ack":
-        org = _org_for_team(payload)
-        member = _admin_for(payload)
+        org, member = _person_here(payload)
         if org is not None and member is not None:
             slack_modals.in_background(_card_ack, org, member, payload, action)
         return HttpResponse(status=200)
@@ -680,8 +742,7 @@ def slack_interactions(request):
     # The employee card flow (employee_flow.py): Let's go / I agree / Got it.
     # "Got it" on an awareness card from the AI policy (policy_awareness.py).
     if action_id == "aidl_paw_ack":
-        org = _org_for_team(payload)
-        member = _admin_for(payload)
+        org, member = _person_here(payload)
         if org is not None and member is not None:
             from .policy_awareness import acknowledge as paw_acknowledge
 
@@ -690,9 +751,15 @@ def slack_interactions(request):
                                        container.get("channel_id", ""), container.get("message_ts", ""))
         return HttpResponse(status=200)
 
-    if action_id.startswith("aidl_flow_"):
-        org = _org_for_team(payload)
-        member = _admin_for(payload)  # any AIDL account for this Slack user
+    # "Report a problem" and "Approved tools", on every employee card and in ☰ Menu.
+    if action_id in ("aidl_report_open", "aidl_report_send", "aidl_tools_open"):
+        org, member = _person_here(payload)
+        if org is not None:
+            slack_modals.in_background(_help_action, org, member, payload, action_id, action.get("value", ""))
+        return HttpResponse(status=200)
+
+    if action_id.startswith("aidl_flow_") or action_id == "aidl_quick_check":
+        org, member = _person_here(payload)
         if org is not None and member is not None:
             container = payload.get("container") or {}
             channel = container.get("channel_id") or (payload.get("channel") or {}).get("id", "")
@@ -717,8 +784,7 @@ def slack_interactions(request):
 
     # User dashboard tabs (guide 10): swap the card shown in that message.
     if action_id.startswith("aidl_utab_"):
-        org = _org_for_team(payload)
-        member = _admin_for(payload)  # any AIDL account for this Slack user (learner or admin)
+        org, member = _person_here(payload)
         if org is not None and member is not None:
             slack_modals.in_background(_switch_user_tab, org, member, payload, action.get("value") or "license")
         return HttpResponse(status=200)
@@ -734,11 +800,175 @@ def slack_interactions(request):
                 slack_modals.in_background(_rate_traffic_light, org, payload, response_url)
         return HttpResponse(status=200)
 
+    # Your team, Progress and the other programme popups (slack_team.py, slack_programme.py): admins, and for some of
+    # them the department leads.
+    if action_id in _PROGRAMME or action_id == "aidl_add_people" or (
+            action_id == "aidl_member_remove" and callback in (slack_team.TEAM, slack_team.PERSON)):
+        slack_modals.in_background(_programme_action, _BaseUrl(request.build_absolute_uri("/")), payload, action,
+                                   action_id)
+        return HttpResponse(status=200)
+
     # Admin buttons: answer Slack at once (it allows 3 seconds, and building
     # the Admin Center from the database can take longer), then do the work.
     slack_modals.in_background(_admin_action, _BaseUrl(request.build_absolute_uri("/")), payload, action,
                                action_id, tab, response_url, is_ephemeral)
     return HttpResponse(status=200)
+
+
+def _help_action(org, member, payload: dict, action_id: str, value: str) -> None:
+    view_id = (payload.get("view") or {}).get("id", "")
+    if action_id != "aidl_report_send":
+        popup = employee_flow.tools_view(org) if action_id == "aidl_tools_open" else employee_flow.report_view(org)
+        _open_modal(org, payload.get("trigger_id", ""), popup, push=_on_top(payload.get("view")))
+        return
+    try:
+        problem_reports.report(org, member, value)
+    except ValueError:
+        return
+    if view_id:
+        slack_client.slack_api("views.update", slack_client.bot_token(org), json={
+            "view_id": view_id, "view": employee_flow.report_view(org, value)})
+    admin_home.refresh_homes(org)
+
+
+# Who may use each programme button: "team" = manages the team or leads a department, "progress" = any admin or a
+# lead, "admin" = any admin, else the permission's name in light_admin_context().
+_PROGRAMME = {
+    **dict.fromkeys(("aidl_team_open", "aidl_team_dept", "aidl_team_clear", "aidl_team_prev", "aidl_team_next",
+                     "aidl_person_open"), "team"),
+    **dict.fromkeys(("aidl_progress_open", "aidl_progress_dept", "aidl_stage_open", "aidl_stage_prev", "aidl_stage_next",
+                     "aidl_report_close"), "progress"),
+    "aidl_team_remind": "remind",
+    "aidl_times_open": "can_team", "aidl_departments_open": "can_team",
+    "aidl_edition": "can_policy", "aidl_tl_open": "can_approve_cards",
+    "aidl_plan_cards_open": "admin", "aidl_cards_job": "admin", "aidl_library_open": "admin",
+}
+
+
+def _may_use(org, user, need: str) -> bool:
+    if user.role != AIDLUser.Role.ADMIN:
+        return need in ("team", "progress", "remind") and bool(programme.leads(user))
+    if need in ("admin", "progress"):
+        return True
+    if need == "team":
+        return slack_team.may_open(org, user)
+    return light_admin_context(user)["can_send" if need == "remind" else need]
+
+
+def _programme_action(request, payload: dict, action: dict, action_id: str) -> None:
+    """A button of the programme popups (run after Slack has had its 200)."""
+    org, user = _person_here(payload)
+    response_url = payload.get("response_url", "")
+    if user is None:
+        _reply(response_url, text=f"Sign in to AIDL with Slack first: {settings.FRONTEND_URL.rstrip('/')}/home")
+        return
+    trigger_id = payload.get("trigger_id", "")
+    view = payload.get("view") or {}
+    if not _may_use(org, user, _PROGRAMME.get(action_id, "team")):
+        if user.role != AIDLUser.Role.ADMIN:
+            _reply(response_url, text="The AIDL Admin Center is only available to AIDL admins.")
+        elif trigger_id:
+            _preopen(org, trigger_id, _POPUP_TITLES.get(action_id, "AIDL"), push=_on_top(view))
+            _finish_preopen(org, trigger_id)
+        return
+    title = _POPUP_TITLES.get(action_id)
+    if trigger_id and title:
+        _preopen(org, trigger_id, title, push=_on_top(view))
+    try:
+        _programme_popup(request, org, user, payload, action, action_id, view)
+    finally:
+        if trigger_id:
+            _finish_preopen(org, trigger_id, "AIDL couldn't open this. Please try again.")
+
+
+def _programme_popup(request, org, user, payload: dict, action: dict, action_id: str, view: dict) -> None:
+    value = action.get("value") or (action.get("selected_option") or {}).get("value", "")
+    meta = {"channel_id": (payload.get("channel") or {}).get("id") or org.slack_channel_id,
+            **slack_programme.meta_of(view)}
+    trigger_id, view_id = payload.get("trigger_id", ""), view.get("id", "")
+
+    def show(popup: dict) -> None:
+        _open_modal(org, trigger_id, popup, push=_on_top(payload.get("view")))
+
+    def redraw(popup: dict, target: str = "") -> None:
+        result = slack_client.slack_api("views.update", slack_client.bot_token(org),
+                                        json={"view_id": target or view_id, "view": popup})
+        if not result.get("ok"):
+            logger.warning("views.update %s: %s %s", action_id, result.get("error"), result.get("response_metadata"))
+
+    def progress(settings_: dict, notice: str = "") -> dict:
+        return slack_programme.progress_view(org, user, settings_, notice=notice, can_remind=_may_use(org, user, "remind"),
+                                             record_url=_private_link(request, user, "record"))
+
+    if action_id == "aidl_team_open":
+        show(slack_team.team_view(org, user, meta))
+    elif action_id in ("aidl_team_dept", "aidl_team_clear", "aidl_team_prev", "aidl_team_next"):
+        redraw(slack_team.team_view(org, user, slack_team.turn(meta, action_id, value)))
+    elif action_id == "aidl_person_open":
+        person = slack_team.find(org, user, value)
+        if person is None:
+            redraw(slack_team.team_view(org, user, meta, "This person isn't on your team any more."))
+            _finish_preopen(org, trigger_id, "This person isn't on your team any more.")
+        else:
+            show(slack_team.person_view(org, user, person, meta))
+    elif action_id == "aidl_member_remove":
+        from .admin_people import remove_member
+
+        done, message = remove_member(org, user, value)
+        redraw(slack_team.message_view(message if done else f"⚠️ {message}", meta))
+        if done:
+            if view.get("previous_view_id"):
+                redraw(slack_team.team_view(org, user, meta), view["previous_view_id"])
+            admin_home.refresh(org)
+    elif action_id == "aidl_add_people":
+        from .plans import usage
+
+        show(slack_modals.add_people_view({"channel_id": meta["channel_id"]}, {"plan": usage(org)},
+                                          slack_modals.workspace_members(org)))
+    elif action_id == "aidl_times_open":
+        show(slack_team.times_view(org, meta))
+    elif action_id == "aidl_departments_open":
+        show(slack_team.departments_view(org, meta))
+    elif action_id == "aidl_tl_open":
+        show(slack_programme.lights_view(org, meta, _plans_url(user)))
+    elif action_id == "aidl_plan_cards_open":
+        show(slack_programme.cards_view(org, meta))
+    elif action_id == "aidl_cards_job":
+        redraw(slack_programme.cards_view(org, meta, value))
+    elif action_id == "aidl_library_open":
+        show(slack_programme.library_view(org, meta))
+    elif action_id == "aidl_progress_open":
+        show(progress(meta))
+    elif action_id == "aidl_progress_dept":
+        redraw(progress({**meta, "dept": "" if value == slack_programme.ALL else value}))
+    elif action_id == "aidl_stage_open":
+        show(slack_programme.stage_view(org, user, value, meta))
+    elif action_id in ("aidl_stage_prev", "aidl_stage_next"):
+        key, page = slack_programme.meta_page(value)
+        redraw(slack_programme.stage_view(org, user, key, meta, page))
+    elif action_id == "aidl_report_close":
+        problem_reports.close(org, user, value)
+        redraw(progress(meta))
+        admin_home.refresh_homes(org)
+    elif action_id == "aidl_team_remind":
+        redraw(progress(meta, "⏳ Sending the reminders…"))
+        sent, total = employee_flow.remind_everyone(org, slack_programme.to_remind(org, user, meta))
+        redraw(progress(meta, f"🔔 Reminder sent to {sent} of {total} people who haven't finished yet."))
+    elif action_id == "aidl_edition":
+        try:
+            if value not in (editions.COMPANY, editions.HOSPITAL):
+                raise ValueError("Choose an edition from the list.")
+            editions.set_sector(org, value)
+        except ValueError as exc:
+            _reply(payload.get("response_url", ""), text=str(exc))
+        publish_admin_center(org, user)
+
+
+def _plans_url(user) -> str:
+    """This admin's private link to the plans page; "" when they can't change the plan."""
+    if not light_admin_context(user)["can_billing"] or billing.on_promo(get_organization_for_user(user)):
+        return ""
+    return f"{settings.FRONTEND_URL.rstrip('/')}/plans?token={create_access_token(user)}"
 
 
 def _may_review_assigned(org, user, action: dict, action_id: str) -> bool:
@@ -788,18 +1018,18 @@ def _card_review_action(org, user, payload: dict, action: dict, action_id: str, 
         warm(org, [k for item in card_approval.ONBOARDING for k in onboarding_kinds(org, item)])  # fast previews
         mine = mine or value == "mine"
         _open_modal(org, payload.get("trigger_id", ""), popup(at_month=int(value) if str(value).isdigit() else 1),
-                    push=bool(view.get("id")))
+                    push=_on_top(view))
         return
     if full and (action_id == "aidl_crv_assign" or (action_id == "aidl_crv_card" and value.startswith("assign|"))):
         what = value.split("|", 1)[1] if value.startswith("assign|") else value
-        _open_modal(org, payload.get("trigger_id", ""), card_review_slack.assign_view(org, user, what), push=True)
+        _open_modal(org, payload.get("trigger_id", ""), card_review_slack.assign_view(org, user, what), push=_on_top(view))
         return
     if action_id.startswith("aidl_crv_month"):  # aidl_crv_month = popups opened before the buttons got their own ids
         redraw(at_month=int(value))
         return
     if action_id == "aidl_crv_preview" or (action_id == "aidl_crv_card" and value.startswith("preview|")):
         what = value if action_id == "aidl_crv_preview" else value.split("|", 1)[1]
-        _open_modal(org, payload.get("trigger_id", ""), card_review_slack.preview_view(org, what), push=True)
+        _open_modal(org, payload.get("trigger_id", ""), card_review_slack.preview_view(org, what), push=_on_top(view))
         return
 
     summary, notice, onboarding_item = "", "", ""
@@ -898,11 +1128,14 @@ def _admin_action(request, payload: dict, action: dict, action_id: str, tab: str
 
     trigger_id = payload.get("trigger_id", "")
     org = get_organization_for_user(user)
+    if org is not None and org.slack_team_id and not user.microsoft_id.startswith(f"slack:{org.slack_team_id}:"):
+        _reply(response_url, text="Your AIDL account belongs to another workspace.")
+        return HttpResponse(status=200)
     picked = (action.get("selected_option") or {}).get("value", "")
     title = _POPUP_TITLES.get(action_id) or ("Preview" if action_id == "aidl_crv_card" and picked.startswith("preview|")
                                              else "")
     if org is not None and trigger_id and title:
-        _preopen(org, trigger_id, title, push=bool((payload.get("view") or {}).get("id")))
+        _preopen(org, trigger_id, title, push=_on_top(payload.get("view")))
     try:
         _admin_action_body(request, payload, action, action_id, tab, response_url, is_ephemeral, user, org)
     finally:
@@ -920,7 +1153,7 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
         card = next((c for c in d["cards"] if c["id"] == action.get("value")), None)
         if card is not None:
             _open_modal(org, payload.get("trigger_id", ""),
-                                       slack_modals.card_view(d, card, meta), push=True)
+                                       slack_modals.card_view(d, card, meta), push=_on_top(payload.get("view")))
         return HttpResponse(status=200)
 
     # Remove buttons in the Add Admin and Remove people popups.
@@ -932,7 +1165,7 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
 
     # Upload your own AUP (Advanced): the file popup, and the cards' review.
     if org is not None and d["can_policy"] and action_id in ("aidl_aup_upload_open", "aidl_aup_upload_review"):
-        in_modal = bool((payload.get("view") or {}).get("id"))
+        in_modal = _on_top(payload.get("view"))
         meta = {"channel_id": (payload.get("channel") or {}).get("id") or org.slack_channel_id}
         if action_id == "aidl_aup_upload_open":
             view = aup_upload_slack.upload_view(org, meta) if aup_upload.can_upload(org) else \
@@ -945,21 +1178,24 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
     # Your AI policy: add a policy card (the company questions the first
     # time), your regulators, change country / industry.
     if org is not None and d["can_policy"] and (
-            action_id in ("aidl_policy_open", "aidl_regulators_open", "aidl_laws_open", "aidl_company_open")
+            action_id in ("aidl_policy_open", "aidl_policy_topic", "aidl_regulators_open", "aidl_laws_open", "aidl_company_open")
             or (action_id in ("aidl_aup_view", "aidl_aup_send") and not aup_store.is_complete(org))):
         meta = {"channel_id": (payload.get("channel") or {}).get("id") or org.slack_channel_id}
-        in_modal = bool((payload.get("view") or {}).get("id"))
+        in_modal = _on_top(payload.get("view"))
         if action_id == "aidl_company_open":
             view = policy_cards_slack.company_view(org, meta, then="regulators")
         elif action_id in ("aidl_regulators_open", "aidl_laws_open"):  # laws: older messages
             view = (policy_cards_slack.regulators_view(org, meta) if aup_store.company(org)
                     else policy_cards_slack.company_view(org, meta, then="regulators"))
+        elif action_id == "aidl_policy_topic":  # straight to the card that needs something
+            view = policy_cards_slack.action(org, {"private_metadata": json.dumps(meta)}, "aidl_pc_pick",
+                                             action.get("value", ""), "", _plans_url(user))
         else:
             view = policy_cards_slack.open_view(org, meta)
         _open_modal(org, payload.get("trigger_id", ""), view, push=in_modal)
         return HttpResponse(status=200)
 
-    in_modal = bool((payload.get("view") or {}).get("id"))
+    in_modal = _on_top(payload.get("view"))
     if action_id == "aidl_aup_view":
         if org is not None:  # from the AUP-ready popup it opens on top of it
             _open_modal(org, payload.get("trigger_id", ""), aup_slack.view_modal(org), push=in_modal)
@@ -1024,7 +1260,7 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
         target = next((a for a in d.get("admins") or [] if a["id"] == action.get("value") and not a["primary"]), None)
         if target is not None:
             _open_modal(org, payload.get("trigger_id", ""), slack_modals.edit_admin_view(d, target, {}),
-                        push=bool((payload.get("view") or {}).get("id")))
+                        push=_on_top(payload.get("view")))
         return HttpResponse(status=200)
 
     if org is not None and action_id == "aidl_logo_open" and d["can_admins"] and org.plan == "trial":
@@ -1037,12 +1273,6 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
         _open_modal(org, payload.get("trigger_id", ""), slack_modals.logo_view(org, meta))
         return HttpResponse(status=200)
 
-    if org is not None and action_id == "aidl_add_people" and d["can_team"]:
-        meta = {"channel_id": (payload.get("channel") or {}).get("id") or org.slack_channel_id}
-        _open_modal(org, payload.get("trigger_id", ""),
-                    slack_modals.add_people_view(meta, d, slack_modals.workspace_members(org)))
-        return HttpResponse(status=200)
-
     if org is not None and action_id == "aidl_setup_skip" and d["can_admins"]:
         admin_setup.update(org, **{f"{action.get('value', 'admins')}_step": "skipped"})
         publish_admin_center(org, user)
@@ -1053,7 +1283,7 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
 
     if action_id in ("aidl_team_manage", "aidl_team_progress"):  # the second: Admin Center messages sent before
         if org is not None:
-            _open_modal(org, payload.get("trigger_id", ""), slack_modals.team_remove_view(org))
+            _open_modal(org, payload.get("trigger_id", ""), slack_modals.team_remove_view(org), push=in_modal)
         return HttpResponse(status=200)
 
     if action_id == "aidl_aup_remind":
@@ -1112,7 +1342,7 @@ def _admin_action_body(request, payload: dict, action: dict, action_id: str, tab
         meta = {"channel_id": (payload.get("channel") or {}).get("id") or org.slack_channel_id}
         view = slack_modals.view_for_tab(tab, d, meta)
         if view is not None:
-            _open_modal(org, payload.get("trigger_id", ""), view)
+            _open_modal(org, payload.get("trigger_id", ""), view, push=in_modal)
         return HttpResponse(status=200)
 
     if tab == "home":
