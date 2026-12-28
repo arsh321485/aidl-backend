@@ -75,6 +75,7 @@ SITES: list[tuple[str, str, tuple[str, ...], str, str]] = [
     ('Topnegozi', 'https://topnegozi.it', ('IT',), 'Coupon codes', 'Manually tested codes, sale calendars.'),
     ('Kouponakis', 'https://kouponakis.gr', ('GR',), 'Coupon codes', 'Greek store codes with end dates.'),
     ('Pepper NL', 'https://nl.pepper.com', ('NL',), 'Deal community', 'Dutch deal community and codes.'),
+    ('KuponCode', 'https://kuponcode.pl', ('PL',), 'Coupon codes', 'Polish store codes with the date each was checked.'),
     ('Pepper.pl', 'https://pepper.pl', ('PL',), 'Deal community', 'Polish deal community and codes.'),
     ('Pepperdeals.se', 'https://pepperdeals.se', ('SE',), 'Deal community', 'Swedish Pepper site (launched 2023).'),
     ('Almowafir', 'https://almowafir.com', ('AE', 'EG', 'KW', 'SA'), 'Coupon codes', 'Arabic/English codes with bot-tested validity; Chrome auto-apply extension.'),

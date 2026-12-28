@@ -330,6 +330,47 @@ class KouponakisReaderTests(TestCase):
         self.assertEqual(rewards.for_country(rewards.current_offers(), "IN"), [])
 
 
+class KuponcodeReaderTests(TestCase):
+    """Poland (KuponCode.pl): one page with every shop's codes."""
+
+    def setUp(self):
+        self.site = next(s for s in rs.SOURCES if s.name == "KuponCode.pl")
+
+    def _card(self, code, shop="Maczfit", checked=None, until="", source="strona sklepu", tag=""):
+        checked = checked or timezone.now().strftime("%d.%m.%Y")
+        until = f'<span class="tg tg-valid" data-until="{until}">Ważne do {until}</span>' if until else ""
+        button = f'<button type="button" class="copy" data-code="{code}">Kopiuj kod</button>' if code else ""
+        return (f'<article class="cp">{tag}{until}<a class="cp-store" href="/kod-rabatowy/x/">{shop}</a>'
+                f'<p class="cp-title"><a href="/kod-rabatowy/x/">35% taniej &amp; więcej</a></p>{button}'
+                f'<p class="cp-src">Odczyt <span class="mono">{checked}</span>, {source}</p></article>')
+
+    def _found(self, *cards):
+        return rs.pick(self.site.read("".join(cards)), timezone.now(), self.site)
+
+    def test_reads_every_shops_codes_with_their_last_day(self):
+        found = self._found(self._card("HEJ35", until=f"31.12.{NEXT_YEAR}"), self._card("SANTA", "SFD"), self._card(""),
+                            self._card("OLD20", until="01.01.2020"))
+        self.assertEqual([(f.code, f.brand, f.title) for f in found],
+                         [("HEJ35", "Maczfit", "35% taniej & więcej"), ("SANTA", "SFD", "35% taniej & więcej")])
+        self.assertEqual((found[0].ends_on.date().isoformat(), found[1].ends_on), (f"{NEXT_YEAR}-12-31", None))
+
+    def test_partner_codes_and_ones_not_checked_lately_are_left_out(self):
+        self.assertEqual(self._found(self._card("PART10", source="kod z programu partnerskiego"),
+                                     self._card("AD10", tag='<span class="tg tg-ad">Reklama</span>'),
+                                     self._card("STALE10", checked="01.01.2020")), [])
+
+    def test_more_codes_than_on_a_shop_page_are_kept_and_only_poland_sees_them(self):
+        from . import rewards
+
+        page = "".join(self._card(f"KOD{i}", "SFD") for i in range(20))
+        with mock.patch.object(rs, "fetch", side_effect={"https://kuponcode.pl/kody-rabatowe/": page}.get):
+            report = rs.run(sources=[self.site], pause=0)
+        self.assertEqual((report["added"], report["sites"]["KuponCode.pl"]["failed"]), (20, []))
+        shown = rewards.for_country(rewards.current_offers(), "PL")
+        self.assertEqual((len(shown), rewards._offer(shown[0], "PL")["link"]), (20, "https://sklep.sfd.pl"))
+        self.assertEqual(rewards.for_country(rewards.current_offers(), "GB"), [])
+
+
 class AtollsRunTests(TestCase):
     """run() for two countries' websites with their pages served from memory."""
 
