@@ -1,27 +1,22 @@
-"""AIDL cards as PNGs for Slack image blocks — one design language for the
-whole library (design: E:\\AIDL Card Design System.html), drawn with Pillow:
+"""AIDL cards as PNGs for Slack and Teams, drawn with Pillow like the cards in the approved prototype:
 
-    frame    square card, 3px ink outline, hard shadow, hazard stripe on top
-    header   badge + mono label line + Bungee title. The badge shape says what
-             kind of card it is, like road signs: diamond = policy ("aup-<n>",
-             aup_store / policy_cards.py), circle = onboarding (traffic_light,
-             highway_code), square = awareness ("pkg-<card no>", and the AI
-             policy's "paw-<id>", policy_awareness.py)
-    action   whatever the card asks people to do is the same sign
-    footer   AIDL's own cards: the AIDL logo + aidrivinglicence.ai, then the button
-             to press. A company's policy cards: only the button to press.
-    mark     behind everything: the company's own logo (Basic and Advanced,
-             Organization.logo_data via licence_image.brand_logo), else its name;
-             Trial cards show a faint AIDL logo (static/aidl/logo-transparent.png)
-             and no company; Trial policy cards show nothing, as they carry no AIDL logo.
+    frame    square card, ink outline, hard shadow, hazard stripe on top
+    header   a picture (policy: the point's own road sign), a small line, a Bungee title
+    policy   one row per rule with the Highway Code sign that fits its words (card_art.sign_of), a small legend, then
+             "Who must follow this / Where it applies". Organizations on the older 14-topic sets keep the layouts their
+             cards were approved in (_layout), as those points have no road sign of their own.
+    signal   Traffic Light Check: a working signal, a picture beside each kind of data, the company's own data types too
+    library  awareness cards: a scene, the hook, a picture beside each sentence, "Do this"
+    footer   AIDL's own cards: the AIDL logo + aidrivinglicence.ai, then the button to press. A company's policy cards:
+             only the button to press.
+    mark     behind everything: the company's own logo (Basic and Advanced, Organization.logo_data via
+             licence_image.brand_logo), else its name; Trial cards show a faint AIDL logo and no company; Trial policy
+             cards show nothing, as they carry no AIDL logo.
 
-The body changes with the content; policy cards pick one of four layouts
-(_layout). The approved words are never rewritten: lists from the question
-bank get one line per item, anything else is shown line by line as approved.
+The approved words are never rewritten. The pictures come from card_art.py.
 
-Served at GET /api/cards/<kind>/<org id>.png?s=<signature>&v=<version>
-(licence_views.card_png). `v` changes with the design, the company's brand
-and the AUP version, so Slack fetches the new image after any of them changes.
+Served at GET /api/cards/<kind>/<org id>.png?s=<signature>&v=<version> (licence_views.card_png). `v` changes with the
+design, the company's brand and the card's words, so Slack fetches the new image after any of them changes.
 """
 
 from __future__ import annotations
@@ -37,19 +32,20 @@ from pathlib import Path
 from django.conf import settings
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont
 
+from . import card_art
 from .licence_image import brand_logo, text_watermark
 
 KINDS = ("highway_code", "traffic_light")  # + "aup-<n>", "pkg-<card no>", "paw-<id>" and "nug-<source>-<n>" (nuggets.py)
 # Bump when a card's look changes: the image links change, so Slack fetches
 # the new pictures instead of showing the copies it already has.
-DESIGN_VERSION = "20"
+DESIGN_VERSION = "21"
 
 
 def valid_kind(kind: str) -> bool:
     if kind in KINDS:
         return True
     if kind.startswith("aup-"):
-        return kind[4:].isdigit() and 1 <= int(kind[4:]) <= 14
+        return kind[4:].isdigit() and 1 <= int(kind[4:]) <= 15
     if kind.startswith("pkg-"):
         from .plans import card_by_no
 
@@ -69,6 +65,7 @@ SHADOW = 6
 INK, WHITE, CREAM, CREAM2, YELLOW, YELLOW_SOFT = "#14140F", "#FFFFFF", "#F5ECD2", "#F0E3BD", "#FFCC00", "#FFF3B8"
 GREEN, RED, AMBER, SKY, MUTED = "#2EC866", "#E23A2E", "#FFB000", "#6FB3E0", "#5E5843"
 GREEN_DK, RED_DK = "#1A7F37", "#B42318"
+SUB, SCOPE_BG, HOUSING = "#5A553F", "#F1EAD2", "#22221C"
 _FONTS = Path(__file__).resolve().parent / "data" / "fonts"
 _AIDL_LOGO = Path(__file__).resolve().parent / "static" / "aidl" / "logo-transparent.png"
 AIDL_DOMAIN = "aidrivinglicence.ai"
@@ -76,54 +73,143 @@ FOOTER_LOGO, WATERMARK_LOGO = 36, 300  # widths, the same on every card
 WATERMARK_OPACITY = 0.12
 COMPANY_MARK = {"angle": 30, "width_ratio": 1.0, "opacity": 0.35}  # the company logo behind every card
 # Pale panels: the watermark shows through them, or tinted rows would hide it.
-PANELS = ("#FDECEA", "#FFF6DD", "#EAF8EF", CREAM, YELLOW_SOFT)
+PANELS = ("#FDECEA", "#FFF6DD", "#EAF8EF", CREAM, YELLOW_SOFT, SCOPE_BG)
 
 HIGHWAY = {
     "title": "The Highway Code",
-    "intro": "The everyday rules for using AI safely and confidently. Learn them, follow them, drive happy.",
     "rules": [
-        ("stop", "Keep Private Things Private",
-         "Never paste **passwords, ID numbers, bank details, or your home address** into a consumer AI tool. "
-         "Once it's in, you've lost control of it."),
-        ("check", "Check Before You Trust",
-         "AI can state wrong things confidently. **Verify facts, dates, and numbers** against a real source "
-         "before you rely on them."),
-        ("you", "You're Still the Driver",
-         "AI drafts; you decide. **Read and edit every output** and make it your own before you use or send it."),
-        ("ask", "Better Prompt, Better Answer",
-         "Vague questions get vague answers. **Say who the AI should be, what you want, and how it should "
-         "look** — that's the PREP habit."),
-        ("oneway", "Mind What You Share",
-         "Free tools may learn from what you type. **Treat every prompt like a postcard** — assume it could be "
-         "read."),
+        ("stop", "Keep private things private",
+         "Never paste passwords, ID numbers, bank details or health data into an AI tool. Once it's in, you've lost "
+         "control of it."),
+        ("check", "Check before you trust",
+         "AI can state wrong things confidently. Verify facts, dates and numbers against a real source before you rely "
+         "on them."),
+        ("you", "You're still the driver",
+         "AI drafts; you decide. Read and edit every output and make it your own before you use or send it."),
+        ("ask", "Better prompt, better answer",
+         "Vague questions get vague answers. Say who the AI should be, what you want, and how it should look."),
+        ("oneway", "Mind what you share",
+         "Free tools may learn from what you type. Treat every prompt like a postcard: assume it could be read."),
     ],
     "remember": "AI drafts; you decide. Check it, own it, then use it.",
 }
+HIGHWAY_HOSPITAL = {
+    "title": "The Highway Code",
+    "rules": [
+        ("stop", "Keep patients private",
+         "Never put names, record numbers, photos or results into a tool that is not approved for patient data. Once "
+         "it's in, you've lost control of it."),
+        ("check", "Check before it reaches a patient",
+         "AI can be wrong and still sound certain. Check what it says against the record and the patient. Never take a "
+         "dose from a chat tool."),
+        ("you", "You're still responsible",
+         "AI drafts; you decide. Your name is on the note, the order and the letter, so read every word."),
+        ("ask", "If in doubt, ask a person",
+         "If AI disagrees with your judgement, or the patient looks unwell, stop and ask a senior colleague."),
+        ("oneway", "Say when AI is listening",
+         "Tell patients before an AI scribe starts. If they object, turn it off."),
+    ],
+    "remember": "AI drafts; you decide. Check it before it touches a patient.",
+}
 
+# Each light: (label, what it means, colour, tint, text colour on it, kinds of data, what to do)
 TRAFFIC = {
     "title": "Traffic Light Check",
     "intro": "Before you paste anything into an AI, check the lights.",
     "lights": [
-        ("RED · STOP", "Private, keep it out.", RED, "#FDECEA", "#FFFFFF",
-         ["Passwords, PINs, verification codes", "Bank/card numbers, national ID",
-          "Home address, other people's data"],
-         "Never paste. Anonymise, then retry."),
-        ("AMBER · CAUTION", "A little personal.", AMBER, "#FFF6DD", INK,
-         ["Your first name or city", "Your rough plans or preferences", "Non-sensitive everyday details"],
-         "Use a placeholder or remove it first."),
+        ("RED · STOP", "Secret or sensitive. Keep it out.", RED, "#FDECEA", "#FFFFFF",
+         ["Passwords, PINs and sign-in codes", "Bank, card and ID numbers", "Health or biometric data"],
+         "Never paste. Take it out, then try again."),
+        ("AMBER · CAUTION", "Internal or personal.", AMBER, "#FFF6DD", INK,
+         ["Internal documents and meeting notes", "Customer or staff details", "Contracts and client work"],
+         "Only in a tool approved for it. Take names out first."),
         ("GREEN · GO", "Public, non-personal.", GREEN, "#EAF8EF", INK,
-         ["General questions & explanations", "Public articles to summarise", "Story, recipe, and idea prompts"],
-         "Any tool you like — then check facts."),
+         ["General questions and explanations", "Public articles to summarise", "Ideas and first drafts"],
+         "Use an approved tool, then check the facts."),
     ],
+    "icons": [["key", "card", "pulse"], ["doc", "people", "scales"], ["help", "globe", "bulb"]],
 }
+TRAFFIC_HOSPITAL = {
+    "title": "Traffic Light Check",
+    "intro": "Before you paste anything into an AI, check the lights.",
+    "lights": [
+        ("RED · STOP", "Someone could be identified or harmed.", RED, "#FDECEA", "#FFFFFF",
+         ["Names, dates of birth and record numbers", "Photos, scans, results and notes",
+          "Passwords, staff and payment records"],
+         "Passwords never go into any AI. The rest goes only into a tool approved for it."),
+        ("AMBER · CAUTION", "No patient named, but take care.", AMBER, "#FFF6DD", INK,
+         ["A case with every identifier removed", "Rotas, policies and meeting notes",
+          "Advice that a professional will check"],
+         "Approved tools only. Check the answer before anyone acts on it."),
+        ("GREEN · GO", "Public, with no patient in it.", GREEN, "#EAF8EF", INK,
+         ["Published guidance to explain", "Ideas for teaching and posters", "Public leaflets to simplify"],
+         "Use an approved tool, then check the facts."),
+    ],
+    "icons": [["person", "scan", "key"], ["doc", "calendar", "steth"], ["book", "bulb", "globe"]],
+}
+LAMPS = [("red", "hand", RED, "#FDECEA"), ("amber", "eye", AMBER, "#FFF6DD"), ("green", "check", GREEN, "#EAF8EF")]
+# The library's own Traffic Light Check cards (001, H001) are drawn as a signal, with their own words.
+SIGNAL_CARD = [("Red: don't", [("people", "Customer data"), ("scales", "A decision about a person"),
+                               ("search", "Something you can't check")]),
+               ("Amber: proceed, with a check", [("people", "A second person reviews")]),
+               ("Green: go", [("lock", "No sensitive data"), ("gauge", "Low stakes"),
+                              ("search", "You can verify the answer")])]
+SIGNAL_CARD_HOSPITAL = [("Red: stop", [("person", "Patient details, and the tool is not approved for them"),
+                                       ("steth", "AI would make the final decision about care")]),
+                        ("Amber: approved tool, then a check", [("shield", "Use an approved tool"),
+                                                                ("people", "A professional checks")]),
+                        ("Green: go", [("globe", "Public information"), ("check", "No patient in it")])]
 
-# The awareness library's 12 types, as the two letters in the square badge.
-TYPE_MARK = {"Micro-Lesson": "ML", "Field Guide": "FG", "Checklist": "CL", "Gate Briefing": "GB", "Decision Aid": "DA",
-             "Policy": "PO", "Template": "TP", "Reference Card": "RC", "Registry": "RG", "Worked Examples": "WE",
-             "Drill": "DR", "Assessment": "AS"}
-# Policy cards: the layout each topic prefers (see _layout).
+# The awareness library's 12 types, as the picture in the header.
+TYPE_MARK = {"Micro-Lesson": "book", "Field Guide": "map", "Checklist": "list", "Gate Briefing": "gate",
+             "Decision Aid": "fork", "Policy": "doc", "Template": "copy", "Reference Card": "card", "Registry": "data",
+             "Worked Examples": "bulb", "Drill": "cone", "Assessment": "gauge"}
+PAW_ICON = {"who-it-covers": "people", "never-ai": "lock", "not-allowed-1": "cross", "not-allowed-2": "cross",
+            "screen-lock": "laptop", "clean-desk": "doc"}
+# The older 14-topic policy cards: the layout each topic prefers (see _layout).
 TOPIC_LAYOUT = {1: "D", 3: "D", 4: "D", 11: "D", 2: "A", 5: "A", 6: "A", 8: "A", 9: "A", 7: "B", 10: "B",
                 12: "C", 13: "C", 14: "C"}
+
+
+# ---------- what this organization's cards say ----------
+
+def _hospital(org) -> bool:
+    return getattr(org, "sector", "") == "hospital"
+
+
+def traffic(org) -> dict:
+    return TRAFFIC_HOSPITAL if _hospital(org) else TRAFFIC
+
+
+def highway(org) -> dict:
+    return HIGHWAY_HOSPITAL if _hospital(org) else HIGHWAY
+
+
+def _own_lights(org) -> dict:
+    """The data types the company added to its Traffic Light Check: {"r": [..], "a": [..], "g": [..]}."""
+    try:
+        from . import traffic_lights
+    except ImportError:
+        return {}
+    return traffic_lights.own(org) or {}
+
+
+def _signs(org) -> list[str]:
+    """The road signs of this organization's policy points; [] on the older 14-topic sets."""
+    from .aup_store import policy_set
+
+    return card_art.POINT_SIGNS.get(policy_set(org), [])
+
+
+def _scope(org) -> list[tuple[str, str]]:
+    """"Who must follow this" and "Where it applies", at the foot of each policy card."""
+    from . import policy_cards
+
+    return [tuple(x) for x in getattr(policy_cards, "scope", lambda _org: [])(org)]
+
+
+def _digest(value) -> str:
+    return hashlib.sha256(repr(value).encode()).hexdigest()[:6]
 
 
 # ---------- links ----------
@@ -143,6 +229,10 @@ def signature(kind: str, org_id: str) -> str:
     return hmac.new(settings.SECRET_KEY.encode(), f"card:{kind}:{org_id}".encode(), hashlib.sha256).hexdigest()[:20]
 
 
+# The lines of a policy card that name approved AI tools (one per data limit in the newer sets).
+_TOOL_LINE = re.compile(r"(Approved AI tools|Public data only|Up to [\w ,]+|Including [\w ]+): ")
+
+
 def version_for(kind: str, org) -> str:
     """Everything that changes this picture: design, logo, AUP version."""
     version = f"d{DESIGN_VERSION}-{logo_version(org)}"
@@ -150,20 +240,26 @@ def version_for(kind: str, org) -> str:
         from .nuggets import content_hash
 
         version += "-" + content_hash(org, kind)
+    if kind in KINDS and _hospital(org):
+        version += "-hospital"
+    if kind == "traffic_light":
+        own = _own_lights(org)
+        if any(own.values()):
+            version += "-" + _digest(sorted(own.items()))
     if kind.startswith("aup-"):
         from .aup_store import card as saved_card
 
         saved = saved_card(org, int(kind[4:])) or {}
         version += "-" + (saved.get("version") or "none")
         lines = saved.get("lines") or []
-        if any(t.startswith("Approved AI tools: ") for t in lines):  # a tool on it was marked Prohibited since
-            from hashlib import sha256
-
+        if any(_TOOL_LINE.match(t) for t in lines):  # a tool on it was marked Prohibited since
             from .policy_cards import visible_lines
 
             shown = visible_lines(org, lines)
             if shown != lines:
-                version += "-" + sha256("|".join(shown).encode()).hexdigest()[:6]
+                version += "-" + _digest(shown)
+        if _signs(org):
+            version += "-" + _digest(_scope(org))
     return version
 
 
@@ -202,13 +298,13 @@ def warm(org, kinds: list[str]) -> None:
 # ---------- drawing helpers ----------
 
 @lru_cache(maxsize=48)
-def _font(kind: str, size: int) -> ImageFont.FreeTypeFont:
+def _font(kind: str, size: float) -> ImageFont.FreeTypeFont:
     """sign = Bungee, mono = JetBrains Mono, text / medium / bold = Space Grotesk."""
     if kind == "sign":
-        return ImageFont.truetype(str(_FONTS / "Bungee-Regular.ttf"), size * S)
+        return ImageFont.truetype(str(_FONTS / "Bungee-Regular.ttf"), round(size * S))
     if kind == "mono":
-        return ImageFont.truetype(str(_FONTS / "JetBrainsMono-Bold.ttf"), size * S)
-    font = ImageFont.truetype(str(_FONTS / "SpaceGrotesk.ttf"), size * S)
+        return ImageFont.truetype(str(_FONTS / "JetBrainsMono-Bold.ttf"), round(size * S))
+    font = ImageFont.truetype(str(_FONTS / "SpaceGrotesk.ttf"), round(size * S))
     font.set_variation_by_name({"text": "Regular", "medium": "Medium", "bold": "Bold"}[kind])
     return font
 
@@ -242,39 +338,77 @@ def _break(d, word: str, font, width) -> list[str]:
     return [*parts, part]
 
 
-def _para(d, x, y, text, kind, size, width, fill=INK, line=None) -> float:
-    """Wrap `text` into `width`; returns the y below it."""
-    font = _font(kind, size)
-    line = line or size * 1.38
-    row = ""
-    words = [part for word in text.split() for part in (_break(d, word, font, width) if len(word) > 30 else (word,))]
-    for word in words:
-        trial = f"{row} {word}".strip()
-        if row and d.textlength(trial, font=font) > width * S:
-            d.text(_xy(x, y), row, font=font, fill=fill)
-            y += line
-            row = word
+def _wrap(d, text: str, kind: str, size: float, width: float, bold: str = "") -> list[list[tuple[str, str]]]:
+    """`text` in lines that fit `width`, each a list of (word, font kind). `bold` = its first words, in bold. A new line in
+    the text stays one; a word wider than the line (a long link) is broken."""
+    space = d.textlength(" ", font=_font(kind, size))
+    lines, n_bold = [], len(bold.split())
+    for part in (text or "").split("\n"):
+        row, used = [], 0.0
+        for word in part.split():
+            k = "bold" if n_bold > 0 else kind
+            n_bold -= 1
+            font = _font(k, size)
+            pieces = _break(d, word, font, width) if d.textlength(word, font=font) > width * S else [word]
+            for piece in pieces:
+                w = d.textlength(piece, font=font)
+                if row and used + space + w > width * S:
+                    lines.append(row)
+                    row, used = [], 0.0
+                used += w + (space if row else 0)
+                row.append((piece, k))
+        lines.append(row)
+    return lines
+
+
+def _text(d, x, y, text, kind, size, width, line, fill=INK, bold="") -> float:
+    """Wrapped text whose rows are `line` high, each centred in its row; returns the y below it."""
+    space = d.textlength(" ", font=_font(kind, size)) / S
+    for row in _wrap(d, text, kind, size, width, bold):
+        if len({k for _w, k in row}) == 1:
+            d.text(_xy(x, y + line / 2), " ".join(w for w, _k in row), font=_font(row[0][1], size), fill=fill, anchor="lm")
         else:
-            row = trial
-    if row:
-        d.text(_xy(x, y), row, font=font, fill=fill)
+            cx = x
+            for word, k in row:
+                d.text(_xy(cx, y + line / 2), word, font=_font(k, size), fill=fill, anchor="lm")
+                cx += d.textlength(word, font=_font(k, size)) / S + space
         y += line
     return y
 
 
-def _rich(d, x, y, text, size, width, line) -> float:
-    """Like _para, for text with **bold** runs."""
-    space = d.textlength(" ", font=_font("text", size)) / S
-    cx = x
-    for i, part in enumerate(text.split("**")):
-        font = _font("bold" if i % 2 else "text", size)
-        for word in part.split():
-            w = d.textlength(word, font=font) / S
-            if cx > x and cx + w > x + width:
-                cx, y = x, y + line
-            d.text(_xy(cx, y), word, font=font, fill=INK)
-            cx += w + space
-    return y + line
+def _height(d, text, kind, size, width, line, bold="") -> float:
+    return len(_wrap(d, text, kind, size, width, bold)) * line
+
+
+def _art(d, img: Image.Image, x, y) -> None:
+    """Put a picture (already at the drawing size) on the card."""
+    base = d._image
+    if base.width > 4:  # not while measuring
+        base.alpha_composite(img, _xy(x, y))
+
+
+def _icon(d, name, x, y, size, colour=INK) -> None:
+    _art(d, card_art.icon(name, round(size * S), colour), x, y)
+
+
+def _road_sign(d, name, x, y, size) -> None:
+    _art(d, card_art.picture("sign", name, round(size * S), round(size * S)), x, y)
+
+
+def _icon_box(d, name, x, y, size, pad, bg, fg=INK, border=0.0, radius=0) -> None:
+    d.rounded_rectangle(_xy(x, y, x + size, y + size), radius=radius * S, fill=bg, outline=INK if border else None,
+                        width=round(border * S))
+    _icon(d, name, x + pad, y + pad, size - 2 * pad, fg)
+
+
+def _para(d, x, y, text, kind, size, width, fill=INK, line=None) -> float:
+    """Wrap `text` into `width`; returns the y below it."""
+    line = line or size * 1.38
+    for row in _wrap(d, " ".join(text.split()), kind, size, width):
+        if row:
+            d.text(_xy(x, y), " ".join(w for w, _k in row), font=_font(kind, size), fill=fill)
+            y += line
+    return y
 
 
 def _measure(fn, *args) -> float:
@@ -331,6 +465,36 @@ def _header(d, shape, label, eyebrow, title, right="", sub="") -> float:
     return max(y, 100) + 14
 
 
+def _title(d, mark, size: float, small: str, title: str) -> float:
+    """The header of the newer cards: mark(x, y) draws the picture, `size` square; returns the y below it."""
+    x = PAD + size + 17
+    width = W - PAD - x
+    h_small, h_title = _height(d, small, "medium", 17.5, width, 24), _height(d, title, "sign", 26, width, 30)
+    h = max(size, h_small + h_title)
+    top = 34
+    mark(PAD, top + (h - size) / 2)
+    y = _text(d, x, top + (h - h_small - h_title) / 2, small, "medium", 17.5, width, 24, fill=SUB)
+    _text(d, x, y, title, "sign", 26, width, 30)
+    return top + h + 15
+
+
+def _black_icon(d, name):
+    return lambda x, y: _icon_box(d, name, x, y, 72, 12.5, INK, YELLOW)
+
+
+def _diamond(d, label):
+    def mark(x, y):
+        c = 36
+        d.polygon([_xy(x + c, y), _xy(x + 2 * c, y + c), _xy(x + c, y + 2 * c), _xy(x, y + c)], fill=YELLOW, outline=INK,
+                  width=round(3.75 * S))
+        d.text(_xy(x + c, y + c + 1), label, font=_font("sign", 21), fill=INK, anchor="mm")
+    return mark
+
+
+def _line(d, y) -> None:
+    d.line(_xy(PAD, y, W - PAD, y), fill=INK, width=round(2.5 * S))
+
+
 def _sign(d, y, label, draw_body, fill=YELLOW, label_fill=None, x0=PAD, x1=W - PAD) -> float:
     """The one way every card says what to do: an ink label on a coloured
     sign. draw_body(d, x, top, width) draws the inside and returns its bottom."""
@@ -368,12 +532,13 @@ def _is_policy(kind: str) -> bool:
     return kind.startswith(("aup-", "nug-aup_"))
 
 
-def _footer(d, y, press: str, *, aidl_brand: bool = True, note: str = "") -> float:
+def _footer(d, y, press: str, *, aidl_brand: bool = True, full: bool = False, note: str = "") -> float:
     """`press` names the button under the card; a card with no button (a nugget) gives a `note` instead."""
-    _rule(d, y)
+    x0, x1 = (0, W) if full else (PAD, W - PAD)
+    d.line(_xy(x0, y, x1, y), fill=INK, width=round((3.75 if full else 2) * S))
     if aidl_brand:  # _add_logo puts the AIDL logo on the left
-        d.text(_xy(PAD + 46, y + 24), AIDL_DOMAIN, font=_font("mono", 10), fill=MUTED, anchor="lm")
-    d.text(_xy(W - PAD, y + 24), note.upper() or f"PRESS  {press}  BELOW", font=_font("mono", 10), fill=MUTED,
+        d.text(_xy(PAD + 46, y + 24), AIDL_DOMAIN, font=_font("mono", 13), fill=MUTED, anchor="lm")
+    d.text(_xy(W - PAD, y + 24), note.upper() or f"PRESS  {press}  BELOW", font=_font("mono", 13), fill=MUTED,
            anchor="rm")
     return y + 48
 
@@ -537,7 +702,66 @@ def _rail(d, y, n) -> float:
     return y + 22
 
 
+def _point_card(d, org, n: int, sign: str) -> float:
+    """A policy point in the newer sets: its road sign, a sign for each rule, the legend, who and where."""
+    from . import aup_store
+    from .policy_cards import short, visible_lines
+
+    total = getattr(aup_store, "point_count", lambda _org: len(_signs(org)))(org)
+    name = f"{org.name} AI policy" if _paid(org) else "AI policy"
+    saved = aup_store.card(org, n)
+    y = _title(d, lambda x, yy: _road_sign(d, sign, x, yy, 78), 78, f"{name}, point {n} of {total}",
+               (saved or {}).get("title") or short(org, n))
+    rows = [r for line in visible_lines(org, saved["lines"]) for r in card_art.rows_of(line)] if saved else []
+    if not rows:
+        _line(d, y)
+        return _footer(d, _text(d, PAD, y + 16, "The AI policy is still being set up.", "medium", 20, W - 2 * PAD, 28) + 16,
+                       "I AGREE", aidl_brand=False)
+    x = PAD + 63
+    for row in rows:
+        _line(d, y)
+        h = _height(d, row, "medium", 20, W - PAD - x, 27.6)
+        full = max(h, 47.5) + 25
+        _road_sign(d, card_art.RULE_SIGNS[card_art.sign_of(row)], PAD, y + (full - 47.5) / 2, 47.5)
+        _text(d, x, y + (full - h) / 2, row, "medium", 20, W - PAD - x, 27.6)
+        y += full
+    _line(d, y)
+    y += 13
+    cx = PAD
+    for k in sorted({card_art.sign_of(r) for r in rows}):
+        word = card_art.MEANINGS[k]
+        w = 31 + d.textlength(word, font=_font("medium", 17.5)) / S
+        if cx > PAD and cx + w > W - PAD:
+            cx, y = PAD, y + 31
+        _road_sign(d, card_art.RULE_SIGNS[k], cx, y, 25)
+        _text(d, cx + 31, y, word, "medium", 17.5, 400, 25, fill=SUB)
+        cx += w + 18
+    scope = _scope(org)
+    return _footer(d, _scope_panel(d, y + 41, scope), "I AGREE", aidl_brand=False, full=bool(scope))
+
+
+def _scope_panel(d, y, scope) -> float:
+    if not scope:
+        return y
+    gap = 22
+    col = (W - 2 * PAD - gap * (len(scope) - 1)) / len(scope)
+    width = col - 53
+    bottom = max(y + 40 + _height(d, text, "medium", 17, width, 23.8) for _heading, text in scope) + 17
+    d.rectangle(_xy(0, y, W, bottom), fill=SCOPE_BG)
+    d.line(_xy(0, y, W, y), fill=INK, width=round(3.75 * S))
+    for i, ((heading, text), icon) in enumerate(zip(scope, ("people", "laptop"))):
+        x = PAD + i * (col + gap)
+        _icon_box(d, icon, x, y + 18, 40, 7.5, INK, YELLOW)
+        _text(d, x + 53, y + 16, heading, "bold", 17, width, 24)
+        _text(d, x + 53, y + 40, text, "medium", 17, width, 23.8)
+    return bottom
+
+
 def _policy_card(d, org, n: int) -> float:
+    signs = _signs(org)
+    if signs:
+        return _point_card(d, org, n, signs[min(n, len(signs)) - 1])
+
     from .aup_store import card
     from .policy_cards import card_rules, layout as set_layout, short
 
@@ -569,101 +793,175 @@ def _policy_card(d, org, n: int) -> float:
 
 # ---------- onboarding ----------
 
-def _lighter(colour: str) -> tuple[int, ...]:
-    return tuple(v + (255 - v) * 35 // 100 for v in ImageColor.getrgb(colour))
+def _signal(d, y, rows) -> float:
+    """A working traffic signal. rows: (title, line, [(icon, words)], closing line) for red, amber, green."""
+    left, x = 110, PAD + 125
+    width = W - PAD - x
+    inner = width - 12.5 - 17 - 21
+    col = (inner - 15) / 2
+
+    def panel(top, i, draw):
+        title, note, items, end = rows[i]
+        yy = top + 14
+        tx = x + 29.5
+        put = _text if draw else (lambda dd, _x, y0, text, kind, size, w, line, **_k: y0 + _height(dd, text, kind, size, w, line))
+        yy = put(d, tx, yy, title, "sign", 22.5, inner, 27)
+        if note:
+            yy = put(d, tx, yy + 2, note, "medium", 20, inner, 27)
+        yy += 11
+        for r in range(0, len(items), 2):
+            pair = items[r:r + 2]
+            room = (col if len(pair) == 2 else inner) - 59  # a picture on its own row has the whole width
+            heights = [_height(d, words, "medium", 18.5, room, 23.5) for _icon_name, words in pair]
+            row = max(47.5, *heights)
+            for j, ((name, words), h) in enumerate(zip(pair, heights)):
+                if draw:
+                    cx = tx + j * (col + 15)
+                    _icon_box(d, name, cx, yy + (row - 47.5) / 2, 47.5, 9, WHITE, border=2.5, radius=10)
+                    _text(d, cx + 59, yy + (row - h) / 2, words, "medium", 18.5, room, 23.5)
+            yy += row + 10
+        if end:
+            yy = put(d, tx, yy + 1, end, "bold", 20, inner, 27)
+        else:
+            yy -= 6
+        return yy + 14
+
+    tops, yy = [], y
+    for i in range(3):
+        bottom = panel(yy + 6, i, False)
+        tops.append((yy + 6, bottom))
+        yy = bottom + 6
+    cx = PAD + left / 2
+    d.rectangle(_xy(cx - 10, yy - 2, cx + 10, yy + 36), fill=INK)
+    d.rectangle(_xy(cx - 35, yy + 36, cx + 35, yy + 46), fill=INK)
+    d.rounded_rectangle(_xy(PAD, y, PAD + left, yy), radius=25 * S, fill=HOUSING, outline=INK, width=5 * S)
+    for i, (top, bottom) in enumerate(tops):
+        lamp, icon, colour, tint = LAMPS[i]
+        mid = (top + bottom) / 2
+        _lamp(d, lamp, icon, cx, mid)
+        d.rectangle(_xy(x, top, x + width, bottom), fill=tint, outline=INK, width=round(3.75 * S))
+        d.rectangle(_xy(x, top, x + 12.5, bottom), fill=colour, outline=INK, width=round(2 * S))
+        panel(top, i, True)
+    return yy + 46
+
+
+def _lamp(d, lamp, icon, cx, cy) -> None:
+    """A lit lamp, 78 across, with its hood and glow, and the picture in it."""
+    _art(d, card_art.picture("lamp", lamp, 150 * S, 150 * S), cx - 75, cy - 75)
+    _icon(d, icon, cx - 21, cy - 21, 42)
+
+
+def _lead(d, y, text) -> float:
+    _line(d, y)
+    return _text(d, PAD, y + 15, text, "bold", 22.5, W - 2 * PAD, 29) + 16
 
 
 def _traffic_light(d, org) -> float:
-    y = _header(d, "onboarding", "1", "AIDL · onboarding · card 1 of 2", TRAFFIC["title"])
-    y = _para(d, PAD, y - 4, TRAFFIC["intro"], "medium", 19, W - 2 * PAD) + 10
-    _rule(d, y)
-    y += 20
-    left = 168
-    rx, row, gap = PAD + left + 22, 195, 16
-    rw = W - rx - PAD
-    total = 3 * row + 2 * gap
-    cx = PAD + left / 2
-    x0, x1 = PAD + 14, PAD + left - 14
-    d.rectangle(_xy(cx - 10, y + total - 4, cx + 10, y + total + 26), fill=INK)
-    d.rounded_rectangle(_xy(x0 + 5, y + 5, x1 + 5, y + total + 5), radius=20 * S, fill=INK)
-    d.rounded_rectangle(_xy(x0, y, x1, y + total), radius=20 * S, fill="#22221C", outline=INK, width=3 * S)
-    yy = y
-    for label, sub, col, tint, action_fg, items, action in TRAFFIC["lights"]:
-        cy, r = yy + row / 2, 58
-        d.ellipse(_xy(cx - r - 8, cy - r - 8, cx + r + 8, cy + r + 8), fill="#111109")
-        d.ellipse(_xy(cx - r, cy - r, cx + r, cy + r), fill=col, outline=INK, width=3 * S)
-        d.ellipse(_xy(cx - r * 0.6, cy - r * 0.66, cx - r * 0.1, cy - r * 0.28), fill=_lighter(col))
-        d.rectangle(_xy(rx, yy, rx + rw, yy + row), fill=tint, outline=INK, width=2 * S)
-        d.rectangle(_xy(rx, yy, rx + 8, yy + row), fill=col)
-        ty = yy + 14
-        after = _tag(d, rx + 22, ty, label, col, WHITE if col == RED else INK)
-        d.text(_xy(after + 12, ty + 11), sub, font=_font("bold", 18), fill=INK, anchor="lm")
-        ty += 40
-        for item in items:
-            d.text(_xy(rx + 24, ty), "•", font=_font("bold", 17), fill="#B37A00" if col == AMBER else col)
-            d.text(_xy(rx + 42, ty), item, font=_font("text", 17), fill=INK)
-            ty += 25
-        _action(d, ty + 6, action, fill=col, fg=action_fg, x0=rx + 22, x1=rx + rw - 18)
-        yy += row + gap
-    return _footer(d, y + total + 34, "GOT IT")
-
-
-def _road_sign(d, cx, cy, shape: str) -> None:
-    r = 34
-    if shape == "stop":
-        pts = [(cx + r * math.cos(math.radians(22.5 + 45 * i)), cy + r * math.sin(math.radians(22.5 + 45 * i)))
-               for i in range(8)]
-        d.polygon([_xy(*p) for p in pts], fill=RED, outline=INK, width=3 * S)
-        d.text(_xy(cx, cy + 1), "STOP", font=_font("sign", 12), fill=WHITE, anchor="mm")
-    elif shape == "check":
-        d.polygon([_xy(cx, cy - r), _xy(cx + r, cy + r * 0.8), _xy(cx - r, cy + r * 0.8)], fill=WHITE, outline=RED,
-                  width=5 * S)
-        d.text(_xy(cx, cy + 9), "!", font=_font("sign", 22), fill=INK, anchor="mm")
-    elif shape == "you":
-        d.polygon([_xy(cx - r, cy - r * 0.8), _xy(cx + r, cy - r * 0.8), _xy(cx, cy + r)], fill=WHITE, outline=RED,
-                  width=5 * S)
-        d.text(_xy(cx, cy - 8), "YOU", font=_font("sign", 11), fill=INK, anchor="mm")
-    elif shape == "ask":
-        d.ellipse(_xy(cx - r, cy - r, cx + r, cy + r), fill=SKY, outline=INK, width=3 * S)
-        d.text(_xy(cx, cy + 2), "?", font=_font("sign", 30), fill=WHITE, anchor="mm")
-    else:  # one way
-        d.rectangle(_xy(cx - r - 4, cy - 18, cx + r + 4, cy + 18), fill=SKY, outline=INK, width=3 * S)
-        d.polygon([_xy(cx - r + 4, cy - 5), _xy(cx + 12, cy - 5), _xy(cx + 12, cy - 12), _xy(cx + r - 2, cy),
-                   _xy(cx + 12, cy + 12), _xy(cx + 12, cy + 5), _xy(cx - r + 4, cy + 5)], fill=WHITE)
+    words = traffic(org)
+    own = _own_lights(org)
+    y = _title(d, _black_icon(d, "light"), 72, "Onboarding card 1 of 2", words["title"])
+    y = _lead(d, y, words["intro"])
+    rows = []
+    for key, (label, sub, *_colours, items, action), icons in zip("rag", words["lights"], words["icons"]):
+        added = [(card_art.pick(t, (), "data", hospital=_hospital(org)), t) for t in own.get(key) or []]
+        rows.append((label.replace(" · ", ": ").capitalize(), sub, [*zip(icons, items), *added], action))
+    return _footer(d, _signal(d, y, rows) + 20, "GOT IT")
 
 
 def _highway_code(d, org) -> float:
-    y = _header(d, "onboarding", "2", "AIDL · onboarding · card 2 of 2 · section A", HIGHWAY["title"],
-                right="learner rules")
-    y = _para(d, PAD, y - 4, HIGHWAY["intro"], "medium", 18, W - 2 * PAD, line=25) + 10
-    x = PAD + 104
-    for i, (shape, title, body) in enumerate(HIGHWAY["rules"], 1):
-        _rule(d, y)
-        top = y + 16
-        yy = _para(d, x, top, f"{i}. {title}", "bold", 19, W - x - PAD, line=26) + 2
-        yy = _rich(d, x, yy, body, 16, W - x - PAD, 23) + 6
-        _road_sign(d, PAD + 44, (top + yy) / 2 - 2, shape)
-        y = max(yy, top + 84) + 4
-    y = _action(d, y + 6, HIGHWAY["remember"], label="REMEMBER") + 18
-    return _footer(d, y, "GOT IT")
+    words = highway(org)
+    y = _title(d, _diamond(d, "2"), 72, "Onboarding card 2 of 2", words["title"])
+    x = PAD + 92
+    width = W - PAD - x
+    for shape, title, body in words["rules"]:
+        _line(d, y)
+        h_title, h_body = _height(d, title, "bold", 20, width, 28), _height(d, body, "medium", 20, width, 28)
+        full = max(72.5, h_title + h_body) + 28
+        _road_sign(d, shape, PAD, y + (full - 72.5) / 2, 72.5)
+        yy = _text(d, x, y + (full - h_title - h_body) / 2, title, "bold", 20, width, 28)
+        _text(d, x, yy, body, "medium", 20, width, 28)
+        y += full
+    h = _height(d, words["remember"], "bold", 20, W - 2 * PAD - 42, 28)
+    y += 4
+    d.rectangle(_xy(PAD, y, W - PAD, y + h + 32), fill=YELLOW, outline=INK, width=round(3.75 * S))
+    _text(d, PAD + 21, y + 16, words["remember"], "bold", 20, W - 2 * PAD - 42, 28)
+    return _footer(d, y + h + 52, "GOT IT")
 
 
 # ---------- awareness ----------
+
+def _scene(d, y, icon: str, n: int, *, hospital: bool = False) -> float:
+    """A vehicle driving up to a sign that shows what the card is about."""
+    w, h = W - 2 * PAD, 204
+    _art(d, card_art.picture("scene", str(n % 3), w * S, h * S), PAD, y)
+    _art(d, card_art.picture("scene", "ambulance" if hospital else "car", 198 * S, 96 * S),
+         PAD + (65 + n % 5 * 18) * 1.2, y + 69 * 1.2)
+    _icon(d, icon, PAD + 434 * 1.2, y + 21 * 1.2, 86.4)
+    d.rectangle(_xy(PAD, y, W - PAD, y + h), outline=INK, width=round(3.75 * S))
+    return y + h + 14
+
+
+def _picture_rows(d, y, rows) -> float:
+    """rows: (picture, text, its first words in bold). A picture is an icon, or a sign as ("sign", name)."""
+    x = PAD + 80
+    width = W - PAD - x
+    for i, (name, text, bold) in enumerate(rows):
+        _line(d, y)
+        h = _height(d, text, "medium", 20, width, 28.4, bold=bold)
+        full = max(62, h) + 27
+        top = y + (full - 62) / 2
+        if isinstance(name, tuple):
+            _road_sign(d, name[1], PAD, top, 62)
+        else:
+            _icon_box(d, name, PAD, top, 62, 12.5, SKY if i % 2 else YELLOW, border=3.75)
+        _text(d, x, y + (full - h) / 2, text, "medium", 20, width, 28.4, bold=bold)
+        y += full
+    return y
+
+
+def _do_this(d, y, text) -> float:
+    x = PAD + 93
+    width = W - PAD - x - 18
+    h = _height(d, text, "bold", 20, width, 28.4)
+    full = max(57, h) + 32
+    d.rectangle(_xy(PAD, y, W - PAD, y + full), fill=INK)
+    _icon(d, "wheel", PAD + 18, y + (full - 57) / 2, 57, YELLOW)
+    _text(d, x, y + (full - h) / 2, text, "bold", 20, width, 28.4, fill=WHITE)
+    return y + full
+
+
+_LABEL = re.compile(r"([A-Z][\w-]*(?: [\w-]+){0,2}:) .", re.S)
+
 
 def _awareness(d, org, no: str) -> float:
     from .plans import card_by_no
 
     card = card_by_no(no) or {}
-    kind = card.get("type", "")
-    y = _header(d, "awareness", TYPE_MARK.get(kind, "AI"), f"Awareness · {kind} · card {no}",
-                _plain(card.get("title", "")), right=_short(org.name, 24) if _paid(org) else "",
-                sub=card.get("category", ""))
-    _rule(d, y)
-    y = _para(d, PAD, y + 16, _plain(card.get("hook", "")), "bold", 22, W - 2 * PAD, line=30) + 8
-    y = _para(d, PAD, y, _plain(card.get("message", "")), "text", 17, W - 2 * PAD, line=25) + 14
+    kind, title = card.get("type", ""), _plain(card.get("title", ""))
+    hospital = no.startswith("H")
+    topic = card_art.TOPIC_ICON.get(card.get("code", ""), "chip")
+    is_signal = title == TRAFFIC["title"]
+    main = "light" if is_signal else card_art.pick(title, (), topic, hospital=hospital)
+    y = _title(d, _black_icon(d, "light" if is_signal else TYPE_MARK.get(kind, "chip")), 72,
+               ", ".join(x for x in (kind, f"card {no}") if x), title)
+    hook = _plain(card.get("hook", ""))
+    if is_signal:
+        y = _lead(d, y, hook)
+        words = SIGNAL_CARD_HOSPITAL if hospital else SIGNAL_CARD
+        y = _signal(d, y, [(t, "", items, "") for t, items in words]) + 16
+    else:
+        y = _scene(d, y, main, int(re.sub(r"\D", "", no) or 0), hospital=hospital)
+        y = _text(d, PAD, y, hook, "bold", 25, W - 2 * PAD, 32.5) + 10
+        rows, used = [], [main]
+        for sentence in card_art.sentences(_plain(card.get("message", ""))):
+            if sentence:
+                used.append(card_art.pick(sentence, used, topic, hospital=hospital))
+                label = _LABEL.match(sentence)
+                rows.append((used[-1], sentence, label.group(1) if label else ""))
+        y = _picture_rows(d, y, rows) + 8
     action = re.sub(r"^do this\s*:\s*", "", _plain(card.get("action", "")), flags=re.I)
     if action:
-        y = _action(d, y, _sentence(action)) + 18
+        y = _do_this(d, y, f"Do this: {action}") + 20
     return _footer(d, y, "GOT IT")
 
 
@@ -672,20 +970,26 @@ def _policy_awareness(d, org, card_id: str) -> float:
     from .policy_awareness import by_id
 
     card = by_id(card_id) or {"title": "", "lines": []}
-    y = _header(d, "awareness", "AP", "Awareness · from your AI policy", card["title"],
-                right=_short(org.name, 24) if _paid(org) else "")
-    _rule(d, y)
-    y += 14
+    main = PAW_ICON.get(card_id, "doc")
+    y = _title(d, _black_icon(d, main), 72, "From your AI policy", card["title"])
     lines = [_plain(line) for line in card["lines"]]
+    y = _scene(d, y, main, len(card_id))
     if lines and lines[0].endswith(":"):
-        y = _para(d, PAD, y, lines.pop(0), "bold", 18, W - 2 * PAD, line=25) + 6
+        y = _text(d, PAD, y, lines.pop(0), "bold", 22.5, W - 2 * PAD, 29) + 8
     closing = lines.pop() if lines and lines[-1].startswith(("Not sure", "Your screen")) else ""
+    rows, used = [], [main]
     for line in lines:
-        d.text(_xy(PAD + 2, y), "›", font=_font("bold", 18), fill=RED)
-        y = _para(d, PAD + 22, y, line, "text", 17, W - 2 * PAD - 22, line=24) + 6
+        if card_id.startswith(("never", "not-allowed")):
+            rows.append((("sign", "stop"), line, ""))
+        elif card_id == "who-it-covers":
+            rows.append(("person", line, ""))
+        else:
+            used.append(card_art.pick(line, used, main))
+            rows.append((used[-1], line, ""))
+    y = _picture_rows(d, y, rows) + 8
     if closing:
-        y = _action(d, y + 8, closing, label="REMEMBER") + 10
-    return _footer(d, y + 10, "GOT IT")
+        y = _do_this(d, y, closing) + 20
+    return _footer(d, y, "GOT IT")
 
 
 # ---------- nuggets (nuggets.py) ----------
@@ -697,28 +1001,35 @@ def _nugget(d, org, source: str, idx: int) -> float:
 
     n = get(org, source, idx) or {"shape": "onboarding", "badge": "", "title": "", "from": "", "lead": "", "points": [],
                                   "of": 1}
-    who = f"{_short(org.name, 24)} · " if n["shape"] == "policy" and _paid(org) else "AIDL · "
-    y = _header(d, n["shape"], n["badge"], f"{who}quick tip {idx} of {n['of']}", n["title"], right=n["from"])
-    _rule(d, y)
+    signs = _signs(org) if n["shape"] == "policy" else []
+    if signs:
+        sign, size = signs[min(int(n["badge"] or 1), len(signs)) - 1], 78
+        mark = lambda x, yy: _road_sign(d, sign, x, yy, size)  # noqa: E731
+    else:
+        size, mark = 72, _black_icon(d, "light") if source == "traffic_light" else _diamond(d, n["badge"])
+    parts = [org.name if n["shape"] == "policy" and _paid(org) else "", f"Quick tip {idx} of {n['of']}"]
+    if n["from"] != n["title"]:
+        parts.append(n["from"])
+    y = _title(d, mark, size, ", ".join(p for p in parts if p), n["title"])
+    _line(d, y)
     y += 20
     if source == "traffic_light":
         col = n["colour"]
-        r = 54
-        d.ellipse(_xy(PAD + 10, y + 10, PAD + 2 * r + 18, y + 2 * r + 18), fill="#111109")
-        d.ellipse(_xy(PAD + 18, y + 18, PAD + 2 * r + 10, y + 2 * r + 10), fill=col, outline=INK, width=3 * S)
-        d.ellipse(_xy(PAD + 18 + r * 0.4, y + 18 + r * 0.34, PAD + 18 + r * 0.9, y + 18 + r * 0.72), fill=_lighter(col))
-        x = PAD + 2 * r + 46
-        after = _tag(d, x, y, n["tag"], col, WHITE if col == RED else INK)
+        lamp, icon = next((a, b) for a, b, c, _tint in LAMPS if c == col)
+        d.rounded_rectangle(_xy(PAD, y, PAD + 126, y + 126), radius=20 * S, fill=HOUSING, outline=INK, width=4 * S)
+        _lamp(d, lamp, icon, PAD + 63, y + 65)
+        x = PAD + 150
+        _tag(d, x, y, n["tag"], col, WHITE if col == RED else INK)
         yy = _para(d, x, y + 40, n["lead"], "bold", 22, W - x - PAD, line=29) + 6
         for item in n["points"]:
             d.text(_xy(x, yy), "•", font=_font("bold", 17), fill="#B37A00" if col == AMBER else col)
             yy = _para(d, x + 20, yy, item, "text", 18, W - x - PAD - 20, line=25) + 3
-        y = max(yy, y + 2 * r + 30) + 14
+        y = max(yy, y + 132) + 14
         y = _action(d, y, n["action"], fill=col, fg=INK if col != RED else WHITE) + 20
     elif source == "highway_code":
         x = PAD + 104
-        yy = _rich(d, x, y + 6, n["lead"], 21, W - x - PAD, 30) + 6
-        _road_sign(d, PAD + 44, (y + yy) / 2, n["sign"])
+        yy = _text(d, x, y + 6, n["lead"], "medium", 22, W - x - PAD, 31) + 6
+        _road_sign(d, n["sign"], PAD, (y + yy) / 2 - 38, 76)
         y = max(yy, y + 84) + 20
     else:
         if n.get("tag"):
@@ -828,13 +1139,13 @@ def _frame(body: Image.Image) -> Image.Image:
     bottom = body.height / S
     d.rectangle(_xy(SHADOW, SHADOW, W + SHADOW, bottom + SHADOW), fill=INK)
     out.paste(body, (0, 0))
-    stripe = Image.new("RGBA", _xy(W, 12), YELLOW)
+    stripe = Image.new("RGBA", _xy(W, 15), YELLOW)
     sd = ImageDraw.Draw(stripe)
-    for i in range(-1, W // 28 + 1):
-        x = i * 28
-        sd.polygon([_xy(x, 12), _xy(x + 12, 0), _xy(x + 26, 0), _xy(x + 14, 12)], fill=INK)
+    for i in range(-1, W // 35 + 1):
+        x = i * 35
+        sd.polygon([_xy(x, 15), _xy(x + 9, 0), _xy(x + 27, 0), _xy(x + 18, 15)], fill=INK)
     out.paste(stripe, (0, 0))
-    d.line(_xy(0, 12, W, 12), fill=INK, width=3 * S)
+    d.line(_xy(0, 15, W, 15), fill=INK, width=3 * S)
     d.rectangle(_xy(0, 0, W, bottom), outline=INK, width=3 * S)
     return out
 
