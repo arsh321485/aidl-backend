@@ -16,7 +16,7 @@ from __future__ import annotations
 COUNTRIES = {
     "AE": "United Arab Emirates", "AT": "Austria", "AU": "Australia", "BD": "Bangladesh", "BH": "Bahrain",
     "BR": "Brazil", "CA": "Canada", "CN": "China", "DE": "Germany", "EG": "Egypt", "ES": "Spain",
-    "FR": "France", "GB": "United Kingdom", "HK": "Hong Kong", "ID": "Indonesia", "IE": "Ireland",
+    "FR": "France", "GB": "United Kingdom", "GR": "Greece", "HK": "Hong Kong", "ID": "Indonesia", "IE": "Ireland",
     "IN": "India", "IQ": "Iraq", "IT": "Italy", "JO": "Jordan", "JP": "Japan", "KR": "South Korea",
     "KW": "Kuwait", "LB": "Lebanon", "LK": "Sri Lanka", "MA": "Morocco", "MX": "Mexico", "MY": "Malaysia",
     "NL": "Netherlands", "NP": "Nepal", "NZ": "New Zealand", "OM": "Oman", "PH": "Philippines",
@@ -73,6 +73,7 @@ SITES: list[tuple[str, str, tuple[str, ...], str, str]] = [
     ('Discoup', 'https://discoup.com', ('IT',), 'Coupon codes', 'Verified and exclusive codes.'),
     ('Focus Codici Sconto', 'https://www.focus.it/codice-sconto', ('IT',), 'Coupon codes', 'Publisher-run code pages (Mondadori).'),
     ('Topnegozi', 'https://topnegozi.it', ('IT',), 'Coupon codes', 'Manually tested codes, sale calendars.'),
+    ('Kouponakis', 'https://kouponakis.gr', ('GR',), 'Coupon codes', 'Greek store codes with end dates.'),
     ('Pepper NL', 'https://nl.pepper.com', ('NL',), 'Deal community', 'Dutch deal community and codes.'),
     ('Pepper.pl', 'https://pepper.pl', ('PL',), 'Deal community', 'Polish deal community and codes.'),
     ('Pepperdeals.se', 'https://pepperdeals.se', ('SE',), 'Deal community', 'Swedish Pepper site (launched 2023).'),
