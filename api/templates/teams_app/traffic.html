@@ -1,0 +1,69 @@
+{% extends "teams_app/screen.html" %}
+{% block title %}Traffic Light Check · AIDL{% endblock %}
+{% block style %}<style>
+.lte { border-top:2px solid var(--ink); padding:14px 0; } .lte h3 { display:flex; align-items:center; gap:8px; font-size:17px; margin:0; }
+.lte h3 i { width:20px; height:20px; border-radius:50%; border:2px solid var(--ink); } .lte ul { margin:6px 0 0; padding-left:20px; font-size:15px; }
+.lt-r i { background:#e23a2e; } .lt-a i { background:#ffa800; } .lt-g i { background:var(--green); } .lte .row { flex-wrap:nowrap; margin-top:8px; }
+@media (min-width:820px) { .duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start; } .duo.one { grid-template-columns:minmax(0,640px); } }
+</style>{% endblock %}
+{% block panel %}
+<h1>Traffic Light Check</h1>
+<p>The first card everyone reads. It shows what is safe to paste into AI.</p>
+{% if error %}<div class="error" role="alert" style="margin-top:14px">{{ error }}</div>{% endif %}
+<form method="post" class="sect" style="margin-top:18px">
+  {% csrf_token %}
+  <div class="duo{% if not own_types %} one{% endif %}">
+    {% if own_types %}
+    <div>
+      <input type="hidden" name="lights" value="1">
+      <h3>Add your own data types</h3>
+      <p class="muted" style="margin-bottom:12px">They join the standard list on the card.</p>
+      {% for l in lights %}
+      <div class="lte lt-{{ l.key }}" data-light="{{ l.key }}">
+        <h3><i aria-hidden="true"></i>{{ l.title }}</h3>
+        <p class="muted">{{ l.sub }}</p>
+        <ul>{% for t in l.standard %}<li>{{ t }}</li>{% endfor %}</ul>
+        {% for t in l.items %}<div class="row item"><input type="text" name="{{ l.key }}" value="{{ t }}" maxlength="80" aria-label="{{ l.title }}, your data type"><button type="button" class="btn rm" aria-label="Remove {{ t }}">Remove</button></div>{% endfor %}
+        <div class="row item"><input type="text" name="{{ l.key }}" maxlength="80" placeholder="{{ l.example }}" aria-label="{{ l.title }}, add a data type"><button type="button" class="btn add">Add</button></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div>
+      <h3 style="margin-bottom:10px">What your team will read</h3>
+      <img class="card" src="{{ image }}" alt="Traffic Light Check">
+      {% if edited %}<div class="notebox" style="font-weight:500"><b>The picture shows the card as it is now.</b> Your new data types join it when you approve.</div>{% endif %}
+    </div>
+  </div>
+  {% if edited and approved %}<p class="notebox">{% if started %}You changed this card. Everyone will be asked to read it again.{% else %}Your team gets the new version when the programme starts.{% endif %}</p>{% endif %}
+  <div class="row top">
+    {% if not approved %}<button class="btn go" name="action" value="approve">Approve this card</button>
+    {% elif edited %}<button class="btn go" name="action" value="approve">Send the new version</button>
+    {% elif not highway_done %}<a class="btn go" href="{% url 'teams-app-highway' %}">Next: Highway Code</a>{% endif %}
+    {% if own_types %}<button class="btn" name="action" value="save">Save my data types</button>{% endif %}
+    {% if approved and not edited %}<span class="st ok">Approved</span>{% endif %}
+  </div>
+</form>
+{% if not own_types %}
+<div class="sect"><h3>Your own data types</h3>
+  <p>With Basic or Advanced you can add your {% if hospital %}hospital{% else %}company{% endif %}'s own data types to red, amber and green. The Trial uses the standard card.</p>
+  {% if can.can_billing %}<div class="row top"><a class="btn" href="{% url 'teams-app-plans' %}">See the plans</a></div>{% endif %}</div>
+{% endif %}
+{% endblock %}
+{% block script %}<script>
+// Add another box, or take one away. Without this script the last box of each light still works.
+document.addEventListener("click", function (e) {
+  var row = e.target.closest && e.target.closest(".item"); if (!row) return;
+  if (e.target.classList.contains("rm")) row.remove();
+  if (e.target.classList.contains("add")) {
+    var box = row.querySelector("input"); if (!box.value.trim()) { box.focus(); return; }
+    var next = row.cloneNode(true); next.querySelector("input").value = "";
+    e.target.textContent = "Remove"; e.target.className = "btn rm"; e.target.setAttribute("aria-label", "Remove " + box.value);
+    row.after(next); next.querySelector("input").focus();
+  }
+});
+document.addEventListener("keydown", function (e) {
+  var row = e.key === "Enter" && e.target.closest && e.target.closest(".item"); if (!row) return;
+  e.preventDefault(); var add = row.querySelector(".add"); if (add) add.click();
+});
+</script>{% endblock %}

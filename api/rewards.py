@@ -124,6 +124,8 @@ def _offer(o: RewardOffer, country: str = "") -> dict:
 NOT_VALID = {
     "NOT_ISSUED": "Rewards unlock when you earn your AI Driving Licence. Finish your cards to get it.",
     "EXPIRED": "Your AI Driving Licence has expired, so rewards are paused. Ask your AIDL admin to renew it.",
+    "ON_HOLD": "Your AI Driving Licence is on hold, so rewards are paused. Read and agree to your new cards, and "
+               "your rewards come back.",
     "SUSPENDED": "Your AI Driving Licence isn't active right now, so rewards are paused.",
 }
 

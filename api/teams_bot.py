@@ -356,34 +356,85 @@ def _first(user: AIDLUser) -> str:
     return (user.full_name or "there").split()[0]
 
 
+def _start_buttons(user: AIDLUser) -> list[dict]:
+    if user.avatar_data:
+        return [execute("Let's go →", "start")]
+    return [execute("Create my licence", "start"), execute("Read the rules first", "later")]
+
+
 def send_welcome(org: Organization, user: AIDLUser, note: str = "", sleep: bool = True) -> str:
     return send_private(org, user, "welcome", f"Welcome to your AI Driving Licence, {_first(user)}",
-                        f"{note}One short card at a time, about 10 minutes. You get your AI Driving Licence at the end.",
-                        actions=[execute("Let's go →", "start")], sleep=sleep)
+                        f"{note}Create your licence, learn the rules, agree, and it becomes valid. It takes about 10 minutes.",
+                        actions=_start_buttons(user), sleep=sleep)
+
+
+def _reading(org: Organization, user: AIDLUser, item: str) -> dict | None:
+    """The card someone reads now: {key, title, text, image, alt, actions}. Its quick check comes first: the answers are
+    buttons, and the agree button only shows once they chose the right one. None if the card isn't in use."""
+    from . import aup_store, card_image, licensing, quick_checks
+    from .employee_flow import update_note
+    from .image_cache import predraw
+    from .policy_cards import changed_lines, short
+
+    if item in ("traffic_light", "highway_code"):
+        version, kind = licensing.item_version(org, item), item
+        key = item if version == licensing.ACK_VERSION else f"{item}:{version}"
+        title = {"traffic_light": "Traffic Light Check", "highway_code": "The Highway Code"}[item]
+        text, changed = "Take a look, then press Got it.", []
+        agree = execute("✅ Got it", "onboard", item=item, version=version)
+        note = update_note(user, org, item) if item == "traffic_light" else ""
+    else:
+        n = int(item[4:]) if aup_store.is_point_item(item) else 0
+        version, kind = aup_store.required_points(org).get(n), f"aup-{n}"
+        if not version:
+            return None
+        key, title = f"aup:{n}:{version}", f"Policy card: {short(org, n)}"
+        text, changed = "Read it and press I agree. It counts towards your AI Driving Licence.", changed_lines(org, user, n)
+        agree, note = execute("✅ I agree", "agree", n=n, version=version), update_note(user, org, item)
+    parts = [note or text, "\n".join(["**What changed**", *(f"- {x}" for x in changed)]) if changed else ""]
+    q, actions = quick_checks.for_item(user, org, item), [agree]
+    if q is not None:
+        parts.append(f"**Quick check:** {q['question']}")
+        if quick_checks.passed(user, org, item):
+            parts.append(f"✅ Correct. {q['why']}")
+        else:  # `why` tells the answer, so it only shows after a try
+            parts.append(f"Not that one. {q['why']} Try again." if q["tried"] else "Choose an answer to continue.")
+            actions = [execute(text_, "check", item=item, choice=i) for i, text_ in enumerate(q["options"])
+                       if i not in q["tried"]]
+    predraw(card_image.png_for, kind, org)
+    return {"key": key, "title": title, "text": "\n\n".join(p for p in parts if p), "image": card_image.image_url(kind, org),
+            "alt": card_image.alt_text(kind, org), "actions": actions}
+
+
+def _send_reading(org: Organization, user: AIDLUser, item: str, sleep: bool) -> str:
+    c = _reading(org, user, item)
+    return "no_card" if c is None else send_private(org, user, c.pop("key"), c.pop("title"), c.pop("text"), **c, sleep=sleep)
+
+
+def _in_place(c: dict) -> dict:
+    return _card(c["title"], c["text"], c["image"], c["alt"], c["actions"])
 
 
 def send_policy_card(org: Organization, user: AIDLUser, n: int, version: str, sleep: bool = True) -> str:
-    from . import card_image
-    from .image_cache import predraw
-    from .policy_cards import short
-
-    kind = f"aup-{n}"
-    predraw(card_image.png_for, kind, org)
-    return send_private(org, user, f"aup:{n}:{version}", f"Policy card: {short(org, n)}",
-                        "Read it and press I agree. It counts towards your AI Driving Licence.",
-                        image=card_image.image_url(kind, org), alt=card_image.alt_text(kind, org),
-                        actions=[execute("✅ I agree", "agree", n=n, version=version)], sleep=sleep)
+    return _send_reading(org, user, f"aup_{n}", sleep)
 
 
 def send_onboarding_card(org: Organization, user: AIDLUser, item: str, sleep: bool = True) -> str:
-    from . import card_image
-    from .image_cache import predraw
+    return _send_reading(org, user, item, sleep)
 
-    predraw(card_image.png_for, item, org)
-    title = {"traffic_light": "Traffic Light Check", "highway_code": "The Highway Code"}[item]
-    return send_private(org, user, item, title, "Take a look, then press Got it.",
-                        image=card_image.image_url(item, org), alt=card_image.alt_text(item, org),
-                        actions=[execute("✅ Got it", "onboard", item=item)], sleep=sleep)
+
+def send_next(org: Organization, user: AIDLUser, ns: list[int] | None = None) -> bool:
+    """The card this person should read now, if they started and don't have it yet. True if it went out. With `ns`:
+    only when it is one of these policy cards."""
+    from . import aup_store
+    from .employee_flow import policy_order, stage
+
+    now = stage(user, org)
+    if not user.slack_onboarded_at or now in ("welcome", "avatar", "licence"):
+        return False
+    if ns is not None and (now != "policy" or policy_order(user, org)[0] not in ns):
+        return False
+    return "sent" in [v for k, v in advance(org, user).items() if k in ("traffic_light", "highway_code") or k[:4] == "aup:"]
 
 
 def send_awareness_card(org: Organization, user: AIDLUser, card: dict, sleep: bool = True) -> str:
@@ -440,11 +491,25 @@ def _licence_card(org: Organization, user: AIDLUser, sleep: bool) -> str:
                                    if rewards.can_open(user) else [])], sleep=sleep)
 
 
+def _provisional_card(org: Organization, user: AIDLUser, sleep: bool) -> str:
+    from . import aup_store, licence_image
+    from .image_cache import predraw
+
+    n = len(aup_store.required_points(org))
+    then = f" and agreed to {n} policy card{'' if n == 1 else 's'}" if n else ""
+    predraw(licence_image.provisional_png, user, org)
+    return send_private(org, user, "provisional", f"This is your provisional licence, {_first(user)}",
+                        f"The L means you are still learning. It becomes valid once you have read the road rules{then}.",
+                        image=licence_image.provisional_url(user, org),
+                        alt="Provisional AI Driving Licence, not valid yet", sleep=sleep)
+
+
 def advance(org: Organization, user: AIDLUser, sleep: bool = True) -> dict:
     """Send what this person should have next, whatever step they're on. Safe to run again: every card has a
     key, so nothing is sent twice. Used after each button and by the hourly job (approvals, new policy cards)."""
-    from . import admin_setup, aup_store, card_approval
-    from .employee_flow import stage
+    from . import admin_setup, card_approval
+    from .avatar import start_url
+    from .employee_flow import policy_order, stage
     from .licensing import issue_licence_if_ready
 
     out: dict = {}
@@ -452,16 +517,25 @@ def advance(org: Organization, user: AIDLUser, sleep: bool = True) -> dict:
         return out
     if not user.slack_onboarded_at:
         return out  # they haven't pressed Let's go
-    if user.licence_issued:
-        out["licence"] = _licence_card(org, user, sleep)
-        return out
-    versions = aup_store.required_points(org)
-    for n in aup_store.pending_points(user, org):
-        out[f"aup:{n}"] = send_policy_card(org, user, n, versions[n], sleep)
     now = stage(user, org)
-    if now in ("traffic_light", "highway_code") and card_approval.is_approved(org, now):
-        out[now] = send_onboarding_card(org, user, now, sleep)
-    elif now == "licence":
+    if now == "avatar":
+        out["avatar"] = send_private(
+            org, user, "create", "Create your licence",
+            "Pick an avatar and get a provisional licence. It becomes valid once you have read and agreed to every card.",
+            actions=[open_url("Create my avatar", start_url(user)), execute("I've made it", "resend"),
+                     execute("Read the rules first", "later")], sleep=sleep)
+        return out
+    if user.avatar_data and not user.licence_issued and now != "licence":
+        out["provisional"] = _provisional_card(org, user, sleep)
+    if now in ("traffic_light", "highway_code"):  # also someone whose licence is on hold after a new version
+        if card_approval.is_approved(org, now):
+            out[now] = send_onboarding_card(org, user, now, sleep)
+    elif now == "policy":  # one at a time
+        n = policy_order(user, org)[0]
+        out[f"aup:{n}"] = send_policy_card(org, user, n, "", sleep)
+    elif user.licence_issued:
+        out["licence"] = _licence_card(org, user, sleep)
+    else:
         result = issue_licence_if_ready(user, org)
         user.refresh_from_db()
         out["licence_result"] = result
@@ -507,7 +581,7 @@ def maintain(org: Organization) -> dict:
 # ---------- a button pressed in a private chat ----------
 
 def _agree(org: Organization, user: AIDLUser, data: dict) -> tuple[str, str]:
-    from . import aup_store
+    from . import aup_store, quick_checks
     from .licensing import acknowledge
     from .policy_cards import short
 
@@ -517,18 +591,20 @@ def _agree(org: Organization, user: AIDLUser, data: dict) -> tuple[str, str]:
         return "Policy card", "That card isn't in use any more."
     if str(data.get("version")) != current:
         return f"Policy card: {short(org, n)}", "This card was updated. A new version is on its way to you."
+    if not quick_checks.passed(user, org, aup_store.point_item(n)):
+        return "", ""  # the card comes back with its question
     acknowledge(user, aup_store.point_item(n), current)
     return f"Policy card: {short(org, n)}", f"Agreed · {timezone.now():%d %b %Y}"
 
 
 def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> dict:
     """The card to show in place of the one that was pressed. Acts on `user` only."""
-    from . import card_approval, policy_awareness
+    from . import card_approval, employee_flow, licensing, policy_awareness, quick_checks
     from .card_ack import card_title
     from .licensing import acknowledge
     from .plans import card_by_no
     from .slack_modals import in_background
-    from . import teams_channel
+    from . import admin_setup, teams_channel
 
     if user.role == AIDLUser.Role.ADMIN:
         return done_card("This card is for team members", "You're an AIDL admin, so there's nothing to do here.")
@@ -536,20 +612,34 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
         return done_card("AI Driving Licence", "You're no longer in this programme. Ask your AIDL admin.")
     title, note, then = "AI Driving Licence", "Done", True
     kind = ""  # the card's picture, kept on the card once it was accepted
+    before = licensing.licence_status(user, org)
 
-    if verb == "start":
+    if verb in ("start", "later"):
+        if admin_setup.started(org):
+            employee_flow.begin(user, later=verb == "later")
         if not user.slack_onboarded_at:
             user.slack_onboarded_at = timezone.now()
             user.save(update_fields=["slack_onboarded_at", "updated_at"])
-        title, note = "Welcome to your AI Driving Licence", "Let's go. Your first cards are on their way."
+        title, note = "Welcome to your AI Driving Licence", "Let's go. Your next step is on its way."
+    elif verb == "check":  # a quick check: judged here; the card comes back with the result
+        item, choice = str(data.get("item", "")), str(data.get("choice", ""))
+        if choice.isdigit() and quick_checks.for_item(user, org, item) is not None:
+            quick_checks.answer(user, org, item, int(choice))
+        c = _reading(org, user, item)
+        return _in_place(c) if c else done_card(title, "That card isn't in use any more.")
     elif verb == "agree":
         title, note = _agree(org, user, data)
+        if not note:
+            return _in_place(_reading(org, user, f"aup_{data.get('n')}"))
         if note.startswith("Agreed"):
             kind = f"aup-{data.get('n')}"
     elif verb == "onboard":
         item = str(data.get("item"))
         if item in ("traffic_light", "highway_code") and card_approval.is_approved(org, item):
-            acknowledge(user, item)
+            current = licensing.item_version(org, item)
+            if str(data.get("version", licensing.ACK_VERSION)) != current or not quick_checks.passed(user, org, item):
+                return _in_place(_reading(org, user, item))  # the new version, or its question
+            acknowledge(user, item, current)
             title = {"traffic_light": "Traffic Light Check", "highway_code": "The Highway Code"}[item]
             note = f"Got it · {timezone.now():%d %b %Y}"
             kind = item
@@ -577,10 +667,23 @@ def handle_action(org: Organization, user: AIDLUser, verb: str, data: dict) -> d
             title, note, then = f"AI awareness: {c['title']}", f"Acknowledged · {timezone.now():%d %b %Y}", False
             kind = f"paw-{c['id']}"
     elif verb == "resend":
+        now = employee_flow.stage(user, org)
+        item = f"aup_{employee_flow.policy_order(user, org)[0]}" if now == "policy" else now
+        if admin_setup.started(org) and (now == "policy" or (now in ("traffic_light", "highway_code")
+                                                             and card_approval.is_approved(org, now))):
+            in_background(advance, org, user)
+            return _in_place(_reading(org, user, item))
         note = "Here is what's next."
     else:
         return done_card("AI Driving Licence", "That button isn't available.")
 
+    if verb in ("agree", "onboard") and kind and user.licence_issued:
+        user.refresh_from_db()
+        if licensing.licence_status(user, org) == "ACTIVE" and employee_flow.stage(user, org) == "licence":
+            if before == "ON_HOLD":
+                note += ". Your licence is valid again."
+            elif user.licence_expires_at:
+                note += f". Your licence is valid until {user.licence_expires_at:%d %b %Y}."
     if then:
         in_background(advance, org, user)  # the next card goes out right after this answer
     if kind:

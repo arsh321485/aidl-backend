@@ -133,6 +133,7 @@ class ClauseAndWarningTests(SimpleTestCase):
         self.assertFalse([x["id"] for x in b.bank(b.AI)["questions"] if b.warning(x, recommended)])
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class WhichSetTests(TestCase):
     def test_a_new_organization_gets_the_ai_questions(self):
         org = make_org(name="Meridian Freight", plan="basic")
@@ -198,6 +199,7 @@ class WhichSetTests(TestCase):
         self.assertEqual(aup_store.policy_set(org), b.AI)
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class CardTests(TestCase):
     def setUp(self):
         self.org = make_org(name="Meridian Freight", plan="basic")
@@ -279,6 +281,7 @@ class CardTests(TestCase):
         self.assertEqual([r["title"] for r in history(member, self.org)], ["Policy card: Check before you send"])
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class SchoolTests(TestCase):
     def test_school_questions_follow_the_kind_of_organisation(self):
         org = make_org(name="Green Valley School", plan="basic")
@@ -329,6 +332,7 @@ class SchoolTests(TestCase):
         self.assertEqual(aup_store.cards(org), {})
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class WorkspacePanelTests(TestCase):
     def test_topic_shows_check_this_and_what_the_policy_says(self):
         from integrations.google_workspace import addon_policy
@@ -352,6 +356,7 @@ class WorkspacePanelTests(TestCase):
         self.assertIsNotNone(aup_store.card(org, 12))
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class UploadSetTests(TestCase):
     def _upload(self, org, points):
         cards = [{"no": p["no"], "title": p["title"], "covered": True, "headline": "h", "summary": "Be careful.",
@@ -393,6 +398,7 @@ class UploadSetTests(TestCase):
         self.assertFalse(aup_upload._looks_like_aup("Lunch menu for this week: soup, salad and pasta."))
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class QuestionApiTests(TestCase):
     URL = "/api/aup/questions/"
 

@@ -57,6 +57,7 @@ def _answer_policy(org: Organization, **changes) -> dict:
     the programme has started."""
     from . import aup_builder, aup_store, policy_cards
 
+    aup_store.use_policy_set(org, aup_builder.AI)  # 14 cards; the "final" policy is in tests_final_policy
     answers = aup_builder.recommended_answers()
     answers.update(AUP_BASE)
     answers.update(changes)
@@ -87,6 +88,13 @@ def _accept_aup(member: AIDLUser, org: Organization) -> None:
         org.refresh_from_db()
     for n, ver in aup_store.required_points(org).items():
         acknowledge(member, aup_store.point_item(n), ver)
+
+
+def _pass_check(member: AIDLUser, org: Organization) -> None:
+    """The employee answered the Traffic Light Check's question right."""
+    from .quick_checks import answer
+
+    answer(member, org, "traffic_light", 1)
 
 
 def make_user(org: Organization, *, role=AIDLUser.Role.ADMIN, **kwargs) -> AIDLUser:
@@ -926,8 +934,8 @@ class SlackWorkspaceSetupTests(TestCase):
         post = next(body for m, body in calls if m == "chat.postMessage")
         text = json.dumps(post["blocks"], ensure_ascii=False)
         self.assertIn("AIDL Admin Center", text)
-        self.assertNotIn("🚦", text)
-        self.assertIn("aidl_policy_open", text)                    # step 1: Create AUP
+        self.assertIn("aidl_tl_open", text)                        # step 1: the Traffic Light Check
+        self.assertIn("aidl_policy_open", text)                    # the steps can be done in any order
         self.assertFalse(any(b.get("block_id") == "aidl_tabs" for b in post["blocks"]))
 
         org = Organization.objects.get(slack_team_id="T9")
@@ -1519,10 +1527,11 @@ class SlackHomeVisualTests(TestCase):
         self.assertFalse(any(b.get("block_id") == "aidl_tabs" for b in blocks))
         text = json.dumps(blocks, ensure_ascii=False)
         for label in ("Signed in as *Priya*", "Welcome, Priya.", "1 of 5 setup steps done",
-                      "✅  *1 · Your AI policy*\\n14 of 14 policy cards approved", "goes out when you start the programme",
-                      "From your AI policy: *0* of 6 awareness cards approved", "aidl_aup_view", "aidl_tab_ai-apps", "aidl_tab_it-apps",
-                      "*2 · Add admins (optional)*", "aidl_open_add-admin", "aidl_setup_skip",
-                      "3 · Add your team*  —  _after step 2_"):
+                      "*1 · Traffic Light Check*  ·  _Next_", "*2 · The Highway Code*  ·  _To do_",
+                      "✅  *3 · Your AI policy*  ·  _Done_\\n14 of 14 policy cards approved", "goes out when you start the programme",
+                      "From your AI policy: *0* of 6 approved", "aidl_aup_view", "aidl_tab_ai-apps", "aidl_tab_it-apps",
+                      "*4 · Your team*  ·  _To do_\\nNobody added yet", "aidl_open_add-admin",
+                      "*5 · Start the programme*  ·  _To do_"):
             self.assertIn(label, text)
 
     def test_send_reminders_dms_unsigned_members(self):
@@ -1645,6 +1654,11 @@ class SlackOnboardingTests(TestCase):
         user = AIDLUser.objects.get(microsoft_id="slack:T9:U7")
         self.assertFalse(user.licence_issued)                 # one of two done
         self._click("U7", "highway_code")                     # double click — no effect
+        self._click("U7", "traffic_light")                    # the card's question comes first
+        from .models import Acknowledgement
+
+        self.assertFalse(Acknowledgement.objects.filter(user_id=str(user.pk), item="traffic_light").exists())
+        _pass_check(user, self.org)
         self._click("U7", "traffic_light")
         user.refresh_from_db()
         self.assertFalse(user.licence_issued)                 # AUP points still missing
@@ -1666,6 +1680,7 @@ class SlackOnboardingTests(TestCase):
         self.org.seats_purchased = 0
         self.org.save()
         _accept_aup(AIDLUser.objects.get(microsoft_id="slack:T9:U7"), self.org)
+        _pass_check(AIDLUser.objects.get(microsoft_id="slack:T9:U7"), self.org)
         self._click("U7", "highway_code")
         self._click("U7", "traffic_light")
         self.assertFalse(AIDLUser.objects.get(microsoft_id="slack:T9:U7").licence_issued)
@@ -1773,6 +1788,7 @@ class AdminProgressViewTests(TestCase):
         Acknowledgement.objects.create(organization_id=str(self.org.pk), user_id=str(self.half.pk), item="highway_code", version="v1")
         _accept_aup(self.done, self.org)
 
+    @override_settings(LICENCE_HOLD_FROM="2999-01-01")  # the cards here are approved "today"
     def test_statuses_and_counts(self):
         from .licensing import team_progress
 
@@ -1827,6 +1843,7 @@ class AdminProgressViewTests(TestCase):
         for detail in ("Highway Code", "Traffic Light", "AUP", "AIDL-L-0001-0001", "LICENSED"):
             self.assertNotIn(detail, text)
 
+    @override_settings(LICENCE_HOLD_FROM="2999-01-01")  # the cards here are approved "today"
     def test_coverage_csv_has_journey_columns(self):
         from .slack_cards import coverage_csv, coverage_data
 
@@ -1964,6 +1981,7 @@ class PlanLimitTests(TestCase):
 
     def _licence(self, uid):
         _accept_aup(self._member(uid), self.org)
+        _pass_check(self._member(uid), self.org)
         self._click(uid, "highway_code")
         self._click(uid, "traffic_light")
         return self._member(uid)
@@ -2030,7 +2048,7 @@ class PlanLimitTests(TestCase):
 
         ends = trial.ends_at(Organization.objects.get(pk=self.org.pk))
         self.assertTrue(all(r.post_at <= ends for r in rows.filter(status="scheduled")))
-        self.assertEqual(scheduled[0]["text"], "AIDL card: Traffic Light Check")  # sheet's posting order
+        self.assertEqual(scheduled[0]["text"], "AIDL card: Approved Apps Registry")  # card 001 comes last of the first 12
 
     def test_leaving_cancels_scheduled_cards_and_rejoin_resumes(self):
         from .models import PackageDelivery
@@ -2080,7 +2098,7 @@ class PlanLimitTests(TestCase):
         _answer_policy(self.org)
         update(self.org, admins_step="skipped")
         text = json.dumps(admin_card_blocks(build_admin_cards_context(self.admin), "home"), ensure_ascii=False)
-        self.assertIn("5 of 5 users on your Trial plan", text)   # step 3
+        self.assertIn("5 of 5 places used on the Trial plan", text)   # Your team
         self.assertIn("plan is full", text)
 
 
@@ -2232,26 +2250,29 @@ class SetupStepsTests(TestCase):
         return json.dumps(admin_card_blocks(build_admin_cards_context(self.owner), "home"), ensure_ascii=False)
 
     def test_steps_unlock_in_order(self):
+        """The first four can be done in any order; starting the programme waits for all of them."""
         from .admin_setup import update
 
-        self.assertIn("2 · Add admins (optional)*  —  _after step 1_", self._home())
-        _answer_policy(self.org)
-        self.assertIn("aidl_setup_skip", self._home())
-        self._press("aidl_setup_skip", "admins")
-        self.assertIn("*3 · Add your team*", self._home())
+        home = self._home()
+        self.assertIn("*1 · Traffic Light Check*  ·  _Next_", home)
+        self.assertIn("aidl_policy_open", home)                   # nothing but the last step is locked
+        self.assertIn("aidl_add_people", home)
+        self.assertIn("The programme starts once the first four steps are done.", home)
         self._event("U5")                                         # someone joins
         home = self._home()
-        self.assertIn("✅  *3 · Team*\\n1 member", home)
-        self.assertIn("aidl_team_manage", home)                   # Remove people, not a progress popup
+        self.assertIn("✅  *4 · Your team*  ·  _Done_\\n1 person added", home)
+        self.assertIn("aidl_team_open", home)
         self.assertNotIn("aidl_team_progress", home)
-        self.assertIn("*4 · Card approval*\\nNothing reaches your team", home)
-        self.assertEqual(home.count("aidl_send_item"), 0)         # can't start before the cards are approved
+        _answer_policy(self.org)
+        self.assertEqual(self._home().count("aidl_send_item"), 0)  # the first two cards still wait
         _approve_all(self.org)
         home = self._home()
-        self.assertIn("✅  *4 · Card approval*\\nOnboarding cards approved", home)
+        self.assertIn("4 of 5 setup steps done", home)
         self.assertEqual(home.count("aidl_send_item"), 1)         # Start the programme
         update(self.org, flow_started="2026-10-09")
-        self.assertIn("*6 · Licences & awareness cards*", self._home())
+        home = self._home()
+        self.assertIn("*Licences & awareness cards*", home)
+        self.assertIn("aidl_progress_open", home)
 
     def test_start_programme_sends_welcome_and_remind(self):
         from .admin_setup import started
@@ -2453,7 +2474,7 @@ class PopupTimingTests(TestCase):
                 self.client.post("/api/slack/interactions/", body, content_type="application/x-www-form-urlencoded",
                                  HTTP_X_SLACK_REQUEST_TIMESTAMP=ts, HTTP_X_SLACK_SIGNATURE=sig)
         self.assertEqual(order[0], "views.open:aidl_loading")     # before the slow Admin Center data
-        self.assertIn("views.update:aidl_company", order)        # first time: about your company
+        self.assertIn("views.update:aidl_policy_topics", order)  # straight to the policy cards
 
 
 @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
@@ -2607,14 +2628,17 @@ class PolicyCardsSlackTests(TestCase):
         return json.dumps(admin_card_blocks(build_admin_cards_context(self.owner), "home"), ensure_ascii=False)
 
     @override_settings(REGULATORS_PREVIEW=True)
-    def test_first_time_asks_company_then_sends_regulator_card(self):
+    def test_regulators_ask_about_the_company_then_send_the_card(self):
         self._post({"type": "block_actions", "trigger_id": "TR", "channel": {"id": "C42"},
                     "actions": [{"action_id": "aidl_policy_open", "value": "policy"}]})
+        self.assertEqual(_shown_views(self.calls)[-1]["callback_id"], "aidl_policy_topics")  # nothing to answer first
+        self._post({"type": "block_actions", "trigger_id": "TR", "channel": {"id": "C42"},
+                    "actions": [{"action_id": "aidl_regulators_open", "value": "regulators"}]})
         company = _shown_views(self.calls)[-1]
         self.assertEqual(company["callback_id"], "aidl_company")
         resp = self._submit(company, {"countries": {"v": {"selected_options": [{"value": "India"}]}},
                                       "industry": {"v": {"selected_option": {"value": "Banking & financial services"}}}})
-        self.assertEqual(resp["view"]["callback_id"], "aidl_policy_topics")       # then the topics
+        self.assertEqual(resp["view"]["callback_id"], "aidl_regulators_view")     # then the regulators
         dm = json.dumps([b for m, b in self.calls if m == "chat.postMessage"], ensure_ascii=False)
         for name in ("Regulators for Acme", "Data Protection Board of India", "CERT-In", "Reserve Bank of India",
                      "https://www.rbi.org.in", "DRAFT"):
@@ -2753,6 +2777,8 @@ class PolicyCardsSlackTests(TestCase):
         update(self.org, flow_started="2026-10-14")
         self._event("U5")
         member = AIDLUser.objects.get(microsoft_id="slack:T9:U5")
+        acknowledge(member, "traffic_light")
+        acknowledge(member, "highway_code")
         a = aup_store.answers(self.org)
         a["answers"]["8.5"] = "the Communications team"
         with self.settings(SLACK_REPLY_SYNC=True), patch("api.slack_client.slack_api", side_effect=self._fake):
@@ -2762,8 +2788,6 @@ class PolicyCardsSlackTests(TestCase):
         self.assertTrue(any(m == "chat.postMessage" and "/api/cards/aup-7/" in json.dumps(b) for m, b in self.calls))
         self.assertTrue(any(m == "chat.scheduleMessage" and "/api/cards/aup-5/" in json.dumps(b) for m, b in self.calls))
         self.assertEqual(set(aup_store.required_points(self.org)), {7})                         # 5 isn't due yet
-        acknowledge(member, "traffic_light")
-        acknowledge(member, "highway_code")
         self.assertEqual(issue_licence_if_ready(member, self.org), "not_ready")
         acknowledge(member, "aup_7", aup_store.card_version(self.org, 7))
         self.assertEqual(issue_licence_if_ready(member, self.org), "issued")
@@ -3166,7 +3190,8 @@ class PlanUpgradeTests(TestCase):
         self.assertEqual(resp.json()["status"], "activated", resp.content)
         self.org.refresh_from_db()
         self.assertEqual((self.org.plan, self.org.seats_purchased), ("basic", 50))
-        self.assertEqual({c["code"] for c in package_cards(self.org)[12:]}, {"C10", "C13"})
+        self.assertEqual(len({c["code"] for c in package_cards(self.org)[36:]}), 15)  # no picking: every topic
+        self.assertNotIn("basic", json.loads(self.org.billing).get("topics", {}))
         bad = self.client.post("/api/billing/checkout/", {"plan": "enterprise",
                                                           "schedule": {"days": [0, 1], "hour": 10}}, format="json")
         self.assertIn("schedule", bad.json())
@@ -3232,7 +3257,7 @@ class StripeBillingTests(TestCase):
         data = post.call_args.kwargs["data"]
         self.assertEqual((data["mode"], data["line_items[0][price]"], data["line_items[0][quantity]"]),
                          ("subscription", "price_basic", "20"))
-        self.assertEqual((data["metadata[app]"], data["metadata[plan]"], data["metadata[topics]"]), ("aidl", "basic", "C10"))
+        self.assertEqual((data["metadata[app]"], data["metadata[plan]"], data["metadata[topics]"]), ("aidl", "basic", ""))  # no topic picking
         self.org.refresh_from_db()
         self.assertEqual(self.org.plan, "trial")                       # nothing changes until Stripe confirms
 
@@ -3277,9 +3302,15 @@ class StripeBillingTests(TestCase):
 
 
 
+def right_answer(member, org, item="traffic_light"):
+    from . import quick_checks
+
+    return quick_checks._find(member, org, item)["ok"]
+
+
 class PolicyCardDeliveredOnceTests(TestCase):
-    """An employee is on the Welcome card (Let's go not pressed yet) and an admin approves a policy
-    card: it reaches them at once, and pressing Let's go must not send the same card again."""
+    """An admin approves a policy card: people who are past the road rules get it at once, someone still on an
+    earlier step gets it after the Highway Code, and nobody gets the same card twice."""
 
     SECRET = "shh"
     _signed = SlackOnboardingTests._signed
@@ -3311,11 +3342,25 @@ class PolicyCardDeliveredOnceTests(TestCase):
             policy_cards.approve(self.org, None, n, a, send_on, **kw)
 
     def _press_lets_go(self):
+        self._press("aidl_flow_start", "start")
+
+    def _past_the_road_rules(self):
+        from .licensing import acknowledge
+
+        acknowledge(self.member, "traffic_light")
+        acknowledge(self.member, "highway_code")
+
+    def _press(self, action_id, value):
         from urllib.parse import urlencode
+
+        from . import quick_checks
+
+        if action_id == "aidl_flow_tl":
+            quick_checks.answer(self.member, self.org, "traffic_light", right_answer(self.member, self.org))
 
         payload = {"type": "block_actions", "team": {"id": "T9"}, "user": {"id": "U5", "team_id": "T9"},
                    "container": {"channel_id": "D5", "message_ts": "1.1"},
-                   "actions": [{"action_id": "aidl_flow_start", "value": "start"}]}
+                   "actions": [{"action_id": action_id, "value": value}]}
         self._signed("/api/slack/interactions/", urlencode({"payload": json.dumps(payload)}),
                      "application/x-www-form-urlencoded")
 
@@ -3326,19 +3371,19 @@ class PolicyCardDeliveredOnceTests(TestCase):
                 if m in ("chat.postMessage", "chat.scheduleMessage") and mark in json.dumps(b)
                 and b.get("channel") in ("U5", "D7")]
 
-    def test_a_card_approved_on_the_welcome_screen_is_not_sent_again_by_lets_go(self):
+    def test_a_card_approved_on_the_welcome_screen_comes_after_the_road_rules(self):
         self._approve_card(2)
-        self.assertEqual(len(self._sent(2)), 1)        # delivered at once
         self._press_lets_go()
-        self.assertEqual(len(self._sent(2)), 1)        # NOT again
-        for n in (1, 3, 14):                           # the cards they had not got are sent, once each
-            self.assertEqual(len(self._sent(n)), 1, n)
+        self._press("aidl_flow_tl", "v1")
+        self.assertEqual([len(self._sent(n)) for n in (1, 2, 3)], [0, 0, 0])
+        self._press("aidl_flow_hc", "next")
+        self.assertEqual([len(self._sent(n)) for n in (1, 2, 3)], [1, 0, 0])   # one at a time
         self._press_lets_go()                          # a second press of the same button
-        self.assertEqual(len(self._sent(2)), 1)
         self.assertEqual(len(self._sent(1)), 1)
 
     def test_a_dated_card_is_scheduled_once_not_again_by_lets_go(self):
         day = (timezone.localdate() + timedelta(days=3)).isoformat()
+        self._past_the_road_rules()
         self._approve_card(2, send_on=day)
         self.assertEqual([m for m, b in self.calls if m == "chat.scheduleMessage" and "/api/cards/aup-2/" in json.dumps(b)],
                          ["chat.scheduleMessage"])
@@ -3350,12 +3395,14 @@ class PolicyCardDeliveredOnceTests(TestCase):
         from . import aup_store
         from .licensing import acknowledge
 
+        self._past_the_road_rules()
         self._approve_card(2)
         acknowledge(self.member, aup_store.point_item(2), aup_store.card_version(self.org, 2))
         self._press_lets_go()
         self.assertEqual(len(self._sent(2)), 1)
 
     def test_a_new_version_is_delivered_again_once(self):
+        self._past_the_road_rules()
         self._approve_card(2)
         self._approve_card(2, card_lines=["A different rule.", "Another new rule."])
         self.assertEqual(len(self._sent(2)), 2)        # the first version, then the new one
@@ -3409,23 +3456,28 @@ class EmployeeFlowTests(TestCase):
         self.assertNotIn("aidl_flow_policy", message)
 
     def test_full_flow_to_licence(self):
-        from . import aup_store
+        from . import aup_store, employee_flow
 
         self.calls.clear()
         self._press("aidl_flow_start", "start")
-        posted = self._posted()
-        cards = [c for c in posted if "/api/cards/aup-" in json.dumps(c)]        # the policy cards, one message each
-        self.assertEqual(len(cards), 14)
-        self.assertEqual(cards[0]["attachments"][0]["color"], "#14140F")          # design's coloured bar
-        self.assertIn("I agree", json.dumps(cards[0]))
-        self.assertIn("Traffic Light Check", json.dumps(posted[-1]))             # and the Traffic Light
+        traffic = json.dumps(self._posted())
+        self.assertIn("Traffic Light Check", traffic)                             # the road rules come first
+        self.assertNotIn("/api/cards/aup-", traffic)
+        self._press("aidl_flow_tl", "next")
+        self.assertNotIn("Highway Code*", json.dumps(self._posted()[-1]))         # the quick check first
+        with patch("api.slack_client.slack_api", side_effect=self._fake):
+            employee_flow.advance(self.org, self.member, "aidl_quick_check",
+                                  f"traffic_light|{right_answer(self.member, self.org)}", "D5", "1.1")
         self._press("aidl_flow_tl", "next")
         self.assertIn("Highway Code", json.dumps(self._posted()[-1]))
         self._press("aidl_flow_hc", "next")
         self.member.refresh_from_db()
         self.assertFalse(self.member.licence_issued)                             # policy cards still to agree to
-        self.assertIn("One more step for your licence", json.dumps(self._posted()[-1]))
-        for n, ver in aup_store.required_points(self.org).items():
+        for n, ver in aup_store.required_points(self.org).items():               # one policy card at a time
+            card = self._posted()[-1]
+            self.assertIn(f"/api/cards/aup-{n}/", json.dumps(card))
+            self.assertIn("I agree", json.dumps(card))
+            self.assertEqual(card["attachments"][0]["color"], "#14140F")          # design's coloured bar
             self._press("aidl_flow_aup", f"aup_{n}|{ver}")
         # The employee's card (the channel's Admin Center is redrawn too once the licence is issued).
         self.assertIn("Agreed", json.dumps([b for m, b in self.calls if m == "chat.update"
@@ -3464,7 +3516,7 @@ class EmployeeFlowTests(TestCase):
         image = next(b for b in licence["attachments"][0]["blocks"] if b["type"] == "image")
         self.assertIn(f"/api/licenses/{self.member.licence_number}.png?s=", image["image_url"])
         self.assertIn("&v=", image["image_url"])
-        self.assertIn("valid till", json.dumps(licence))
+        self.assertIn("It runs until", json.dumps(licence))
         self.assertEqual(self.client.post("/api/avatar/", json.dumps({"token": "bad", "png": png}), content_type="application/json").status_code, 401)
 
     def test_avatar_is_always_created_never_the_slack_photo(self):
@@ -3481,7 +3533,7 @@ class EmployeeFlowTests(TestCase):
         card = json.dumps(employee_flow.licence(self.member, self.org))
         self.assertIn("/api/avatar/start/?u=", card)                             # asked to create an avatar
         self.assertNotIn("Slack photo", card)
-        self.assertIn("Create my avatar", json.dumps(employee_flow.welcome(self.member, self.org)))
+        self.assertIn("Create my licence", json.dumps(employee_flow.welcome(self.member, self.org)))
         with patch("api.slack_client.slack_api", side_effect=self._fake):
             employee_flow.advance(self.org, self.member, "aidl_flow_avatar", "slack", "D5", "1.1")  # old button
         self.member.refresh_from_db()
@@ -4896,6 +4948,7 @@ class AupUploadTests(TestCase):
         dm = [b for m, b in self.calls if m == "chat.postMessage"]
         self.assertIn("aidl_aup_upload_review", json.dumps(dm))                       # the admin is told
 
+    @override_settings(POLICY_QUESTION_SET="ai")
     def test_missing_points_are_asked_again(self):
         from . import aup_upload
 
@@ -4938,6 +4991,7 @@ class AupUploadTests(TestCase):
         self.assertFalse(aup_upload.busy(self.org))
 
     # publishing + approval
+    @override_settings(POLICY_QUESTION_SET="ai")
     def test_use_these_cards_makes_the_14_policy_cards(self):
         from datetime import timedelta
 
@@ -5006,7 +5060,7 @@ class AupUploadTests(TestCase):
         with patch("requests.get", return_value=download), \
                 patch("api.aup_upload.openai_ai.chat", side_effect=[_model_cards()]):
             resp = self._post({"type": "view_submission", "view": {**view, "state": state}}).json()
-        self.assertIn("writing your 14 cards", json.dumps(resp))
+        self.assertIn("writing your 13 cards", json.dumps(resp))
         up = AupUpload.objects.get(organization_id=str(self.org.pk))
         self.assertEqual(up.status, AupUpload.Status.READY)
         review = aup_upload_slack.review_view(self.org, up)
@@ -5016,7 +5070,7 @@ class AupUploadTests(TestCase):
         resp = self._post({"type": "view_submission", "view": {**review, "state": {"values": {}}}}).json()
         self.assertEqual(resp["response_action"], "update")
         self.assertEqual(resp["view"]["callback_id"], "aidl_policy_sent")
-        self.assertIn("All 14 policy cards from your file", json.dumps(resp["view"]))
+        self.assertIn("All 13 policy cards from your file", json.dumps(resp["view"]))
         up.refresh_from_db()
         self.assertEqual(up.status, AupUpload.Status.PUBLISHED)
 
@@ -5987,6 +6041,7 @@ class TeamsWithoutBotTests(TestCase):
         self.assertIsNotNone(aup_store.card(self.org, 2))
         self.assertEqual(self.posts, [])                                                        # not started yet
 
+    @override_settings(POLICY_QUESTION_SET="classic")
     def test_approving_with_a_missing_answer_shows_it_and_saves_nothing(self):
         from . import aup_store
 
@@ -6027,6 +6082,14 @@ class TeamsWithoutBotTests(TestCase):
 
     # ---------- the programme, start to finish ----------
 
+    def _pass_quick_checks(self):
+        from . import aup_store, quick_checks
+
+        for item in ("traffic_light", *(aup_store.point_item(n) for n in aup_store.required_points(self.org))):
+            q = quick_checks._find(self.member, self.org, item)
+            if q is not None:
+                quick_checks.answer(self.member, self.org, item, q["ok"])
+
     def test_full_journey_from_start_to_licence_to_got_it(self):
         from . import aup_store
         from .models import PackageDelivery
@@ -6041,20 +6104,21 @@ class TeamsWithoutBotTests(TestCase):
         self.assertTrue(any(t.startswith("Welcome") for t in self._titles()))
         welcome = next(p for p in self.posts if p["subject"].startswith("Welcome"))
         self.assertEqual(welcome["mentions"][0]["mentioned"]["user"]["id"], self.member.microsoft_id)
-        self.assertEqual(sum(t.startswith("Policy card") for t in self._titles()), 14)
+        self.assertFalse(any(t.startswith("Policy card") for t in self._titles()))  # they follow on each person's page
         self.assertTrue(any(self.member.email in m.to for m in self.mail.outbox))
 
         page = me.get("/api/teams/app/me/").content.decode()
-        self.assertIn("Let's go", page)
-        me.post("/api/teams/app/me/action/", {"action": "start"})
+        self.assertIn("Create my licence", page)
+        me.post("/api/teams/app/me/action/", {"action": "later"})  # the rules first, the avatar at the end
         page = me.get("/api/teams/app/me/").content.decode()
         self.assertIn("Traffic Light Check", page)
-        self.assertIn("I agree", page)
+        self.assertNotIn("I agree", page)  # one card at a time
 
         # an out-of-date card is refused, then the current one counts
         resp = me.post("/api/teams/app/me/action/", {"action": "agree", "n": "1", "version": "P1-OLD"})
         self.assertIn("updated", resp["Location"])
         self.org.refresh_from_db()
+        self._pass_quick_checks()
         for n, ver in aup_store.required_points(self.org).items():
             me.post("/api/teams/app/me/action/", {"action": "agree", "n": str(n), "version": ver})
         self.member.refresh_from_db()

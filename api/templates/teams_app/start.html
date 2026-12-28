@@ -1,0 +1,23 @@
+{% extends "teams_app/screen.html" %}
+{% block title %}Start the programme · AIDL{% endblock %}
+{% block panel %}
+{% if list.running %}
+<h1>Your programme is running</h1>
+<p>Everyone on the team has their Welcome card. People you add later start by themselves.</p>
+<div class="row top"><a class="btn go" href="{% url 'teams-app-progress' %}">See progress</a></div>
+{% elif list.ready %}
+<h1>Ready to start</h1>
+<p>{{ list.team }} {{ list.team|pluralize:"person,people" }} will get a Welcome card in Teams and create a provisional licence with their own avatar. They then read the Traffic Light Check, the Highway Code and {{ list.policy.approved }} policy card{{ list.policy.approved|pluralize }}. Once they have agreed to everything, the licence becomes valid.</p>
+<form method="post" action="{% url 'teams-app-admin-action' %}" class="row top">{% csrf_token %}<input type="hidden" name="action" value="start"><button class="btn go">Start the programme</button></form>
+{% else %}
+<h1>Finish these steps first</h1>
+<p>The programme starts once the first four steps are done.</p>
+<ol class="stepl">
+  {% for s in list.steps|slice:":4" %}{% if not s.done %}
+  <li><span class="dm" aria-hidden="true"><b>{{ s.no }}</b></span><div><b>{{ s.title }}</b><small>{{ s.sub }}</small></div>
+    <div class="row">{% if s.url %}<a class="btn{% if s.next %} go{% endif %}" href="{{ s.url }}" aria-label="Open {{ s.title }}">Open</a>{% else %}<span class="st">To do</span>{% endif %}</div></li>{% endif %}{% endfor %}
+</ol>
+{% if list.needs %}<h3 class="sect">Still needed</h3><ol class="stepl" style="margin-top:8px">
+  {% for n in list.needs %}<li><span class="dm" aria-hidden="true"><b>!</b></span><div><b>{{ n.text }}</b></div>{% if can.can_policy %}<a class="btn" href="{% url 'teams-app-policy-card' n.topic %}">{{ n.button }}</a>{% endif %}</li>{% endfor %}</ol>{% endif %}
+{% endif %}
+{% endblock %}

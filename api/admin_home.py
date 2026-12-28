@@ -36,8 +36,10 @@ DM_REPLY = "aidl-dm:"         # response_url stand-in: replies to Home clicks go
 MORE = "aidl_home_more"       # the "More" overflow menu; its option values are "<action_id>|<value>"
 MAX_BLOCKS = 100              # Slack's limit for a Home tab
 
-STEP_TITLES = {1: "Your AI policy", 2: "Add admins", 3: "Add your team", 4: "Approve cards", 5: "Start the programme"}
-MARK = {"done": "✅", "skipped": "⏭️", "next": "👉", "ready": "◻️", "locked": "🔒"}
+STEP_TITLES = {1: "Traffic Light Check", 2: "The Highway Code", 3: "Your AI policy", 4: "Your team",
+               5: "Start the programme"}
+MARK = {"done": "✅", "next": "👉", "ready": "◻️", "locked": "🔒"}
+WORD = {"done": "Done", "next": "Next", "ready": "To do", "locked": "To do"}
 
 
 # ---------- small Block Kit helpers ----------
@@ -111,96 +113,94 @@ def _who(d: dict, user: AIDLUser) -> str:
 
 
 def steps(d: dict) -> list[dict]:
-    """The five setup steps with their status (done / skipped / next / ready / locked), using the same rules
-    as admin_setup.summary and the channel Admin Center."""
-    st, p = d["setup"], d.get("plan") or {}
-    done = {1: st["aup_done"], 2: st["admins_done"], 3: st["team_done"], 4: st["approved_ready"], 5: st["cards_done"]}
-    unlocked = {1: True, 2: done[1], 3: done[1] and done[2], 4: done[1],
-                5: done[1] and done[3] and (done[4] or done[5])}
-    nxt = next((n for n in range(1, 6) if not done[n] and unlocked[n]), 0)
-    can = {1: d.get("can_policy"), 2: d.get("can_admins"), 3: d.get("can_team"), 4: d.get("can_approve_cards"),
+    """The five setup steps with their status (done / next / ready / locked). They can be done in any order; only the
+    last one waits for the others. The channel Admin Center (slack_blocks.py) uses the same list."""
+    st = d["setup"]
+    read = {r.get("item"): r["status"] == "approved" for r in st["onboarding"]}
+    done = {1: read.get("traffic_light", False), 2: read.get("highway_code", False),
+            3: st["aup_done"] and not st.get("needs"), 4: st["team_done"], 5: st["cards_done"]}
+    can_start = done[5] or all(done[n] for n in range(1, 5))
+    nxt = next((n for n in range(1, 6) if not done[n]), 0)
+    can = {1: d.get("can_approve_cards"), 2: d.get("can_approve_cards"), 3: d.get("can_policy"), 4: d.get("can_team"),
            5: d.get("can_send")}
-    missing = [text for ok, text in ((done[3], "adding your team"), (done[4], "approving the Traffic Light Check "
-                                                                            "and the Highway Code")) if not ok]
-    after = {2: "step 1", 3: "steps 1 and 2", 4: "step 1",
-             5: " and ".join(missing) if missing else "steps 3 and 4"}
     out = []
     for n in range(1, 6):
-        if done[n]:
-            status = "skipped" if n == 2 and d.get("admin_count", 1) <= 1 else "done"
-        elif not unlocked[n]:
-            status = "locked"
-        else:
-            status = "next" if n == nxt else "ready"
-        out.append({"n": n, "title": STEP_TITLES[n], "status": status, "can": bool(can[n]),
-                    "after": after.get(n, ""), "detail": _detail(n, status, d, st, p)})
+        status = "done" if done[n] else "next" if n == nxt else "locked" if n == 5 and not can_start else "ready"
+        out.append({"n": n, "title": STEP_TITLES[n], "status": status, "can": bool(can[n]), "detail": _detail(n, done[n], d),
+                    "word": WORD[status]})
+    left = len(st.get("needs") or [])
+    if left and st["aup_done"]:
+        out[2]["word"] = f"{left} to go"
     return out
 
 
-def _detail(n: int, status: str, d: dict, st: dict, p: dict) -> str:
-    members, limit = st["members"], p.get("limit", 0)
-    if n == 1:
-        if status != "done":
-            return "Turn your AI policy into short cards your team agrees to. AIDL suggests the answers."
-        cards = st.get("policy") or []
-        later = sum(c["state"] != "sent" for c in cards)
-        text = f"{len(cards)} of 14 policy cards approved"
-        if st["cards_done"]:
-            text += f" · {len(cards) - later} sent"
-        return text + (f" · {later} scheduled" if later else "")
-    if n == 2:
-        if status == "skipped":
-            return "Skipped. You can add admins at any time."
-        if status == "done":
-            return f"{d.get('admin_count', 0)} admins share the work"
-        return "Optional. Invite HR, IT or Compliance colleagues and choose what each one can do."
+def policy_line(d: dict) -> str:
+    """"2 of 13 policy cards approved", "… on the Trial"."""
+    st, p = d["setup"], d.get("plan") or {}
+    cards = st.get("policy") or []
+    later = sum(c["state"] != "sent" for c in cards)
+    text = f"{len(cards)} of {(d.get('team') or {}).get('policy_total', len(cards))} policy cards approved"
+    text += " on the Trial" if p.get("plan") == "trial" else ""
+    if st["cards_done"]:
+        text += f" · {len(cards) - later} sent"
+    return text + (f" · {later} scheduled" if later else "")
+
+
+def _detail(n: int, done: bool, d: dict) -> str:
+    st, members = d["setup"], d["setup"]["members"]
+    if n in (1, 2):
+        return "Card approved" if done else "Read the card and approve it"
     if n == 3:
-        if status == "done":
-            return f"{p.get('used', members)} of {limit} seats used"
-        return f"Choose who earns an AI licence. Your {p.get('label', '')} plan has {limit} seats."
+        return policy_line(d)  # what is still needed has its own list (needs_blocks)
     if n == 4:
-        a = st["approvals"]
-        if status == "done":
-            return f"Onboarding cards approved · {a['approved']} of {a['total']} awareness cards approved"
-        cards = "  ·  ".join(f"{'✅' if r['status'] == 'approved' else '⏳'} {r['label']}" for r in st["onboarding"])
-        return (f"Nothing reaches your team until you approve it. To start the programme, approve both onboarding "
-                f"cards:\n{cards}\nThe awareness cards can be approved later.")
-    if status == "done":
-        return f"Running · {st.get('licensed', 0)} of {members} licensed"
-    return "Everyone gets a welcome card, then the policy cards and two short checks. Licences are issued at the end."
+        return f"{_plural(members, 'person', 'people')} added" if done else "Nobody added yet"
+    if done:
+        return "Running"
+    cards = len(st.get("policy") or [])
+    if not all(s for s in (st["approved_ready"], st["aup_done"], st["team_done"])) or st.get("needs"):
+        return "The programme starts once the first four steps are done."
+    return (f"{_plural(members, 'person', 'people')} will get a Welcome card in Slack and create a provisional licence with "
+            "their own avatar. They then read the Traffic Light Check, the Highway Code and "
+            f"{_plural(cards, 'policy card', 'policy cards')}. Once they have agreed to everything, the licence becomes "
+            "valid.")
 
 
 def _step_buttons(step: dict, d: dict) -> list:
     st = d["setup"]
     n = step["n"]
     if n == 1:
-        buttons = [_button("📌 Add a policy card", "aidl_policy_open", "policy", style="primary")]
-        if st.get("aup_upload_allowed"):
-            up = st.get("aup_upload") or {}
-            buttons.append(_button("📋 Review uploaded cards", "aidl_aup_upload_review", "review")
-                           if up.get("status") in ("ready", "processing")
-                           else _button("📤 Upload your own AUP", "aidl_aup_upload_open", "upload"))
-        return buttons
+        return [_button("🚦 Read and approve", "aidl_tl_open", "lights", style="primary")]
     if n == 2:
-        return [_button("🧑‍💼 Add an admin", "aidl_open_add-admin", "add-admin", style="primary"),
-                _button("Skip for now", "aidl_setup_skip", "admins")]
+        return [_button("📖 Read and approve", "aidl_crv_preview", "onb|highway_code", style="primary")]
     if n == 3:
-        return [_button("👥 Add people", "aidl_add_people", "team", style="primary")]
+        return [_button("📌 Check the policy cards", "aidl_policy_open", "policy", style="primary"), upload_button(st)]
     if n == 4:
-        return [_button("📋 Review cards", "aidl_cards_review", "1", style="primary")]
+        return [_button("👥 Add people", "aidl_add_people", "team", style="primary"),
+                _button("Your team", "aidl_team_open", "team")]
+    if step["status"] == "locked":
+        return []
     members = st["members"]
     confirm = {"title": {"type": "plain_text", "text": "Start the programme?"},
                "text": {"type": "plain_text", "text": f"{_plural(members, 'person gets', 'people get')} the AIDL "
-                                                      "welcome card now. People who join later start automatically."},
+                                                      "Welcome card now. People who join later start automatically."},
                "confirm": {"type": "plain_text", "text": "Start"}, "deny": {"type": "plain_text", "text": "Not yet"}}
     return [_button(f"📤 Start for {_plural(members, 'person', 'people')}", "aidl_send_item", "flow", style="primary",
                     confirm=confirm)]
 
 
+def upload_button(st: dict) -> dict | None:
+    """Basic and Advanced: turn their own policy into the cards."""
+    if not st.get("aup_upload_allowed"):
+        return None
+    if (st.get("aup_upload") or {}).get("status") in ("ready", "processing"):
+        return _button("📋 Review uploaded cards", "aidl_aup_upload_review", "review")
+    return _button("📤 Upload your own AUP", "aidl_aup_upload_open", "upload")
+
+
 def _upload_note(st: dict) -> dict | None:
     up = st.get("aup_upload") or {}
     if up.get("status") == "processing":
-        return _context(f"⏳ AIDL is writing your 14 cards from _{up['file_name']}_. You'll get a message when "
+        return _context(f"⏳ AIDL is writing your policy cards from _{up['file_name']}_. You'll get a message when "
                         "they're ready.")
     if up.get("status") == "failed":
         return _context(f"⚠️ AIDL couldn't write cards from _{up['file_name']}_. {up.get('error', '')}")
@@ -214,7 +214,7 @@ def _next_step(d: dict, all_steps: list[dict]) -> list:
     blocks = [_section(f"*Your next step*\n*{cur['n']}. {cur['title']}*\n{cur['detail']}")]
     if cur["can"]:
         blocks.append(_actions(f"aidl_home_next_{cur['n']}", *_step_buttons(cur, d)))
-        if cur["n"] == 1:
+        if cur["n"] == 3:
             blocks.append(_upload_note(d["setup"]))
     else:
         blocks.append(_context(f"🔐 Your admin permissions don't cover this step. *{_master_name(d)}* (master admin) "
@@ -241,10 +241,41 @@ def _deletion_notice(d: dict) -> list:
     ]
 
 
+def needs_blocks(d: dict) -> list:
+    """What only this organization can fill in, each with its button."""
+    needs = d["setup"].get("needs") or []
+    if not needs or not d["setup"]["aup_done"]:
+        return []
+    head = "*One thing needs you*" if len(needs) == 1 else f"*{('Two', 'Three')[min(len(needs), 3) - 2]} things need you*"
+    why = ("Your team can't get these cards until you do." if d["setup"]["cards_done"] else
+           "The programme can start once this is done.")
+    return [_section(f"⚠️ {head}\n{why}"),
+            *(_section(n["text"], accessory=_button(n["button"], "aidl_policy_topic", str(n["topic"]))
+                       if d.get("can_policy") else None) for n in needs)]
+
+
+def whats_new_blocks(d: dict) -> list:
+    """For two weeks after an upgrade."""
+    p = d.get("plan") or {}
+    if not d.get("upgraded") or not p:
+        return []
+    from .trial import org_licence_days
+
+    more = (d.get("team") or {}).get("policy_total", 0) - 2
+    return [_section(f"🎉 *You're on {p['label']}. Here's what is new*\n•  {more} more policy cards\n"
+                     f"•  Room for {p['limit']} people\n•  Your own data types on the Traffic Light Check\n"
+                     f"•  {p['cards']} awareness cards a year\n•  Licences last {org_licence_days()} days, then renew "
+                     "with a few short cards")]
+
+
 def _attention(d: dict) -> list:
     st, p, t, a = d["setup"], d.get("plan") or {}, d.get("team") or {}, d.get("acks") or {}
     items = []
     items += _deletion_notice(d)
+    items += needs_blocks(d)
+    if d.get("open_reports"):
+        items.append(_section(f"🔔 *{_plural(d['open_reports'], 'reported problem is', 'reported problems are')} open.*",
+                              accessory=_button("Open Progress", "aidl_progress_open", "progress")))
     upgrade = None
     if d.get("can_billing") and not d.get("testing_access") and p.get("can_upgrade"):
         upgrade = _button("⬆️ Upgrade plan", "aidl_upgrade", "upgrade")
@@ -305,7 +336,7 @@ def _programme(d: dict) -> list:
     agreed_all = st["sends"]["aup"]["accepted"]
     fields = [
         _md(f"*Licences issued*\n{t.get('licensed', 0)} of {_plural(members, 'person', 'people')}"),
-        _md(f"*Policy cards*\n{t.get('policy_sent', 0)} of {t.get('policy_total', 14)} sent · "
+        _md(f"*Policy cards*\n{t.get('policy_sent', 0)} of {t.get('policy_total', 0)} sent · "
             f"{agreed_all} of {members} agreed to all"),
         _md(f"*Highway Code*\n{t.get('highway_code', 0)} of {members} accepted"),
         _md(f"*Traffic Light Check*\n{t.get('traffic_light', 0)} of {members} accepted"),
@@ -313,7 +344,10 @@ def _programme(d: dict) -> list:
     if a.get("sent"):
         fields += [_md(f"*Awareness cards sent*\n{a['sent']} deliveries"),
                    _md(f"*Acknowledged*\n{a['acked']} of {a['sent']} ({_pct(a['acked'], a['sent'])}%)")]
-    blocks = [_section("*Your programme*"), {"type": "section", "fields": fields}]
+    at = d.get("stages") or {}
+    held = f" {_plural(at['hold'], 'licence is', 'licences are')} on hold until new rules are read." if at.get("hold") else ""
+    blocks = [_section(f"*Your programme*\nYour programme is running. {at.get('valid', 0)} of {members} hold a valid "
+                       f"licence.{held}"), {"type": "section", "fields": fields}]
     notes = []
     if a.get("sent"):
         notes.append("A delivery is one card sent to one person.")
@@ -326,7 +360,7 @@ def _programme(d: dict) -> list:
     if notes:
         blocks.append(_context("  ".join(notes)))
     left = members - t.get("licensed", 0)
-    buttons = []
+    buttons = [_button("📈 Progress", "aidl_progress_open", "progress", style="primary")]
     if left > 0 and d.get("can_send"):
         buttons.append(_button(f"🔔 Remind {_plural(left, 'person', 'people')} who haven't finished",
                                "aidl_remind_item", "flow"))
@@ -339,18 +373,17 @@ def _programme(d: dict) -> list:
 # ---------- all steps, plan and manage ----------
 
 def _all_steps(d: dict, all_steps: list[dict]) -> list:
-    started = d["setup"]["cards_done"]
-    blocks = [_section("*Setup*" if started else "*All steps*")]
+    """The checklist until the programme starts. Each step can be opened again."""
+    if d["setup"]["cards_done"]:
+        return []
+    opens = {1: ("aidl_tl_open", "lights"), 2: ("aidl_crv_preview", "onb|highway_code"), 3: ("aidl_policy_open", "policy"),
+             4: ("aidl_team_open", "team")}
+    blocks = [_section("*All steps*")]
     for s in all_steps:
-        if s["status"] == "next":
-            sub = "you are here"
-        elif s["status"] == "locked":
-            sub = f"opens after {s['after']}"
-        elif s["status"] == "ready":
-            sub = "ready whenever you are"
-        else:
-            sub = s["detail"]
-        blocks.append(_context(f"{MARK[s['status']]}  *{s['n']}. {s['title']}*  ·  {sub}"))
+        detail = s["detail"] if s["n"] < 5 or s["status"] == "locked" else "Everyone gets their Welcome card"
+        go = opens.get(s["n"]) if s["can"] else None
+        blocks.append(_section(f"{MARK[s['status']]}  *{s['n']}. {s['title']}*  ·  _{s['word']}_\n{detail}",
+                               accessory=_button("Open", *go) if go else None))
     return blocks
 
 
@@ -382,36 +415,36 @@ def _plan_name(p: dict) -> str:
 
 def _manage(d: dict, all_steps: list[dict]) -> list:
     st, p = d["setup"], d.get("plan") or {}
-    done = {s["n"]: s["status"] in ("done", "skipped") for s in all_steps}
+    lights = d.get("can_approve_cards")
     main = [
-        d.get("can_policy") and done[1] and _button("📌 Policy cards", "aidl_policy_open", "policy"),
-        d.get("can_admins") and done[1] and _button("🧑‍💼 Admins", "aidl_open_add-admin", "add-admin"),
-        d.get("can_team") and done[3] and _button("👥 Add people", "aidl_add_people", "team"),
-        d.get("can_approve_cards") and done[1] and _button("📋 Card approval", "aidl_cards_review", "1"),
+        d.get("can_policy") and _button("📌 Policy cards", "aidl_policy_open", "policy"),
+        d.get("can_team") and _button("👥 Your team", "aidl_team_open", "team"),
+        _button("📘 Awareness cards", "aidl_plan_cards_open", "cards"),
+        d.get("can_team") and _button("🕙 Card times", "aidl_times_open", "times"),
+        lights and _button("🚦 Traffic Light Check", "aidl_tl_open", "lights"),
+        lights and _button("📋 Card approval", "aidl_cards_review", "1"),
+        d.get("can_admins") and _button("🧑‍💼 Admins", "aidl_open_add-admin", "add-admin"),
+        d.get("can_apps") and _button("🤖 AI apps", "aidl_tab_ai-apps", "ai-apps"),
     ]
     more = [
-        done[1] and ("📄 View policy", "aidl_aup_view|view"),
-        d.get("can_policy") and st.get("company_set") and ("🏛 Your regulators", "aidl_regulators_open|regulators"),
-        d.get("can_team") and done[3] and ("🚪 Remove people", "aidl_team_manage|team"),
+        st["aup_done"] and ("📄 View policy", "aidl_aup_view|view"),
+        d.get("can_policy") and ("🏛 Your regulators", "aidl_regulators_open|regulators"),
         st["cards_done"] and ("🔔 Acknowledgement alerts", "aidl_ack_alerts|alerts"),
         d.get("can_admins") and p.get("plan") not in (None, "trial") and (
             "🖼️ Company logo", "aidl_logo_open|logo"),
-        d.get("can_apps") and done[1] and ("🤖 AI apps", "aidl_tab_ai-apps|ai-apps"),
         d.get("is_primary") and ("🗑️ Remove AIDL", "aidl_delete_request|delete"),
     ]
-    more = [m for m in more if m][:5]
+    more = [m for m in more if m]
     elements = [b for b in main if b]
     if more:
         elements.append({"type": "overflow", "action_id": MORE, "options": [
             {"text": {"type": "plain_text", "text": label, "emoji": True}, "value": value} for label, value in more]})
-    if not elements:
-        return []
-    return [_context("Change something later"), _actions("aidl_home_manage", *elements)]
+    return [_context("Change something later" if st["cards_done"] else "Settings"), _actions("aidl_home_manage", *elements)]
 
 
 def _overview(d: dict, user: AIDLUser, all_steps: list[dict], returning: bool) -> list:
     st, p = d["setup"], d.get("plan") or {}
-    count = sum(s["status"] in ("done", "skipped") for s in all_steps)
+    count = sum(s["status"] == "done" for s in all_steps)
     first = d.get("admin_name") or "there"
     greet = f"Welcome back, {first}" if returning else f"Welcome, {first}"
     seats = f"{p.get('used', st['members'])} of {p.get('limit', '—')} seats" + ("  ·  full" if p.get("full") else "")
@@ -423,7 +456,10 @@ def _overview(d: dict, user: AIDLUser, all_steps: list[dict], returning: bool) -
     return [
         _banner(),
         {"type": "header", "text": {"type": "plain_text", "text": greet[:150], "emoji": True}},
-        _section(f"You're managing AI Driving Licence for *{d['org_name']}* as {_who(d, user)}."),
+        _section(f"You're managing AI Driving Licence for *{d['org_name']}* as {_who(d, user)}."
+                 + ("" if st["cards_done"] else
+                    f"\nGive everyone at {d['org_name']} an AI driving licence, without leaving Slack. Five steps, then "
+                    "your team gets its first card.")),
         {"type": "section", "fields": [
             _md(f"*Organisation*\n{d['org_name']}"),
             _md(f"*Plan*\n{_plan_name(p)}"),
@@ -438,6 +474,9 @@ def admin_home_blocks(d: dict, user: AIDLUser, *, returning: bool = True) -> lis
     `returning`: they have opened the Home tab before ("Welcome back")."""
     all_steps = steps(d)
     blocks = _overview(d, user, all_steps, returning) + [{"type": "divider"}]
+    if d.get("edition") and d.get("can_policy"):
+        blocks += [d["edition"], {"type": "divider"}]
+    blocks += whats_new_blocks(d)
     blocks += _next_step(d, all_steps)
     attention = _attention(d)
     programme = _programme(d)
@@ -446,7 +485,8 @@ def admin_home_blocks(d: dict, user: AIDLUser, *, returning: bool = True) -> lis
             if blocks[-1].get("type") != "divider":
                 blocks.append({"type": "divider"})
             blocks += part
-    blocks += [{"type": "divider"}, *_all_steps(d, all_steps), {"type": "divider"}, _plan_line(d),
+    listed = _all_steps(d, all_steps)
+    blocks += [*([{"type": "divider"}, *listed] if listed else []), {"type": "divider"}, _plan_line(d),
                *_manage(d, all_steps), _updated()]
     blocks = [b for b in blocks if b]
     if len(blocks) > MAX_BLOCKS:  # never happens with today's content; keep the page publishable regardless
@@ -459,8 +499,8 @@ def admin_home_blocks(d: dict, user: AIDLUser, *, returning: bool = True) -> lis
 def employee_home_blocks(member: AIDLUser, org: Organization) -> list:
     from . import admin_setup
     from .aup_store import points_accepted, required_points
-    from .employee_flow import licence_step
-    from .licensing import ACK_LABELS, ONBOARDING_REQUIREMENTS, acknowledged_items, licence_status
+    from .employee_flow import approved_tools, licence_step
+    from .licensing import ACK_LABELS, acknowledged_items, licence_status
 
     blocks = [_context(f"*AIDL*  ·  AI Driving Licence for *{org.name}*"),
               {"type": "header", "text": {"type": "plain_text", "text": "Your AI Driving Licence", "emoji": True}}]
@@ -476,7 +516,7 @@ def employee_home_blocks(member: AIDLUser, org: Organization) -> list:
         since = member.licence_issued_at.strftime("%d %b %Y") if member.licence_issued_at else "—"
         blocks += [
             {"type": "section", "fields": [_md(f"*Licence*\n`{member.licence_number}`"),
-                                           _md(f"*Status*\n{licence_status(member).title()}"),
+                                           _md(f"*Status*\n{licence_status(member, org).replace('_', ' ').capitalize()}"),
                                            _md(f"*Issued*\n{since}"), _md(f"*Valid until*\n{until}")]},
             _context("Your licence card, with Download and Share, is in the *Messages* tab. New awareness cards "
                      "arrive there too."),
@@ -485,8 +525,8 @@ def employee_home_blocks(member: AIDLUser, org: Organization) -> list:
         blocks.append(_section(f"*{org.name}* is getting AIDL ready. Your first card will arrive in the *Messages* "
                                "tab here. There's nothing for you to do yet."))
     else:
-        done = acknowledged_items(member)
-        lines = [f"{'✅' if item in done else '⬜'}  {ACK_LABELS[item]}" for item in ONBOARDING_REQUIREMENTS]
+        done = acknowledged_items(member, org)
+        lines = [f"{'✅' if item in done else '⬜'}  {ACK_LABELS[item]}" for item in ("traffic_light", "highway_code")]
         total = len(required_points(org))
         if total:
             agreed = len(points_accepted(member, org))
@@ -501,9 +541,31 @@ def employee_home_blocks(member: AIDLUser, org: Organization) -> list:
         if p["total"]:
             blocks.append(_section(f"*{'🎉 All caught up' if p['complete'] else 'Your progress'}*\n"
                                    f"`{learner_progress.bar(p['percent'])}`  {learner_progress.line(p)}"))
-    blocks.append(_actions("aidl_home_employee", _button("☰ Menu", "aidl_employee_menu", "menu")))
+    started = admin_setup.started(org) and not member.slack_left_at
+    blocks.append(_actions(
+        "aidl_home_employee",
+        started and approved_tools(org) and _button("🛡 Approved tools", "aidl_tools_open", "tools"),
+        started and _button("🔔 Report a problem", "aidl_report_open", "report"),
+        _button("☰ Menu", "aidl_employee_menu", "menu")))
+    blocks += _lead_blocks(member, org)
     blocks.append(_updated())
     return blocks
+
+
+def _lead_blocks(member: AIDLUser, org: Organization) -> list:
+    """A department lead also gets Your team and Progress, for their own department only."""
+    from . import problem_reports, programme
+
+    dept = programme.leads(member)
+    if not dept:
+        return []
+    waiting = len(problem_reports.open_reports(org, dept))
+    return [{"type": "divider"},
+            _section(f"*You lead {dept}*\n{_plural(programme.team(org, member).count(), 'person', 'people')} in your "
+                     "department. You see only the people in your department."
+                     + (f"\n🔔 {_plural(waiting, 'reported problem is', 'reported problems are')} open." if waiting else "")),
+            _actions("aidl_home_lead", _button("👥 Your team", "aidl_team_open", "team"),
+                     _button("📈 Progress", "aidl_progress_open", "progress"))]
 
 
 def _not_set_up_blocks() -> list:
@@ -515,15 +577,15 @@ def _not_set_up_blocks() -> list:
 # ---------- the shared channel post ----------
 
 def channel_blocks(org: Organization) -> list:
-    from . import admin_setup
+    from . import admin_setup, editions
 
     learners = admin_setup._slack_learners(org)
     members = learners.count()
     if not admin_setup.started(org):
         return [
             _section(f"👋 *This is the AI Driving Licence channel for {org.name}.*\nAIDL is being set up. When it starts "
-                     "you'll get, by direct message from AIDL:\n1. A welcome card\n2. Your company's AI policy cards "
-                     "and two short checks\n3. Your AI Driving Licence"),
+                     "you'll get, by direct message from AIDL:\n1. A welcome card\n2. The Traffic Light Check and the "
+                     f"Highway Code, then your {editions.noun(org)}'s AI policy cards\n3. Your AI Driving Licence"),
             _context("Admins: open *AIDL* in your Slack sidebar and choose *Home* for the Admin Center."),
         ]
     licensed = learners.filter(licence_issued=True).count()

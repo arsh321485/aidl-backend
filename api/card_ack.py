@@ -11,8 +11,8 @@ Employees
 Admins (no message per Got it)
 - Admin Center: most / least acknowledged card (step 4); cards acknowledged
   this month, last week, today, and people overdue (reminded 3+ days ago,
-  still not acknowledged) with ⏰ Remind (step 6).
-- Team progress and Card approval show acknowledgement rates.
+  still not acknowledged) with ⏰ Remind.
+- Progress and Card approval show acknowledgement rates.
 - 🔔 Acknowledgement alerts: per admin, what AIDL sends on top of that
   (setup_state["ack_alerts"]).
 """
@@ -77,10 +77,12 @@ def _card(no: str) -> dict:
                               "action": ""}
 
 
-def _total(org: Organization) -> int:
+def _total(org: Organization, user_id: str = "") -> int:
+    """How many cards this person gets (by job in a hospital)."""
     from .card_approval import sequence
 
-    return len(sequence(org)) or 1
+    member = AIDLUser.objects.filter(pk=user_id).first() if user_id else None
+    return len(sequence(org, member=member)) or 1
 
 
 def _message(org: Organization, row: PackageDelivery) -> dict:
@@ -88,7 +90,7 @@ def _message(org: Organization, row: PackageDelivery) -> dict:
 
     card = _card(row.card_no)
     return {"text": f"AIDL card: {card['title']}",
-            "blocks": card_blocks(org, card, row.post_order, _total(org), acked_at=row.acked_at)}
+            "blocks": card_blocks(org, card, row.post_order, _total(org, row.user_id), acked_at=row.acked_at)}
 
 
 def find_message_ts(org: Organization, row: PackageDelivery) -> str:
@@ -344,13 +346,13 @@ def alerts_view(org: Organization, admin: AIDLUser, meta: dict) -> dict:
 
     return {"type": "modal", "callback_id": "aidl_ack_alerts", "title": _t("Acknowledgement alerts"),
             "submit": _t("Save"), "close": _t("Cancel"), "private_metadata": json.dumps(meta), "blocks": [
-        {"type": "section", "text": _md("You always see acknowledgements in the Admin Center and Team progress. "
+        {"type": "section", "text": _md("You always see acknowledgements in the Admin Center. "
                                         "Choose what AIDL *sends* you on top of that.")},
         {"type": "input", "block_id": "live", "label": _t("When someone taps ✅ Got it"),
          "element": radios(LIVE, p["live"])},
         {"type": "input", "block_id": "late", "label": _t("When someone doesn't acknowledge"),
          "element": radios(LATE, p["late"])},
-        {"type": "context", "elements": [_md("Today, last week and overdue people are always in step 6 of your "
+        {"type": "context", "elements": [_md("Today, last week and overdue people are always in your "
                                              "Admin Center.")]},
     ]}
 

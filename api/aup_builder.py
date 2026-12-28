@@ -1,8 +1,9 @@
-"""AUP generator — turns answers to the AUP question bank into the 14 policy
-points (platform-neutral; not wired into Slack yet).
+"""AUP generator — turns answers to an organization's policy questions into its policy points
+(platform-neutral).
 
-Data: api/data/aup_question_bank.json, imported from the manager's workbook
-with `python manage.py import_aup_bank <xlsx>`.
+Data: the question banks in api/data (see SETS below). aup_question_bank.json is imported from the manager's
+workbook with `python manage.py import_aup_bank <xlsx>`; final_policy_bank.json and hospital_policy_bank.json
+from the prototype with `python manage.py import_policy_points <folder>`.
 
 Answers are a dict keyed by question id:
     single / yes-no   "2.1": "2.1.a"                (option id)
@@ -21,6 +22,11 @@ How each answer becomes policy text:
 - questions hidden by "Show if" are skipped
 - Organization Profile answers go into point 1 (who it applies to) and
   point 14 (owner, contact, effective date, regulations) — see ORG_PLACEMENT
+
+The "final" and "hospital" sets are written by point_line(), which is line() in the prototype's engine.js:
+- every question has one line; None means the answer isn't finished
+- "Other" (option ".x") uses the typed words; "We have no … yet" (option ".none") has its own sentence
+- a person ("who") is typed as "Name, email"; the approved tools are {tool: "pub" / "int" / "conf"} under tools_id()
 """
 
 from __future__ import annotations
@@ -33,15 +39,19 @@ from functools import lru_cache
 from pathlib import Path
 
 _BANK_FILE = Path(__file__).resolve().parent / "data" / "aup_question_bank.json"
-_AI_BANK_FILE = Path(__file__).resolve().parent / "data" / "ai_policy_bank.json"
 
-# Two question sets, both with 14 topics:
-#   "ai"       the AI policy questions (data/ai_policy_bank.json, ids "n<topic>.<q>"): new organizations
-#   "classic"  the older acceptable use questions (ids "<topic>.<q>"): organizations that already approved
-#              cards from them keep them, with their wording and agreements
+# Four question sets:
+#   "final"     13 points for a company (ids "f.<question>"): new organizations
+#   "hospital"  15 points for a hospital (ids "h.<question>"): new organizations in the Hospital edition
+#   "ai"        14 topics (ids "n<topic>.<q>"): schools, and organizations that approved cards from it
+#   "classic"   the older 14 topics (ids "<topic>.<q>"): organizations that approved cards from it
+# An organization that already approved cards keeps its set, with the wording and agreements (aup_store.policy_set).
 # The answers carry their set under SET_KEY, so everything that takes answers uses the right questions.
 SET_KEY = "_set"
-CLASSIC, AI = "classic", "ai"
+CLASSIC, AI, FINAL, HOSPITAL = "classic", "ai", "final", "hospital"
+SETS = (FINAL, HOSPITAL, AI, CLASSIC)
+_PREFIX = {FINAL: "f", HOSPITAL: "h"}  # the sets written by point_line()
+_BANK_FILES = {AI: "ai_policy_bank.json", FINAL: "final_policy_bank.json", HOSPITAL: "hospital_policy_bank.json"}
 
 # Organization Profile questions → (AUP point, position) in the policy.
 ORG_PLACEMENT = {"0.1": (1, "start"), "0.6": (14, "end"), "0.7": (14, "end"),
@@ -103,14 +113,28 @@ class AupAnswersError(ValueError):
 # ---------- question bank ----------
 
 def set_of(answers: dict | None) -> str:
-    return AI if (answers or {}).get(SET_KEY) == AI else CLASSIC
+    name = (answers or {}).get(SET_KEY)
+    return name if name in SETS else CLASSIC
 
 
-@lru_cache(maxsize=2)
+def set_of_question(qid: str) -> str:
+    return {"n": AI, "f": FINAL, "h": HOSPITAL}.get(qid[:1], CLASSIC)
+
+
+def is_points(name: str) -> bool:
+    """True for the sets written by point_line() (final, hospital)."""
+    return name in _PREFIX
+
+
+def tools_id(name: str) -> str:
+    """The question whose answer is {tool: data limit}; "" in the older sets, where the tools are only a list."""
+    return f"{_PREFIX[name]}.tools" if name in _PREFIX else ""
+
+
+@lru_cache(maxsize=len(SETS))
 def bank(name: str = CLASSIC) -> dict:
-    if name == AI:
-        data = json.loads(_AI_BANK_FILE.read_text(encoding="utf-8"))
-        return _index(data)
+    if name in _BANK_FILES:
+        return _index(json.loads((_BANK_FILE.parent / _BANK_FILES[name]).read_text(encoding="utf-8")))
     data = json.loads(_BANK_FILE.read_text(encoding="utf-8"))
     for q in data["questions"]:
         drop = _DROP_OPTIONS.get(q["id"], ())
@@ -132,13 +156,13 @@ def _index(data: dict) -> dict:
 
 
 def question(qid: str) -> dict:
-    return bank(AI if qid.startswith("n") else CLASSIC)["by_id"][qid]
+    return bank(set_of_question(qid))["by_id"][qid]
 
 
 def recommended_answers(name: str = CLASSIC) -> dict:
     """The pre-selected (green) answers — what 'accept the whole section'
     submits. Typed answers have no recommendation and stay empty."""
-    answers = {SET_KEY: AI} if name == AI else {}
+    answers = {} if name == CLASSIC else {SET_KEY: name}
     for q in bank(name)["questions"]:
         picked = [o["id"] for o in q["options"] if o["recommended"]]
         if q["type"] == "single" and picked:
@@ -161,7 +185,10 @@ def _chosen_texts(answers: dict, qid: str) -> list[str]:
 
 def is_visible(q: dict, answers: dict) -> bool:
     """Evaluate the workbook's 'Show if' rule against the answers so far."""
-    rule = q["show_if"]
+    return _holds(q["show_if"], q["id"], answers)
+
+
+def _holds(rule: str, qid: str, answers: dict) -> bool:
     if not rule:
         return True
     m = re.match(r"^(\S+) is any '(.+)' option$", rule)
@@ -174,12 +201,145 @@ def is_visible(q: dict, answers: dict) -> bool:
             return False
         hit = m.group(3) in texts
         return not hit if m.group(2) else hit
-    raise ValueError(f"Unsupported show-if rule for {q['id']}: {rule!r}")
+    raise ValueError(f"Unsupported show-if rule for {qid}: {rule!r}")
 
 
 def visible_questions(answers: dict, section: int | None = None) -> list[dict]:
-    return [q for q in bank(set_of(answers))["questions"]
-            if (section is None or q["section"] == section) and q["id"] not in HIDDEN and is_visible(q, answers)]
+    qs = [q for q in bank(set_of(answers))["questions"]
+          if (section is None or q["section"] == section) and q["id"] not in HIDDEN and is_visible(q, answers)]
+    return [{**q, "options": options(q, answers)} for q in qs] if is_points(set_of(answers)) else qs
+
+
+def options(q: dict, answers: dict) -> list[dict]:
+    """The question's options that apply (some only make sense while AI agents are allowed)."""
+    return [o for o in q["options"] if _holds(o.get("show_if", ""), o["id"], answers)]
+
+
+# ---------- the final and hospital sets: line(), gap() and WARN of the prototype's engine.js ----------
+
+def who_parts(value) -> tuple[str, str]:
+    """("Tom Becker", "tom@acme.example") from what the admin typed: "Tom Becker, tom@acme.example"."""
+    words = re.split(r"[\s,]+", str(value or "").strip())
+    email = words[-1].strip("<>") if "@" in words[-1] else ""
+    name = str(value or "").strip()
+    return (name[:len(name) - len(words[-1])] if email else name).strip(" ,<"), email
+
+
+def who_value(name: str, email: str) -> str:
+    """The answer to a "who" question from a Name box and an Email box."""
+    return ", ".join(t for t in ((name or "").strip(), (email or "").strip()) if t)
+
+
+def _dot(text: str) -> str:
+    return text if text.endswith((".", "!", "?")) else text + "."
+
+
+def _and_list(items: list[str]) -> str:
+    if len(items) < 2:
+        return "".join(items)
+    return ", ".join(items[:-1]) + (", and " if any(" and " in i for i in items) else " and ") + items[-1]
+
+
+def _or_list(items: list[str], sep: str = ", ") -> str:
+    return "".join(items) if len(items) < 2 else sep.join(items[:-1]) + sep + "or " + items[-1]
+
+
+def limits_apply(answers: dict) -> bool:
+    """True while the policy sets the data limit tool by tool."""
+    tid = tools_id(set_of(answers))
+    return bool(tid) and _holds(question(tid)["limits_if"], tid, answers)
+
+
+def tool_labels(tools: dict, answers: dict) -> dict[str, str]:
+    """{tool: "pub"} → {tool: "Public data only"}, or "Approved" while the policy sets no limit for each tool."""
+    labels = dict(bank(set_of(answers))["limits"])
+    return {t: labels[limit] if limits_apply(answers) else "Approved" for t, limit in tools.items()}
+
+
+def label_lines(name: str, tools: dict[str, str]) -> list[str]:
+    """The approved tools as they are printed on the card, highest data limit first."""
+    if not tools:
+        return ["Ask your AIDL admin which AI tools are approved."]
+    out = []
+    for label in ["Approved", *(text for _key, text in reversed(bank(name)["limits"]))]:
+        names = [t for t in tools if tools[t] == label]
+        if names:
+            out.append(f"{'Approved AI tools' if label == 'Approved' else label}: {_and_list(names)}.")
+    return out
+
+
+def point_line(q: dict, answers: dict, fills: dict | None = None) -> str | None:
+    """The words one question puts on the card (final and hospital sets), or None while the answer isn't finished."""
+    value = answers.get(q["id"])
+    typed = str((fills or {}).get(f"{q['id']}.x") or "").strip()
+    if q["type"] == "single":
+        if value == f"{q['id']}.x":
+            return _dot(typed) if typed else None
+        opt = q["option_by_id"].get(value)
+        return opt["wording"] if opt else None
+    if q["type"] == "text":
+        name, email = who_parts(value)
+        if not name and not email:
+            return q["who"]["none"]
+        return f"{q['who']['line']}{name}, {email}." if name and _EMAIL.match(email) else None
+    if q["type"] == "tools":
+        return "\n".join(label_lines(set_of(answers), tool_labels(value or {}, answers)))
+    chosen = value or []
+    none = q["option_by_id"].get(f"{q['id']}.none")
+    if none and none["id"] in chosen:
+        return none["wording"]
+    items = [o["item"] for o in options(q, answers) if o["id"] in chosen and o["item"]]
+    if f"{q['id']}.x" in chosen and typed:
+        items.append(typed.removesuffix("."))
+    if not items:
+        return None
+    if q["join"] == "sent":
+        return " ".join(_dot(i) for i in items)
+    words = _or_list(items, q["sep"]) if q["sep"] else _or_list(items) if q["or"] else _and_list(items)
+    return q["pre"] + words + q["end"]
+
+
+def is_recommended(q: dict, answers: dict) -> bool:
+    """The answer is exactly what AIDL recommends."""
+    value, shown = answers.get(q["id"]), options(q, answers)
+    best = [o["id"] for o in shown if o["recommended"]]
+    return value in best if q["type"] == "single" else [o["id"] for o in shown if o["id"] in (value or [])] == best
+
+
+def _gap(q: dict, answers: dict, fills: dict | None) -> str:
+    value = answers.get(q["id"])
+    line = point_line(q, answers, fills)
+    if not q["gap"] or line is None:
+        return ""
+    if q["type"] == "single":
+        weak = bool(q["option_by_id"].get(value, {}).get("risky"))
+    elif q["type"] == "text":
+        weak = line == q["who"]["none"]
+    else:
+        weak = f"{q['id']}.none" in value or any(o["recommended"] and o["id"] not in value for o in options(q, answers))
+    return q["gap"] if weak else ""
+
+
+# Free or personal versions: approving them for more than public data needs a contract.
+_PERSONAL_TOOLS = {FINAL: ("ChatGPT (Free / Plus)", "Claude"), HOSPITAL: ("ChatGPT (Free / Plus)", "Claude", "Otter.ai")}
+
+
+def conflicts(answers: dict, section: int | None = None) -> list[str]:
+    """Answers that don't fit together (WARN), to show above Approve."""
+    name = set_of(answers)
+    if not is_points(name):
+        return []
+    p = _PREFIX[name]
+
+    def chose(qid, *letters):
+        return answers.get(f"{p}.{qid}") in [f"{p}.{qid}.{x}" for x in letters]
+
+    tools = answers.get(tools_id(name)) or {}
+    found = (chose("pos", "a") and limits_apply(answers) and any(tools.get(t) in ("int", "conf") for t in _PERSONAL_TOOLS[name]),
+             chose("data", "c") and chose("pos", "b"),
+             chose("acc", "c") and chose("sign", "a", "b"))
+    return [w["text"] for w, hit in zip(bank(name)["warnings"], found, strict=True)
+            if hit and section in (None, w["section"])]
 
 
 # ---------- validation ----------
@@ -197,6 +357,12 @@ def validate(answers: dict, fills: dict | None = None) -> dict[str, str]:
     errors: dict[str, str] = {}
     for q in visible_questions(answers):
         qid, value = q["id"], answers.get(q["id"])
+        if is_points(set_of(answers)):
+            if point_line(q, answers, fills) is None:
+                errors[qid] = ("Enter a name and a full email address." if q["type"] == "text" else
+                               "Please fill in: Exact words for the card." if f"{qid}.x" in (value or []) else
+                               "Please answer this question.")
+            continue
         empty = value in (None, "", [])
         if empty:
             if q["required"]:
@@ -266,6 +432,9 @@ def _sentence(text: str) -> str:
 
 def _render(q: dict, answers: dict, fills: dict, org: dict) -> dict | None:
     """The policy clause for one answered question, or None."""
+    if is_points(set_of_question(q["id"])):
+        text = point_line(q, answers, fills)
+        return {"qid": q["id"], "text": text} if text else None
     value = answers.get(q["id"])
     if value in (None, "", []):
         return None
@@ -316,6 +485,8 @@ def _fill_org(text: str, org: dict) -> str:
 
 def clause(q: dict, answers: dict, fills: dict | None = None) -> str:
     """The policy sentence one answered question gives ("Your policy will say"), or ""."""
+    if is_points(set_of_question(q["id"])):
+        return point_line(q, answers, fills) or ""
     name = str(answers.get("0.1") or "").strip()
     fills = fills or {}
 
@@ -335,15 +506,17 @@ def clause(q: dict, answers: dict, fills: dict | None = None) -> str:
     return c["text"] if c else ""
 
 
-def warning(q: dict, answers: dict) -> str:
-    """"Check this": the note on a chosen option that is riskier than what AIDL suggests, or ""."""
+def warning(q: dict, answers: dict, fills: dict | None = None) -> str:
+    """"Check this" / "Only you see this": the note on an answer that is riskier than what AIDL suggests, or ""."""
+    if is_points(set_of_question(q["id"])):
+        return _gap(q, answers, fills)
     value = answers.get(q["id"])
     ids = value if isinstance(value, list) else [value]
     return " ".join(o["warn"] for o in q["options"] if o["id"] in ids and o.get("warn"))
 
 
 def generate(answers: dict, fills: dict | None = None, *, strict: bool = True) -> dict:
-    """Build the AUP: {"organization", "points": [14 × {no, title, intro,
+    """Build the AUP: {"organization", "points": [one per point × {no, title, intro,
     clauses: [{qid, text, items?}]}], "version"}. With strict=True,
     incomplete answers raise AupAnswersError(errors)."""
     fills = fills or {}
@@ -376,7 +549,7 @@ def generate(answers: dict, fills: dict | None = None, *, strict: bool = True) -
                        "clauses": extra["start"] + clauses.get(s["no"], []) + extra["end"]})
 
     def labels(qid):
-        if set_of(answers) == AI:  # the organization profile questions are only in the classic set
+        if set_of(answers) != CLASSIC:  # the organization profile questions are only in the classic set
             return []
         return [_item(o, fills) or o["text"] for o in
                 (question(qid)["option_by_id"].get(i) for i in

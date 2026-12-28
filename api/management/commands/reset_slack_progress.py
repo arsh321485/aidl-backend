@@ -7,9 +7,10 @@
     python manage.py reset_slack_progress --all --confirm       # every Slack organization (be sure!)
 
 Removes messages waiting in Slack's schedule, agreements, licences, avatars, card
-approvals, policy answers and cards, uploads, app lists and requests, deliveries
-and setup progress. Keeps the people, admins and their permissions, the plan,
-the company logo and the Slack connection. Teams organizations aren't touched.
+approvals, policy answers and cards, uploads, app lists and requests, deliveries,
+setup progress, problem reports, quick checks, and departments, jobs and shifts.
+Keeps the people, admins and their permissions, the plan, the edition, the company logo and the Slack
+connection. Teams organizations aren't touched.
 Messages already posted stay in Slack: a bot can't reach into every chat.
 """
 
@@ -20,10 +21,11 @@ from django.db.models import Q
 
 from api import slack_client
 from api.models import (Acknowledgement, AIDLUser, AppRequest, AupUpload, CardApproval, CardCustomRequest, CardImage,
-                        CardRequest, NuggetDelivery, Organization, PackageDelivery, PolicyVersion, RegisteredApp, TrafficLightVote)
+                        CardRequest, NuggetDelivery, Organization, PackageDelivery, PolicyVersion, ProblemReport, RegisteredApp,
+                        TrafficLightVote)
 
 BY_ORG = (Acknowledgement, PackageDelivery, NuggetDelivery, CardApproval, AupUpload, AppRequest, RegisteredApp, TrafficLightVote,
-          PolicyVersion, CardRequest, CardCustomRequest)
+          PolicyVersion, CardRequest, CardCustomRequest, ProblemReport)
 # The bot is gone from this workspace, so Slack won't post what it had scheduled.
 BOT_GONE = {"account_inactive", "token_revoked", "invalid_auth", "not_authed", "missing_token"}
 
@@ -85,9 +87,10 @@ def reset_org(org: Organization, token: str, waiting: list[dict]) -> dict:
     AIDLUser.objects.filter(organization_id=str(org.pk)).update(
         licence_issued=False, licence_number="", licence_issued_at=None, licence_expires_at=None,
         aup_signed=False, aup_signed_at=None, avatar_url="", avatar_data="", avatar_config="",
-        avatar_changed_at=None, slack_onboarded_at=None)
-    org.setup_state = org.policy_answers = org.aup_data = ""
-    org.save(update_fields=["setup_state", "policy_answers", "aup_data", "updated_at"])
+        avatar_changed_at=None, slack_onboarded_at=None, job="", department="", shift="", leads_department=False,
+        quick_checks="")
+    org.setup_state = org.policy_answers = org.aup_data = org.programme = ""
+    org.save(update_fields=["setup_state", "policy_answers", "aup_data", "programme", "updated_at"])
     return {"cancelled": len(waiting) - failed, "failed": failed}
 
 

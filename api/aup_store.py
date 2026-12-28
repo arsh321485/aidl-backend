@@ -1,6 +1,6 @@
 """The organization's AI policy as policy cards (policy_cards.py).
 
-The policy is 14 short cards, one per AUP point. The admin sends them one at
+The policy is one short card per point (13 for a company, 15 for a hospital, 14 in the older sets). The admin sends them one at
 a time (or a whole uploaded AUP at once, aup_upload.py), today or on a
 chosen day; each card has its own version, and employees press "I agree"
 on each one.
@@ -14,8 +14,10 @@ Organization.aup_data (JSON) holds
                             — every card the admin approved; send_on is ""
                             (straight away) or "YYYY-MM-DD" (10:00 in each
                             person's time zone)
-    set                     "ai" or "classic": the questions the cards are written from
-                            (aup_builder.SET_KEY), fixed with the first approved card
+                            tools: {tool: data limit} as approved (the card that lists them)
+                            history: {version: lines} of its earlier versions
+    set                     "final", "hospital", "ai" or "classic": the questions the cards are written
+                            from (aup_builder.SETS), fixed with the first approved card
     published               (older AUPs, built in one go) — read once and
                             turned into 14 cards with the same version, so
                             people's agreements still count
@@ -38,7 +40,8 @@ from django.utils import timezone
 from . import aup_builder
 from .models import Acknowledgement, AIDLUser, Organization, RegisteredApp
 
-POINTS = 14
+POINTS = 14  # of the older sets; use point_count(org) for an organization
+MAX_POINTS = 15
 
 
 def point_item(n: int) -> str:
@@ -46,7 +49,7 @@ def point_item(n: int) -> str:
 
 
 def is_point_item(item: str) -> bool:
-    return item.startswith("aup_") and item[4:].isdigit() and 1 <= int(item[4:]) <= POINTS
+    return item.startswith("aup_") and item[4:].isdigit() and 1 <= int(item[4:]) <= MAX_POINTS
 
 
 def _load(org: Organization | None) -> dict:
@@ -97,31 +100,65 @@ def _from_published(org: Organization, data: dict) -> dict:
     return data
 
 
-def _policy_set(data: dict) -> str:
-    """Which questions this organization's policy is written from (aup_builder.SET_KEY). Kept once its first card
-    is approved; cards approved before there were two sets are "classic"."""
-    if data.get("set") in (aup_builder.AI, aup_builder.CLASSIC):
+def _policy_set(org: Organization | None, data: dict) -> str:
+    """Which questions this organization's policy is written from (aup_builder.SETS). Kept once its first card
+    is approved; cards approved before there were sets are "classic"."""
+    if data.get("set") in aup_builder.SETS:
         return data["set"]
     if data.get("cards"):
         return aup_builder.CLASSIC
-    return aup_builder.AI if settings.POLICY_QUESTION_SET == aup_builder.AI else aup_builder.CLASSIC
+    if org is not None and org.sector == "hospital":
+        return aup_builder.HOSPITAL
+    name = settings.POLICY_QUESTION_SET
+    if name in (aup_builder.AI, aup_builder.CLASSIC):
+        return name
+    return aup_builder.AI if org is not None and (_is_school(org, data) or on_google_or_moodle(org)) else aup_builder.FINAL
 
 
 def policy_set(org: Organization | None) -> str:
-    return _policy_set(_load(org))
+    return _policy_set(org, _load(org))
+
+
+def point_count(org: Organization | None) -> int:
+    """How many points this organization's policy has: 13, 14 or 15."""
+    return count_in(policy_set(org))
+
+
+def count_in(name: str) -> int:
+    return sum(1 for s in aup_builder.bank(name)["sections"] if s["no"])
 
 
 def use_policy_set(org: Organization, name: str) -> None:
-    """Fix the set, e.g. for an uploaded policy whose 14 cards were written for that set's topics."""
+    """Fix the set, e.g. for an uploaded policy whose cards were written for that set's topics. Cards on points
+    that set doesn't have are dropped."""
     data = _load(org)
     if data.get("set") != name:
         data["set"] = name
+        data["cards"] = {n: c for n, c in (data.get("cards") or {}).items() if int(n) <= count_in(name)}
         _save(org, data)
 
 
 def _is_school(org: Organization, data: dict) -> bool:
+    if org.sector == "school":
+        return True
     industry = str((data.get("company") or {}).get("industry") or "").lower()
     return "education" in industry or "school" in industry
+
+
+def on_google_or_moodle(org: Organization) -> bool:
+    """Google Classroom, Google Workspace and Moodle organizations keep the 14 AI policy topics their screens are
+    made for, and their licences are never put on hold: those screens don't explain a hold yet. Asked once per
+    organization object."""
+    if org.slack_team_id or org.teams_team_id or org.ms_tenant_id:
+        return False
+    if not hasattr(org, "_google_or_moodle"):
+        from integrations.google_classroom.models import GoogleWorkspace, SchoolSetup
+        from integrations.google_workspace.models import WorkspaceDomain, WorkspaceMember
+        from integrations.lti_core.models import LtiPlatform
+
+        org._google_or_moodle = any(m.objects.filter(organization_id=str(org.pk)).exists() for m in (
+            GoogleWorkspace, SchoolSetup, WorkspaceDomain, WorkspaceMember, LtiPlatform))
+    return org._google_or_moodle
 
 
 # ---------- the admin's answers ----------
@@ -153,19 +190,29 @@ def answers(org: Organization, *, with_tools: bool = True) -> dict:
     recommended answers for everything else. The first-time tools list comes
     from the AI apps list (slow) — with_tools=False skips it."""
     data = _load(org)
-    name = _policy_set(data)
+    name = _policy_set(org, data)
     a = aup_builder.recommended_answers(name)
     if name == aup_builder.AI and _is_school(org, data):
         a["n1.1"] = "n1.1.c"
     a.update(data.get("answers") or {})
     a.pop(aup_builder.SET_KEY, None)
-    if name == aup_builder.AI:
-        a[aup_builder.SET_KEY] = aup_builder.AI
+    if name != aup_builder.CLASSIC:
+        a[aup_builder.SET_KEY] = name
     a["0.1"] = a["0.2"] = org.name
     tools = data.get("tools")
     if tools is None:
         tools = _starting_tools(org) if with_tools else []
-    return {"answers": a, "fills": dict(data.get("fills") or {}), "tools": allowed_tools(org, list(tools))}
+    return with_limits({"answers": a, "fills": dict(data.get("fills") or {}), "tools": allowed_tools(org, list(tools))})
+
+
+def with_limits(a: dict) -> dict:
+    """{answers, fills, tools} with the tools question answered from the tools list: each tool keeps the data
+    limit it has, and a new one starts on public data only. Nothing changes in the older sets."""
+    tid = aup_builder.tools_id(aup_builder.set_of(a["answers"]))
+    if not tid:
+        return a
+    limits = a["answers"].get(tid) or {}
+    return {**a, "answers": {**a["answers"], tid: {t: limits.get(t, "pub") for t in a["tools"]}}}
 
 
 def save_answers(org: Organization, answers: dict, fills: dict, tools: list[str]) -> None:
@@ -209,21 +256,28 @@ def fingerprint(n: int, title: str, lines: list[str]) -> str:
 
 
 def save_card(org: Organization, n: int, title: str, lines: list[str], *, by: AIDLUser | None = None,
-              send_on: str = "", source: str = "questions", file_name: str = "") -> dict:
-    """Approve card n (new, or a new version of it)."""
+              send_on: str = "", source: str = "questions", file_name: str = "", tools: dict | None = None) -> dict:
+    """Approve card n (new, or a new version of it). `tools`: the approved tools and their limits, on the card
+    that lists them."""
     data = _load(org)
-    data["set"] = _policy_set(data)
+    data["set"] = _policy_set(org, data)
     all_cards = data.setdefault("cards", {})
     old = all_cards.get(str(n)) or {}
     ver = fingerprint(n, title, lines)
+    history = dict(old.get("history") or {})
+    if old and old.get("version") != ver:
+        history[old["version"]] = old["lines"]
     all_cards[str(n)] = {
         "title": title, "lines": lines, "version": ver,
         "number": int(old.get("number") or 0) + (old.get("version") != ver),
         "send_on": send_on, "sent_at": "" if send_on else timezone.now().isoformat(),
-        "approved_by": str(by.pk) if by else "", "source": source, "file_name": file_name,
+        "approved_at": timezone.now().isoformat(), "approved_by": str(by.pk) if by else "", "source": source, "file_name": file_name,
         "scheduled": {},  # member id → [channel, scheduled message id]
         "delivered": {},  # member id → version: who was given this version (sent now or scheduled)
+        "history": history,
     }
+    if tools is not None:
+        all_cards[str(n)]["tools"] = tools
     _save(org, data)
     from .card_image import warm
 

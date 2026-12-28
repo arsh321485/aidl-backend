@@ -1,8 +1,8 @@
-{% extends "teams_app/base.html" %}
+{% extends "teams_app/screen.html" %}
 {% block title %}Your regulators · AIDL{% endblock %}
-{% block body %}
+{% block page %}
 <section class="box">
-  <h1>🏛 Regulators for {{ org.name }}</h1>
+  <h1>Regulators for {{ org.name }}</h1>
   <p class="muted" style="margin-top:6px">{{ where }} · {{ co.industry|default:"—" }}</p>
   <div class="list">
     {% for r in regs %}
@@ -14,6 +14,6 @@
     {% endfor %}
   </div>
   <p class="muted" style="margin-top:10px">Regulators that may oversee how you use AI and data, from your countries and industry. Prepared and kept up to date by AIDL. Only admins see this.</p>
-  <div class="row"><a class="btn" href="{% url 'teams-app-policy' %}?company=1">✏️ Change country or industry</a> <a class="btn" href="{% url 'teams-app-policy' %}">← Policy cards</a></div>
+  <div class="row"><a class="btn" href="{% url 'teams-app-policy' %}?company=1">Change country or industry</a> <a class="btn" href="{% url 'teams-app-policy' %}">Back to Policy cards</a></div>
 </section>
 {% endblock %}

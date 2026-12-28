@@ -1,8 +1,8 @@
-{% extends "teams_app/base.html" %}
+{% extends "teams_app/screen.html" %}
 {% block title %}Request an app · AIDL{% endblock %}
-{% block body %}
+{% block page %}
 <section class="box">
-  <h1>🛣 Request an app</h1>
+  <h1>Request an app</h1>
   <p class="muted" style="margin-top:6px">Ask your AIDL admin to approve an AI tool or app. You'll get the answer by email.</p>
   {% if card_title %}<p class="muted">📘 Asked from card: <b>{{ card_title }}</b></p>{% endif %}
   {% if error %}<div class="error" role="alert" style="margin:10px 0">{{ error }}</div>{% endif %}

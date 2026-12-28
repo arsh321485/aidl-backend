@@ -115,6 +115,16 @@ class _BotCase(TestCase):
         self.assertEqual(resp.status_code, 200)
         return resp.json()
 
+    def begin(self, user):
+        """They pressed "Read the rules first" and know the answer to every quick check."""
+        from . import quick_checks
+
+        self.press(user, "later")
+        for item in ("traffic_light", *(aup_store.point_item(n) for n in aup_store.required_points(self.org))):
+            q = quick_checks._find(user, self.org, item)
+            if q is not None:
+                quick_checks.answer(user, self.org, item, q["ok"])
+
     def sent_to(self, user):
         return [b for u, b, h in self.bot_sent if f"/conversations/conv-{user.microsoft_id}/" in u]
 
@@ -396,7 +406,7 @@ class CardActionTests(_BotCase):
         return set(Acknowledgement.objects.filter(user_id=str(user.pk)).values_list("item", flat=True))
 
     def test_lets_go_starts_only_the_person_who_pressed_it_and_sends_their_next_cards(self):
-        out = self.press(self.a, "start")
+        out = self.press(self.a, "later")
         self.assertEqual(out["statusCode"], 200)
         self.assertEqual(out["type"], "application/vnd.microsoft.card.adaptive")
         self.assertIn("✅", json.dumps(out["value"], ensure_ascii=False))
@@ -406,7 +416,7 @@ class CardActionTests(_BotCase):
         self.assertIsNone(self.b.slack_onboarded_at)
         titles = self.titles(self.a)
         self.assertIn("Traffic Light Check", titles)
-        self.assertEqual(len([t for t in titles if t.startswith("Policy card")]), len(aup_store.required_points(self.org)))
+        self.assertFalse([t for t in titles if t.startswith("Policy card")])  # after the road rules, one at a time
         self.assertEqual(self.sent_to(self.b), [])
 
     @staticmethod
@@ -414,7 +424,7 @@ class CardActionTests(_BotCase):
         return [b for b in out["value"]["body"] if b["type"] == "Image"]
 
     def test_an_accepted_card_keeps_its_picture_so_it_can_be_looked_up_again(self):
-        self.press(self.a, "start")
+        self.begin(self.a)
         tl = self.press(self.a, "onboard", item="traffic_light")
         self.assertIn("Got it", json.dumps(tl, ensure_ascii=False))
         self.assertEqual(len(self.images(tl)), 1)
@@ -432,7 +442,7 @@ class CardActionTests(_BotCase):
         self.assertEqual(self.images(self.press(self.admin, "start")), [])
 
     def test_a_buttons_data_cannot_make_it_act_for_someone_else(self):
-        self.press(self.a, "start")
+        self.begin(self.a)
         n = sorted(aup_store.required_points(self.org))[0]
         version = aup_store.required_points(self.org)[n]
         self.press(self.a, "agree", n=n, version=version, user_id=str(self.b.pk), email=self.b.email,
@@ -441,12 +451,12 @@ class CardActionTests(_BotCase):
         self.assertEqual(self.acked(self.b), set())
 
     def test_i_agree_is_recorded_once_for_the_current_version_only(self):
-        self.press(self.a, "start")
+        self.begin(self.a)
         n = sorted(aup_store.required_points(self.org))[0]
         version = aup_store.required_points(self.org)[n]
         stale = self.press(self.a, "agree", n=n, version="P0-old")
         self.assertIn("updated", json.dumps(stale))
-        self.assertEqual(self.acked(self.a), set())
+        self.assertNotIn(aup_store.point_item(n), self.acked(self.a))
         self.press(self.a, "agree", n=n, version=version)
         self.press(self.a, "agree", n=n, version=version)  # pressed twice
         self.assertEqual(Acknowledgement.objects.filter(user_id=str(self.a.pk), item=aup_store.point_item(n)).count(), 1)
@@ -472,7 +482,7 @@ class CardActionTests(_BotCase):
         self.assertIsNone(PackageDelivery.objects.get(user_id=str(self.b.pk)).acked_at)
 
     def test_the_whole_journey_ends_with_a_licence_for_that_person_only(self):
-        self.press(self.a, "start")
+        self.begin(self.a)
         for n, version in sorted(aup_store.required_points(self.org).items()):
             self.press(self.a, "agree", n=n, version=version)
         self.press(self.a, "onboard", item="traffic_light")
@@ -532,7 +542,7 @@ class CardActionTests(_BotCase):
         from .models import CardApproval
 
         CardApproval.objects.filter(card_key="highway_code").delete()
-        self.press(self.a, "start")
+        self.begin(self.a)
         self.press(self.a, "onboard", item="traffic_light")
         self.assertNotIn("The Highway Code", self.titles(self.a))  # waiting for an admin
         card_approval.approve_onboarding(self.org, "highway_code", None)
@@ -560,7 +570,7 @@ class LearnerProgressTests(_BotCase):
 
         p = learner_progress.summary(self.a, self.org)
         self.assertEqual((p["done"], p["total"], p["pending"], p["percent"]), (0, 5, 5, 0))  # 2 onboarding + 3 policy
-        self.press(self.a, "start")
+        self.begin(self.a)
         self.press(self.a, "onboard", item="traffic_light")
         self.sent_card(self.a, "001", acked=True)
         self.sent_card(self.a, "002")
@@ -600,7 +610,7 @@ class LearnerProgressTests(_BotCase):
                          "9 of 9 cards acknowledged · 100%")
 
     def test_an_accepted_card_in_the_teams_chat_shows_the_bar(self):
-        self.press(self.a, "start")
+        self.begin(self.a)
         out = self.press(self.a, "onboard", item="traffic_light")
         body = out["value"]["body"]
         bar = [b for b in body if b["type"] == "ColumnSet"][0]
@@ -620,7 +630,7 @@ class LearnerProgressTests(_BotCase):
     def test_the_teams_page_shows_the_bar(self):
         from .teams_portal import COOKIE, _session_token
 
-        self.press(self.a, "start")
+        self.begin(self.a)
         self.press(self.a, "onboard", item="traffic_light")
         client = APIClient()
         client.cookies[COOKIE] = _session_token(self.a)
@@ -708,16 +718,15 @@ class CardRecordTests(_BotCase):
                       "awareness_cards_received", text.splitlines()[0])
         self.assertEqual(coverage_data(self.org)["cards_sent"], 5)  # 3 AI-policy + 2 awareness, for Ravi
 
-    def test_the_team_page_shows_the_ai_policy_cards(self):
+    def test_the_progress_page_shows_the_ai_policy_cards(self):
         from .licensing import acknowledge
         from .teams_portal import COOKIE, _session_token
 
         self.ack_paw(self.a, "who-it-covers")
         client = APIClient()
         client.cookies[COOKIE] = _session_token(self.admin)
-        resp = client.get("/api/teams/app/admin/team/")
-        self.assertContains(resp, "<th>AI-policy cards</th>")
-        self.assertContains(resp, "1 of 3")
+        resp = client.get("/api/teams/app/admin/progress/")
+        self.assertContains(resp, "1 of 3 AI-policy cards")
 
     def test_history_lists_what_the_person_finished_with_a_picture_newest_first(self):
         from . import learner_progress
@@ -746,7 +755,7 @@ class CardRecordTests(_BotCase):
         from .licensing import acknowledge
         from .teams_portal import COOKIE, _session_token
 
-        self.press(self.a, "start")
+        self.begin(self.a)
         acknowledge(self.a, "traffic_light")
         client = APIClient()
         client.cookies[COOKIE] = _session_token(self.a)

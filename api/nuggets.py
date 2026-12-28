@@ -62,23 +62,37 @@ def _plain(text: str) -> str:
     return text.replace("**", "")
 
 
-def _traffic() -> list[dict]:
-    from .card_image import TRAFFIC
+def _words(org: Organization | None, kind: str) -> dict:
+    """The Traffic Light Check ("traffic") or the Highway Code ("highway") as this edition's card says it."""
+    from . import card_image
 
+    for_org = getattr(card_image, kind, None)
+    return for_org(org) if callable(for_org) else getattr(card_image, kind.upper())
+
+
+def _own_types(org: Organization | None) -> dict:
+    """The company's own data types on its Traffic Light Check: {"r": […], "a": […], "g": […]}."""
+    try:
+        from . import traffic_lights
+    except ImportError:
+        return {}
+    return traffic_lights.own(org) or {}
+
+
+def _traffic(org: Organization | None = None) -> list[dict]:
+    own = _own_types(org)
     words = {"RED": "Red light", "AMBER": "Amber light", "GREEN": "Green light"}
     out = []
-    for label, sub, col, _tint, _fg, items, action in TRAFFIC["lights"]:
+    for label, sub, col, _tint, _fg, items, action in _words(org, "traffic")["lights"]:
         word = label.split(" ·")[0]
         out.append({"shape": "onboarding", "badge": "1", "from": "Traffic Light Check", "title": words.get(word, word),
-                    "tag": label, "colour": col, "lead": sub, "points": list(items), "action": action})
+                    "tag": label, "colour": col, "lead": sub, "points": list(items) + list(own.get(word[:1].lower()) or []), "action": action})
     return out
 
 
-def _highway() -> list[dict]:
-    from .card_image import HIGHWAY
-
+def _highway(org: Organization | None = None) -> list[dict]:
     return [{"shape": "onboarding", "badge": "2", "from": "The Highway Code", "title": title, "lead": body,
-             "sign": sign, "points": [], "action": ""} for sign, title, body in HIGHWAY["rules"]]
+             "sign": sign, "points": [], "action": ""} for sign, title, body in _words(org, "highway")["rules"]]
 
 
 def _policy(org: Organization, n: int) -> list[dict]:
@@ -109,9 +123,9 @@ def series(org: Organization, source: str) -> list[dict]:
     from .aup_store import is_point_item
 
     if source == "traffic_light":
-        items = _traffic()
+        items = _traffic(org)
     elif source == "highway_code":
-        items = _highway()
+        items = _highway(org)
     elif is_point_item(source):
         items = _policy(org, int(source[4:]))
     else:

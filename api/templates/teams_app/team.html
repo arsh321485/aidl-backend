@@ -1,31 +1,74 @@
-{% extends "teams_app/base.html" %}
+{% extends "teams_app/screen.html" %}
 {% block title %}Team · AIDL{% endblock %}
-{% block body %}
+{% block panel %}
+{% if lead %}
+<h1>{{ lead }}</h1>
+<p>{{ total }} {{ total|pluralize:"person,people" }}. You see and manage only the people in your department.</p>
+{% else %}
+<h1>{% if total %}{{ total }} {{ total|pluralize:"person,people" }} on the team{% else %}Add your team{% endif %}</h1>
+<p>{% if plan.key == "trial" or org.plan == "trial" or not org.plan %}The Trial has {{ plan.limit }} places. {{ plan.used }} used.{% else %}Your {{ plan.label }} plan has {{ plan.limit }} places. {{ plan.used }} used.{% endif %}</p>
+{% endif %}
+
 {% if can.can_team %}
-<section class="box">
-  <h1>👥 Add your team</h1>
-  <p class="muted" style="margin-top:6px">{{ plan.free }} seat{{ plan.free|pluralize }} left on your {{ plan.label }} plan ({{ plan.used }} of {{ plan.limit }} used). AIDL adds them to the AIDL team and each one gets their welcome.</p>
+<details class="fold" style="margin-top:16px"{% if not total or directory_failed %} open{% endif %}><summary>Add people</summary>
   {% if directory_failed %}<p class="error">AIDL couldn't load your company's people from Microsoft. Please <a href="{% url 'teams-app-login' %}?next={% url 'teams-app-team' %}">sign in again</a>.</p>
-  {% elif not people %}<p style="margin-top:8px">✅ Everyone in your company is already in the programme.</p>
+  {% elif not people %}<p>Everyone in your company is already in the programme.</p>
   {% else %}
-  <form method="post" style="margin-top:10px" id="add">
+  <form method="post" id="add">
     {% csrf_token %}
+    <p class="muted" style="margin-bottom:10px">{{ plan.free }} seat{{ plan.free|pluralize }} left. AIDL adds them to the AIDL team and each one gets their welcome.</p>
     <div class="field"><label for="find">Search people</label><input id="find" type="search" placeholder="Type a name or email"></div>
-    <label class="check"><input type="checkbox" name="everyone" value="1" id="all"> <b>✅ Select all people ({{ people|length }})</b></label>
-    <div id="people" style="max-height:320px;overflow:auto;border:2px solid var(--ink);padding:8px;margin-bottom:12px">
+    <label class="check"><input type="checkbox" name="everyone" value="1" id="all"> <b>Select all people ({{ people|length }})</b></label>
+    <div id="people" style="max-height:320px;overflow:auto;border:2px solid var(--ink);background:#fff;padding:8px 12px;margin-bottom:12px">
       {% for p in people %}<label class="check person"><input type="checkbox" name="people" value="{{ p.user_id }}"> <span>{{ p.full_name }} <span class="muted">{{ p.email }}</span></span></label>{% endfor %}
     </div>
     <button class="btn go">Add people</button>
   </form>
   {% endif %}
-</section>
+</details>
 {% endif %}
-<section class="box">
-  <h2>Team progress</h2>
-  <div id="team-list">{% include "teams_app/_team_list.html" %}</div>
-  <form method="post" id="remove-person">{% csrf_token %}<input type="hidden" name="action" value="remove"></form>
-  <div class="row" style="margin-top:12px"><a class="btn" href="{% url 'teams-app-coverage' %}">⬇ Export coverage</a> <a class="btn" href="{% url 'teams-app-admin' %}">← Admin Center</a></div>
-</section>
+
+{% if edit %}
+<section class="kc sect" id="person"><div class="hz" aria-hidden="true"></div><div class="in">
+  <div class="kh" style="padding-bottom:6px"><span class="av">{% if edit.avatar %}<img src="data:image/png;base64,{{ edit.avatar }}" alt="">{% else %}{{ edit.initials }}{% endif %}</span><div><strong style="font-size:18px">{{ edit.name }}</strong><small>{{ edit.text }}</small></div></div>
+  {% if removing and not lead %}
+  <p><b>Remove {{ edit.name }}?</b> Their licence ends and they get no more cards. You can add them back later.</p>
+  <form method="post" class="row top">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ edit.id }}">
+    <a class="btn" href="?edit={{ edit.id }}#person">Keep</a><button class="btn no">Yes, remove</button></form>
+  {% else %}
+  <form method="post" action="{% url 'teams-app-person' %}">
+    {% csrf_token %}<input type="hidden" name="user_id" value="{{ edit.id }}">
+    <div class="cols" style="margin-top:10px">
+      {% if jobs %}<div class="field"><label for="job">Job</label><select id="job" name="job"><option value="">Not set</option>{% for j in jobs %}<option{% if j == edit.member.job %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>{% endif %}
+      {% if not lead and departments %}<div class="field"><label for="dep-e">Department</label><select id="dep-e" name="department"><option value="">Not set</option>{% for d in departments %}<option{% if d == edit.member.department %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>{% endif %}
+      <div class="field"><label for="shift">Shift</label><select id="shift" name="shift">{% for s in shifts %}<option value="{{ s.key }}"{% if s.key == edit.member.shift %} selected{% endif %}>{{ s.label }}, cards at {{ s.time }}</option>{% endfor %}</select></div>
+      {% if not lead %}<div class="field"><label for="access">Access</label><select id="access" name="access"><option value="member">Team member</option><option value="lead"{% if edit.leads %} selected{% endif %}>Leads this department</option></select></div>{% endif %}
+    </div>
+    <p class="muted" style="margin-top:10px">{% if edit.leads %}A department lead sees and manages only {{ edit.member.department }}.{% else %}A team member sees only their own cards.{% endif %}{% if can.can_admins %} To give full access, <a href="{% url 'teams-app-admins' %}">add an admin</a>.{% endif %}</p>
+    <div class="row top"><button class="btn go">Save</button><a class="btn" href="{% url 'teams-app-team' %}">Cancel</a>{% if not lead %}<a class="btn no" style="margin-left:auto" href="?edit={{ edit.id }}&amp;remove=1#person">Remove</a>{% endif %}</div>
+  </form>
+  {% endif %}
+</div></section>
+{% endif %}
+
+{% if total %}
+<form method="get" class="cols sect" role="search">
+  <div class="field"><label for="q">{% if hospital %}Find a person, job or department{% else %}Find a person or department{% endif %}</label><input id="q" type="search" name="q" value="{{ find }}"></div>
+  {% if departments and not lead %}<div class="field"><label for="dep">Department</label><select id="dep" name="dep"><option value="">All departments</option>{% for d in departments %}<option{% if d == dep %} selected{% endif %}>{{ d }}</option>{% endfor %}<option value="-"{% if dep == "-" %} selected{% endif %}>No department yet</option></select></div>{% endif %}
+  <div><button class="btn">Find</button></div>
+</form>
+{% endif %}
+<div id="team-list">{% include "teams_app/_team_list.html" %}</div>
+{% if not lead %}
+<div class="row top"><a class="btn" href="{% url 'teams-app-coverage' %}">Export coverage</a>{% if total and can.can_send and not started %}<a class="btn go" href="{% url 'teams-app-start' %}">Next: start</a>{% endif %}</div>
+{% if can.can_team %}<details class="fold" style="margin-top:18px"><summary>Departments ({{ departments|length }})</summary>
+  <form method="post" action="{% url 'teams-app-departments' %}">{% csrf_token %}
+    <div class="field"><label for="names">One department on each line</label><textarea id="names" name="names" rows="6" style="min-height:140px">{{ departments|join:"&#10;" }}</textarea></div>
+    <button class="btn">Save departments</button></form></details>{% endif %}
+<h3 class="sect">Who can manage AIDL</h3>
+<ul class="ppl" style="margin-top:8px">{% for m in managers %}<li><span class="av" aria-hidden="true">{{ m.initials }}</span><div class="who1"><b>{{ m.name }}</b><small>{{ m.role }}</small></div></li>{% endfor %}</ul>
+{% if can.can_admins %}<div class="row top"><a class="btn" href="{% url 'teams-app-admins' %}">Admins and permissions</a></div>{% endif %}
+{% endif %}
 {% endblock %}
 {% block script %}
 <script>
@@ -40,7 +83,7 @@
   });
 })();
 </script>
-<script>
+{% if not edit %}<script>
 // The team list, live: people show up as they are added and move on as they finish cards. Stops while the tab is hidden.
 (function () {
   var box = document.getElementById("team-list"), started = Date.now(), timer = 0, last = "", busy = false;
@@ -50,16 +93,14 @@
   }
   function show(html) {
     if (html === last) return;
-    var at = document.activeElement, id = box.contains(at) ? at.value : "", table = box.querySelector(".scroll");
-    var x = table ? table.scrollLeft : 0;
+    var at = document.activeElement, id = box.contains(at) ? at.id : "";
     box.innerHTML = last = html;
-    if ((table = box.querySelector(".scroll"))) table.scrollLeft = x;
-    if (id) box.querySelectorAll("button").forEach(function (b) { if (b.value === id) b.focus({ preventScroll: true }); });
+    if (id && document.getElementById(id)) document.getElementById(id).focus({ preventScroll: true });
   }
   function ask() {
     if (busy) return;
     busy = true;
-    fetch("{% url 'teams-app-team-list' %}", { credentials: "same-origin" }).then(function (r) {
+    fetch("{% url 'teams-app-team-list' %}" + location.search, { credentials: "same-origin" }).then(function (r) {
       if (r.status === 403) return null;   // signed out: the next click says so
       if (!r.ok) throw new Error(r.status);
       return r.text().then(function (html) { show(html); busy = false; later(); });
@@ -71,5 +112,5 @@
   });
   later();
 })();
-</script>
+</script>{% endif %}
 {% endblock %}

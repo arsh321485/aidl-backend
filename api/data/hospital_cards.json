@@ -1,0 +1,3206 @@
+{
+ "topics": [
+  {
+   "code": "H01",
+   "title": "AI Basics for Care Teams",
+   "covers": "",
+   "rating": "",
+   "icon": "chip"
+  },
+  {
+   "code": "H02",
+   "title": "Patient Data & Confidentiality",
+   "covers": "",
+   "rating": "",
+   "icon": "lock"
+  },
+  {
+   "code": "H03",
+   "title": "Clinical Judgement & Decision Support",
+   "covers": "",
+   "rating": "",
+   "icon": "steth"
+  },
+  {
+   "code": "H04",
+   "title": "Medicines & Dosing",
+   "covers": "",
+   "rating": "",
+   "icon": "pill"
+  },
+  {
+   "code": "H05",
+   "title": "Notes, Scribes & Letters",
+   "covers": "",
+   "rating": "",
+   "icon": "mic"
+  },
+  {
+   "code": "H06",
+   "title": "Imaging, Lab & Diagnostics",
+   "covers": "",
+   "rating": "",
+   "icon": "scan"
+  },
+  {
+   "code": "H07",
+   "title": "Nursing & Bedside Care",
+   "covers": "",
+   "rating": "",
+   "icon": "pulse"
+  },
+  {
+   "code": "H08",
+   "title": "Talking With Patients & Families",
+   "covers": "",
+   "rating": "",
+   "icon": "chat"
+  },
+  {
+   "code": "H09",
+   "title": "Fairness & Vulnerable Patients",
+   "covers": "",
+   "rating": "",
+   "icon": "people"
+  },
+  {
+   "code": "H10",
+   "title": "Approved Tools & Shadow AI",
+   "covers": "",
+   "rating": "",
+   "icon": "shield"
+  },
+  {
+   "code": "H11",
+   "title": "Cybersecurity & Medical Devices",
+   "covers": "",
+   "rating": "",
+   "icon": "alert"
+  },
+  {
+   "code": "H12",
+   "title": "Consent, Law & Records",
+   "covers": "",
+   "rating": "",
+   "icon": "scales"
+  },
+  {
+   "code": "H13",
+   "title": "Safety Incidents & Reporting",
+   "covers": "",
+   "rating": "",
+   "icon": "bell"
+  },
+  {
+   "code": "H14",
+   "title": "Front Desk, Billing & Operations",
+   "covers": "",
+   "rating": "",
+   "icon": "building"
+  },
+  {
+   "code": "H15",
+   "title": "Research, Teaching & Quality",
+   "covers": "",
+   "rating": "",
+   "icon": "book"
+  },
+  {
+   "code": "H16",
+   "title": "Agents, Governance & Oversight",
+   "covers": "",
+   "rating": "",
+   "icon": "gear"
+  },
+  {
+   "code": "H17",
+   "title": "Support Services",
+   "covers": "",
+   "rating": "",
+   "icon": "box"
+  }
+ ],
+ "cards": [
+  {
+   "no": "H001",
+   "title": "Traffic Light Check",
+   "type": "Decision Aid",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "Before you give anything to AI, check the lights.",
+   "message": "Red: a patient could be identified, or the answer decides their care. Amber: use an approved tool, and a professional checks. Green: public information with no patient in it.",
+   "action": "Do this: say the colour before you type. If you are not sure, treat it as red.",
+   "local_link": false
+  },
+  {
+   "no": "H002",
+   "title": "What AI Does and Does Not Know",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "AI predicts likely words. It has not met your patient.",
+   "message": "It does not know what you saw at the bedside, what the family said or what changed an hour ago. It fills the gaps with what usually comes next.",
+   "action": "Do this: ask yourself what the tool cannot see before you use its answer.",
+   "local_link": false
+  },
+  {
+   "no": "H003",
+   "title": "Fluent Is Not the Same as Correct",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "A wrong answer from AI reads exactly like a right one.",
+   "message": "Confident wording, tidy layout and medical terms are no sign of accuracy. The only proof is the record or an approved source.",
+   "action": "Do this: check the fact, not the tone.",
+   "local_link": false
+  },
+  {
+   "no": "H004",
+   "title": "When Not to Use AI",
+   "type": "Decision Aid",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "Some moments need a person and nothing else.",
+   "message": "Emergencies, breaking bad news and assessing capacity or risk of harm are not tasks to hand to a tool. Waiting for an answer can cost time the patient does not have.",
+   "action": "Do this: in an emergency, follow your usual escalation route first.",
+   "local_link": false
+  },
+  {
+   "no": "H005",
+   "title": "The Three Second Pause",
+   "type": "Checklist",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "A short pause catches most mistakes.",
+   "message": "One: is there patient information in this? Two: is this tool approved for it? Three: who checks the answer before it is used?",
+   "action": "Do this: run the three questions every time you open an AI tool.",
+   "local_link": false
+  },
+  {
+   "no": "H006",
+   "title": "Three Kinds of Hospital AI",
+   "type": "Reference Card",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "Not all AI in a hospital works the same way.",
+   "message": "Chat assistants write text. Scribes turn speech into notes. Decision support reads data and raises alerts. Each one fails in a different way.",
+   "action": "Do this: find out which kind you are using before you rely on it.",
+   "local_link": false
+  },
+  {
+   "no": "H007",
+   "title": "Old Knowledge, New Guidance",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "AI may have learned from guidance that has since changed.",
+   "message": "Clinical advice is updated all the time, and a tool may not tell you that its answer is out of date. It may not know.",
+   "action": "Do this: open the current guideline in your hospital's approved library.",
+   "local_link": false
+  },
+  {
+   "no": "H008",
+   "title": "Automation Bias",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "People trust a screen more than they should.",
+   "message": "When a tool is usually right, we stop looking for the time it is wrong. Tired teams on busy shifts are most at risk.",
+   "action": "Do this: form your own view first, then look at what AI says.",
+   "local_link": false
+  },
+  {
+   "no": "H009",
+   "title": "Same Question, Different Answer",
+   "type": "Worked Examples",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "Ask AI twice and you may get two answers.",
+   "message": "Small changes in wording can change the advice. That is normal for the tool and unsafe for a decision about care.",
+   "action": "Do this: never treat one AI answer as a second opinion.",
+   "local_link": false
+  },
+  {
+   "no": "H010",
+   "title": "Good Uses to Start With",
+   "type": "Field Guide",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "Start where a mistake is easy to spot and easy to fix.",
+   "message": "Tidying a rota email, drafting a teaching plan and simplifying a public leaflet are good first tasks. None of them needs patient information.",
+   "action": "Do this: pick one low-risk task and try it this week.",
+   "local_link": false
+  },
+  {
+   "no": "H011",
+   "title": "Give It Context, Not Identity",
+   "type": "Field Guide",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "AI needs the situation. It rarely needs the person.",
+   "message": "Explain the task, the reader and the format you want. Leave out names, dates, ward and anything that points to one patient.",
+   "action": "Do this: write your request so that it would still make sense about nobody.",
+   "local_link": false
+  },
+  {
+   "no": "H012",
+   "title": "Your Skills Still Matter",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "A skill you stop using is a skill you lose.",
+   "message": "If AI always writes the summary or reads the trace, your own ability fades. You will need it on the day the system is down.",
+   "action": "Do this: do one in every few by hand, on purpose.",
+   "local_link": false
+  },
+  {
+   "no": "H013",
+   "title": "What Your Licence Means",
+   "type": "Reference Card",
+   "category": "AI Basics for Care Teams",
+   "code": "H01",
+   "rating": "",
+   "hook": "Your AI driving licence shows that you know the rules of the road.",
+   "message": "It says you have read the policy and agreed to it. It does not make a tool safe, and it does not replace your professional registration.",
+   "action": "Do this: keep your licence valid and renew it on time.",
+   "local_link": false
+  },
+  {
+   "no": "H014",
+   "title": "Many Ways to Name a Patient",
+   "type": "Reference Card",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "Taking out the name is not enough.",
+   "message": "A date of birth, record number, address, phone number, photo or exact admission date can each point to one person. Together they almost always do.",
+   "action": "Do this: remove every detail that could lead back to the patient, not just the name.",
+   "local_link": false
+  },
+  {
+   "no": "H015",
+   "title": "The Corridor Test",
+   "type": "Decision Aid",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "Would you say this out loud in a busy corridor?",
+   "message": "If the answer is no, it does not belong in a public AI tool either. You cannot see who is listening in either place.",
+   "action": "Do this: use the corridor test before every paste.",
+   "local_link": false
+  },
+  {
+   "no": "H016",
+   "title": "Rare Cases Identify Themselves",
+   "type": "Gate Briefing",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "A rare condition can name a patient all by itself.",
+   "message": "An unusual diagnosis, a small town and a rough date are often enough to work out who it is. Local news does the rest.",
+   "action": "Do this: do not describe rare or newsworthy cases to an AI tool, even without a name.",
+   "local_link": false
+  },
+  {
+   "no": "H017",
+   "title": "Screenshots Carry Everything",
+   "type": "Worked Examples",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "A screenshot shares more than the part you were looking at.",
+   "message": "Banners, tabs and side panels show names, record numbers and other patients. Cropping is easy to get wrong.",
+   "action": "Do this: never paste a screenshot of a patient record into an AI tool.",
+   "local_link": false
+  },
+  {
+   "no": "H018",
+   "title": "Photos of Wounds and Skin",
+   "type": "Gate Briefing",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "A clinical photo is part of the patient's record.",
+   "message": "Faces, tattoos, jewellery and the room can identify someone. The image file may also hold the date and place.",
+   "action": "Do this: take and store clinical photos only with the hospital's approved app.",
+   "local_link": false
+  },
+  {
+   "no": "H019",
+   "title": "Handover Sheets",
+   "type": "Gate Briefing",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "A handover sheet is a full list of people at their most vulnerable.",
+   "message": "Uploading it to tidy the layout sends every patient on the ward to someone else's computer. One upload can become a reportable breach.",
+   "action": "Do this: never upload a handover sheet, list or bed board.",
+   "local_link": false
+  },
+  {
+   "no": "H020",
+   "title": "Only What the Task Needs",
+   "type": "Micro-Lesson",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "More detail does not always give a better answer.",
+   "message": "Even in a tool approved for patient data, share only what the task needs. The less you put in, the less can leak.",
+   "action": "Do this: cut the text down before you paste it.",
+   "local_link": false
+  },
+  {
+   "no": "H021",
+   "title": "Look Only at Your Own Patients",
+   "type": "Policy",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "AI makes it easy to search records. That does not make it right.",
+   "message": "Asking an assistant about a colleague, neighbour or famous patient is still looking at a record without a reason. Searches are logged.",
+   "action": "Do this: open or ask about a record only when you are involved in that person's care.",
+   "local_link": false
+  },
+  {
+   "no": "H022",
+   "title": "Fake Patients for Practice",
+   "type": "Template",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "You can practise without a real person.",
+   "message": "Make up a patient with an invented name, age and history. A made-up case lets you test a prompt safely and show others how it works.",
+   "action": "Do this: build one made-up patient and use it for all your testing.",
+   "local_link": false
+  },
+  {
+   "no": "H023",
+   "title": "Data About Staff Is Private Too",
+   "type": "Gate Briefing",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "Colleagues have a right to privacy as well.",
+   "message": "Sickness, performance, occupational health and rota requests are personal. They do not belong in a general AI tool.",
+   "action": "Do this: keep staff information in the HR system.",
+   "local_link": false
+  },
+  {
+   "no": "H024",
+   "title": "What Happens to What You Type",
+   "type": "Micro-Lesson",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "A free tool may keep your words and learn from them.",
+   "message": "Text can be stored in another country, read by reviewers or used for training. Deleting the chat may not delete the copy.",
+   "action": "Do this: use only tools the hospital has a contract with.",
+   "local_link": false
+  },
+  {
+   "no": "H025",
+   "title": "Mental Health, HIV and Other Sensitive Notes",
+   "type": "Gate Briefing",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "Some records need even more care.",
+   "message": "Mental health, sexual health, addiction, genetic and safeguarding notes can cause lasting harm if they leak. Many places give them extra legal protection.",
+   "action": "Do this: keep these out of AI unless the tool is approved for exactly this.",
+   "local_link": false
+  },
+  {
+   "no": "H026",
+   "title": "After a Slip",
+   "type": "Checklist",
+   "category": "Patient Data & Confidentiality",
+   "code": "H02",
+   "rating": "",
+   "hook": "Pasted something you should not have? Speed matters more than blame.",
+   "message": "Stop using the chat. Do not delete it, because the team needs to see what was shared. Note the time, the tool and what went in.",
+   "action": "Do this: report it straight away, even if you are not sure it counts.",
+   "local_link": false
+  },
+  {
+   "no": "H027",
+   "title": "The Clinician Decides",
+   "type": "Policy",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "AI can suggest. A clinician decides.",
+   "message": "Diagnosis, treatment, admission and discharge need a qualified person who has seen the evidence. The tool cannot be held to account. You can.",
+   "action": "Do this: write your decision and your reason in your own words.",
+   "local_link": false
+  },
+  {
+   "no": "H028",
+   "title": "When AI and the Patient Disagree",
+   "type": "Decision Aid",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "A low score does not mean the patient is safe.",
+   "message": "If the tool says low risk and the patient looks unwell, act on the patient. If the tool raises an alert and the patient looks well, still check them.",
+   "action": "Do this: escalate if either the patient or the tool worries you.",
+   "local_link": false
+  },
+  {
+   "no": "H029",
+   "title": "Early Warning Alerts",
+   "type": "Field Guide",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "An alert is a reason to look, not a diagnosis.",
+   "message": "Go to the patient, repeat the observations and think about what else could explain it. A quiet alert system does not mean a safe ward.",
+   "action": "Do this: see the patient before you accept or dismiss the alert.",
+   "local_link": false
+  },
+  {
+   "no": "H030",
+   "title": "Alert Fatigue",
+   "type": "Micro-Lesson",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "Too many alerts teach us to ignore the one that matters.",
+   "message": "If you dismiss the same alert ten times a shift, the setting may be wrong. Silence is not the fix.",
+   "action": "Do this: report noisy alerts so that they can be tuned.",
+   "local_link": false
+  },
+  {
+   "no": "H031",
+   "title": "Think First, Then Ask",
+   "type": "Drill",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "The order you do things in changes what you notice.",
+   "message": "If you read the AI suggestion first, your mind follows it. Write your own list of possible causes, then compare.",
+   "action": "Do this: try this on your next three cases and note what changed.",
+   "local_link": false
+  },
+  {
+   "no": "H032",
+   "title": "Ask What It Left Out",
+   "type": "Field Guide",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "The missing item is often the dangerous one.",
+   "message": "AI favours common causes. Rare and serious ones may not appear at all unless you ask.",
+   "action": "Do this: ask what must not be missed, then check it yourself.",
+   "local_link": false
+  },
+  {
+   "no": "H033",
+   "title": "Calculators and Scores",
+   "type": "Worked Examples",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "A score is only right for the people it was built for.",
+   "message": "Age limits, pregnancy, kidney function and units all change the result. AI may pick the wrong score or fill in a missing value.",
+   "action": "Do this: use the hospital's approved calculator and enter the values yourself.",
+   "local_link": false
+  },
+  {
+   "no": "H034",
+   "title": "Triage Is Not a Chatbot's Job",
+   "type": "Gate Briefing",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "Sorting who is seen first can decide who lives.",
+   "message": "A general chat tool is not tested for triage. It cannot see colour, breathing or distress.",
+   "action": "Do this: use your approved triage system and a trained person.",
+   "local_link": false
+  },
+  {
+   "no": "H035",
+   "title": "Overriding the Tool",
+   "type": "Policy",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "You are allowed to disagree with AI. Say why.",
+   "message": "A short reason helps the next clinician and helps the hospital learn where the tool is weak. No one should feel pushed to follow it.",
+   "action": "Do this: record the override and your reason in the notes.",
+   "local_link": false
+  },
+  {
+   "no": "H036",
+   "title": "Copying Is Not Assessing",
+   "type": "Gate Briefing",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "A pasted assessment is not an assessment.",
+   "message": "Text from AI can describe an examination that never took place. In the record, that is a false statement.",
+   "action": "Do this: write down only what you saw, heard, measured or did.",
+   "local_link": false
+  },
+  {
+   "no": "H037",
+   "title": "Is It a Medical Device?",
+   "type": "Decision Aid",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "Software that guides care may be regulated like equipment.",
+   "message": "If a tool diagnoses, predicts or recommends treatment, it may need approval as a medical device. A general chat tool is not one.",
+   "action": "Do this: check with clinical engineering before using a new tool for care.",
+   "local_link": false
+  },
+  {
+   "no": "H038",
+   "title": "Different Hospital, Different Patients",
+   "type": "Micro-Lesson",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "A tool that worked elsewhere may not work here.",
+   "message": "Age, background, equipment and local illness patterns all change how well it performs. Results from one hospital do not transfer by themselves.",
+   "action": "Do this: ask what local testing was done before you rely on it.",
+   "local_link": false
+  },
+  {
+   "no": "H039",
+   "title": "Second Opinions Come From People",
+   "type": "Field Guide",
+   "category": "Clinical Judgement & Decision Support",
+   "code": "H03",
+   "rating": "",
+   "hook": "AI is not a colleague.",
+   "message": "It will not notice your doubt, ask an awkward question or share responsibility. A senior colleague, a pharmacist or another nurse will.",
+   "action": "Do this: when you want a second opinion, call a person.",
+   "local_link": false
+  },
+  {
+   "no": "H040",
+   "title": "Never Take a Dose From a Chat Tool",
+   "type": "Policy",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "One misplaced decimal point can harm a patient.",
+   "message": "An AI chat tool can give the wrong dose, unit or route and sound certain. It is not a prescribing reference.",
+   "action": "Do this: use the approved formulary or ask a pharmacist for every dose.",
+   "local_link": false
+  },
+  {
+   "no": "H041",
+   "title": "Check the Units",
+   "type": "Checklist",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "Most frightening errors look small on the screen.",
+   "message": "Milligrams and micrograms, per dose and per day, per kilogram and total: AI mixes these up. So do tired people.",
+   "action": "Do this: read the units out loud and have a second person confirm.",
+   "local_link": false
+  },
+  {
+   "no": "H042",
+   "title": "Allergies Go Missing",
+   "type": "Gate Briefing",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "A summary can leave out the most important line.",
+   "message": "AI shortens long records, and an allergy can be dropped without warning. The summary still looks complete.",
+   "action": "Do this: check allergies in the medication record and ask the patient or carer, every time.",
+   "local_link": false
+  },
+  {
+   "no": "H043",
+   "title": "Interactions",
+   "type": "Field Guide",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "AI may miss an interaction, or invent one.",
+   "message": "Herbal products, over-the-counter medicines and recent changes are often not in the text it was given.",
+   "action": "Do this: use the approved interaction checker and ask the patient what else they take.",
+   "local_link": false
+  },
+  {
+   "no": "H044",
+   "title": "Children Are Not Small Adults",
+   "type": "Gate Briefing",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "Doses for children need their own source.",
+   "message": "Weight, age and form all matter, and a general tool may answer for an adult without saying so.",
+   "action": "Do this: use the paediatric formulary and an independent second check.",
+   "local_link": false
+  },
+  {
+   "no": "H045",
+   "title": "Pregnancy and Breastfeeding",
+   "type": "Gate Briefing",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "The safest answer depends on facts that AI may not ask for.",
+   "message": "Stage of pregnancy, dose and other options all matter. A general answer can frighten someone or put them at risk.",
+   "action": "Do this: use a specialist source or ask a pharmacist.",
+   "local_link": false
+  },
+  {
+   "no": "H046",
+   "title": "Kidneys, Liver and Age",
+   "type": "Micro-Lesson",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "The usual dose is not usual for everyone.",
+   "message": "Older patients and people with kidney or liver problems often need a change. AI will not know unless it is told, and it may not say so.",
+   "action": "Do this: set the dose from the approved formulary, using the patient's recent results.",
+   "local_link": false
+  },
+  {
+   "no": "H047",
+   "title": "Names That Look Alike",
+   "type": "Worked Examples",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "Similar names lead to serious mix-ups.",
+   "message": "Speech tools and autocomplete can swap one medicine for another that sounds the same. The sentence still reads well.",
+   "action": "Do this: check the medicine, the reason and the dose together.",
+   "local_link": false
+  },
+  {
+   "no": "H048",
+   "title": "Medicines Reconciliation",
+   "type": "Field Guide",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "AI can compare two lists. It cannot tell you which one is true.",
+   "message": "Patients stop, halve or swap medicines without telling anyone. The answer is in the conversation, not in the list.",
+   "action": "Do this: confirm the list with the patient, carer or pharmacy.",
+   "local_link": false
+  },
+  {
+   "no": "H049",
+   "title": "Explaining Medicines to Patients",
+   "type": "Template",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "Plain words help people take medicines safely.",
+   "message": "AI can help you simplify an approved leaflet. It should not write new advice about how to take a medicine.",
+   "action": "Do this: start from the approved leaflet and have a professional check the result.",
+   "local_link": false
+  },
+  {
+   "no": "H050",
+   "title": "High-Risk Medicines",
+   "type": "Gate Briefing",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "Some medicines leave no room for error.",
+   "message": "Insulin, opioids, blood thinners, chemotherapy and concentrated potassium need the full checking process. AI has no part in the final check.",
+   "action": "Do this: follow the two-person check with no shortcuts.",
+   "local_link": false
+  },
+  {
+   "no": "H051",
+   "title": "Antibiotics and Local Rules",
+   "type": "Field Guide",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "The right antibiotic depends on where you are.",
+   "message": "Resistance differs from place to place, and so do hospital rules. A general tool gives a general answer.",
+   "action": "Do this: follow your local antibiotic guideline.",
+   "local_link": false
+  },
+  {
+   "no": "H052",
+   "title": "Prescribing Stays With Prescribers",
+   "type": "Policy",
+   "category": "Medicines & Dosing",
+   "code": "H04",
+   "rating": "",
+   "hook": "AI may draft. Only a prescriber can prescribe.",
+   "message": "A suggested order is not an order until an authorised person has reviewed and signed it. Clicking accept is signing.",
+   "action": "Do this: read the whole order before you sign it.",
+   "local_link": false
+  },
+  {
+   "no": "H053",
+   "title": "Read It Before You Sign It",
+   "type": "Policy",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "Your signature says the note is true.",
+   "message": "AI notes can add things that were not said and leave out things that were. Once it is signed, the mistake is yours and the next team will act on it.",
+   "action": "Do this: read every line before you sign.",
+   "local_link": false
+  },
+  {
+   "no": "H054",
+   "title": "Tell the Patient First",
+   "type": "Template",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "People have a right to know when AI is listening.",
+   "message": "Say what the tool does, why you use it and that they can say no. If they object, turn it off and take notes the usual way.",
+   "action": "Do this: say it at the start of every visit, not only the first.",
+   "local_link": false
+  },
+  {
+   "no": "H055",
+   "title": "What Scribes Get Wrong",
+   "type": "Reference Card",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "Learn the common mistakes and you will spot them faster.",
+   "message": "Look for the wrong side of the body, a missed \"not\", the wrong speaker, mixed-up medicines and plans that nobody agreed.",
+   "action": "Do this: check these five things in every AI note.",
+   "local_link": false
+  },
+  {
+   "no": "H056",
+   "title": "The Missing Not",
+   "type": "Worked Examples",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "\"No chest pain\" and \"chest pain\" are one word apart.",
+   "message": "Speech tools can drop small words in a noisy room. The note reads well and means the opposite.",
+   "action": "Do this: check every negative finding by eye.",
+   "local_link": false
+  },
+  {
+   "no": "H057",
+   "title": "Left and Right",
+   "type": "Checklist",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "Wrong-side errors begin with one wrong word.",
+   "message": "Side of the body can be swapped in a summary or a letter. It then travels into the referral, the consent form and the list.",
+   "action": "Do this: match the side against the patient, the image and the consent form.",
+   "local_link": false
+  },
+  {
+   "no": "H058",
+   "title": "Discharge Letters",
+   "type": "Field Guide",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "The discharge letter is the plan that goes home.",
+   "message": "AI can draft it from the notes, but it may miss a changed medicine, a pending result or who will follow up.",
+   "action": "Do this: check medicines, results and follow-up before it is sent.",
+   "local_link": false
+  },
+  {
+   "no": "H059",
+   "title": "Copy, Paste, Repeat",
+   "type": "Micro-Lesson",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "Old text can live in a record for years.",
+   "message": "AI learns from the notes it is given. If yesterday's mistake was copied forward, today's summary will repeat it.",
+   "action": "Do this: correct the source, not only the summary.",
+   "local_link": false
+  },
+  {
+   "no": "H060",
+   "title": "Sensitive Conversations",
+   "type": "Gate Briefing",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "Some conversations should not be recorded by AI.",
+   "message": "Safeguarding, domestic abuse, mental health crisis and end-of-life talks need privacy. A recording device can stop someone from speaking.",
+   "action": "Do this: turn the scribe off, say that you have done so, and write your own notes as usual.",
+   "local_link": false
+  },
+  {
+   "no": "H061",
+   "title": "Other People in the Room",
+   "type": "Decision Aid",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "A scribe hears everyone.",
+   "message": "Relatives, interpreters, students and the patient in the next bed can all end up in the note.",
+   "action": "Do this: check who can be heard before you start.",
+   "local_link": false
+  },
+  {
+   "no": "H062",
+   "title": "Correcting an AI Note",
+   "type": "Policy",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "Fix mistakes openly.",
+   "message": "Use the record system's correction process so that others can see what changed and when. Do not quietly overwrite a signed note.",
+   "action": "Do this: add a dated correction and tell anyone who has already acted on it.",
+   "local_link": false
+  },
+  {
+   "no": "H063",
+   "title": "Coding From Notes",
+   "type": "Gate Briefing",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "A code is a claim that something happened.",
+   "message": "AI may suggest codes for care that was thought about but not given. That can lead to false billing and wrong statistics.",
+   "action": "Do this: accept a code only when the notes support it.",
+   "local_link": false
+  },
+  {
+   "no": "H064",
+   "title": "Where the Recording Goes",
+   "type": "Registry",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "Sound files are patient data too.",
+   "message": "You should know where the audio is stored, for how long and who can hear it. Your information team can tell you.",
+   "action": "Do this: use only the scribe your hospital has approved.",
+   "local_link": false
+  },
+  {
+   "no": "H065",
+   "title": "Good Notes Need Good Speech",
+   "type": "Field Guide",
+   "category": "Notes, Scribes & Letters",
+   "code": "H05",
+   "rating": "",
+   "hook": "A scribe can only write what it hears.",
+   "message": "Say findings out loud, name the side and spell unusual names. It also helps the patient follow what is happening.",
+   "action": "Do this: speak your examination aloud and summarise the plan at the end.",
+   "local_link": false
+  },
+  {
+   "no": "H066",
+   "title": "AI Marks the Image, You Read All of It",
+   "type": "Policy",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "A marked image is a prompt to look, not a report.",
+   "message": "AI can miss findings outside what it was trained to see. The report still belongs to the qualified person who signs it.",
+   "action": "Do this: review the whole image, not only the marked area.",
+   "local_link": false
+  },
+  {
+   "no": "H067",
+   "title": "The Clear Scan Trap",
+   "type": "Micro-Lesson",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "\"Nothing found\" means nothing it was looking for.",
+   "message": "A tool built to find one problem says nothing about the others. A clear result can stop people from looking.",
+   "action": "Do this: ask what this tool was built to detect.",
+   "local_link": false
+  },
+  {
+   "no": "H068",
+   "title": "Wrong Patient, Perfect Result",
+   "type": "Checklist",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "The best reading is dangerous on the wrong person.",
+   "message": "Check name, date of birth and record number before you read the image or the AI result. Mix-ups happen at the start.",
+   "action": "Do this: match the identifiers first, every time.",
+   "local_link": false
+  },
+  {
+   "no": "H069",
+   "title": "Poor Image, Poor Answer",
+   "type": "Field Guide",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "AI cannot rescue a bad image.",
+   "message": "Movement, wrong position and old equipment all reduce accuracy. The tool may still give a confident result.",
+   "action": "Do this: check image quality before you trust the output.",
+   "local_link": false
+  },
+  {
+   "no": "H070",
+   "title": "Never Upload a Scan to a Chat Tool",
+   "type": "Gate Briefing",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "Scans often carry the patient's name inside the file.",
+   "message": "Even when you cannot see it, the file can hold name, date of birth and hospital. A chat tool is also not tested to read scans.",
+   "action": "Do this: use only the approved imaging system.",
+   "local_link": false
+  },
+  {
+   "no": "H071",
+   "title": "Critical Results",
+   "type": "Policy",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "Some results need a phone call, not a message.",
+   "message": "AI can flag an urgent result, but a flag that nobody sees helps no one. Someone must own the call.",
+   "action": "Do this: phone the result through, and record who took it and when.",
+   "local_link": false
+  },
+  {
+   "no": "H072",
+   "title": "Incidental Findings",
+   "type": "Decision Aid",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "What do you do with something you were not looking for?",
+   "message": "AI may mark small findings that lead to more tests, worry and cost. Some matter and many do not.",
+   "action": "Do this: follow your local guideline and tell the patient clearly.",
+   "local_link": false
+  },
+  {
+   "no": "H073",
+   "title": "Lab Results and Normal Ranges",
+   "type": "Worked Examples",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "Normal depends on the lab, the patient and the units.",
+   "message": "AI may compare a result with the wrong range or miss a slow change over time.",
+   "action": "Do this: read the result against your own lab's range and earlier values.",
+   "local_link": false
+  },
+  {
+   "no": "H074",
+   "title": "ECG and Trace Readings",
+   "type": "Field Guide",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "An automatic reading is a first draft.",
+   "message": "Machines can overcall and undercall. Movement and a loose lead can look like disease. A worrying trace still needs help straight away.",
+   "action": "Do this: if the trace or the patient worries you, escalate now. Do not wait for a formal report.",
+   "local_link": false
+  },
+  {
+   "no": "H075",
+   "title": "Reading Order Matters",
+   "type": "Drill",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "Look first, then turn the AI marks on.",
+   "message": "If you see the marks first, your eyes go there and nowhere else. A fixed order protects your search.",
+   "action": "Do this: do your own full review before you show the overlay.",
+   "local_link": false
+  },
+  {
+   "no": "H076",
+   "title": "When the System Is Down",
+   "type": "Checklist",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "You need a plan for the day AI stops.",
+   "message": "Lists that AI puts in order will go back to normal order. Urgent cases must still be found.",
+   "action": "Do this: know your downtime process and where it is kept.",
+   "local_link": false
+  },
+  {
+   "no": "H077",
+   "title": "Tell Us When It Is Wrong",
+   "type": "Template",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "Each miss you report makes the next patient safer.",
+   "message": "Record what AI said, what was true and how you found out. Patterns show when a tool has started to drift.",
+   "action": "Do this: report misses and false alarms in the same way as any safety event.",
+   "local_link": false
+  },
+  {
+   "no": "H078",
+   "title": "Pathology and Slides",
+   "type": "Field Guide",
+   "category": "Imaging, Lab & Diagnostics",
+   "code": "H06",
+   "rating": "",
+   "hook": "AI can count cells quickly. Meaning takes a person.",
+   "message": "Stain, scanner and sample quality can change the result. The diagnosis depends on the whole clinical picture.",
+   "action": "Do this: use AI counts as support and sign only what you have seen.",
+   "local_link": false
+  },
+  {
+   "no": "H079",
+   "title": "Care Plans Start With the Person",
+   "type": "Field Guide",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "A care plan from AI fits everyone and no one.",
+   "message": "It can give you a structure. It does not know that this patient hates mornings, fears needles or eats at sunset.",
+   "action": "Do this: add what matters to the patient before you use any draft.",
+   "local_link": false
+  },
+  {
+   "no": "H080",
+   "title": "Observations Are Yours",
+   "type": "Policy",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "Never let a tool fill in a number that you did not measure.",
+   "message": "A guessed pulse or breathing rate is false information. The next decision will be built on it.",
+   "action": "Do this: record only what you measured, at the time you measured it.",
+   "local_link": false
+  },
+  {
+   "no": "H081",
+   "title": "Falls and Pressure Injury Scores",
+   "type": "Worked Examples",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "A low score does not keep someone safe.",
+   "message": "Risk changes with new medicine, a bad night or a trip to the bathroom. The tool sees yesterday.",
+   "action": "Do this: reassess when the patient changes, not when the screen tells you.",
+   "local_link": false
+  },
+  {
+   "no": "H082",
+   "title": "Bed Sensors and Cameras",
+   "type": "Gate Briefing",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "Watching someone is a serious thing to do.",
+   "message": "Patients and families should know what is recorded and why. Dignity does not stop at the curtain.",
+   "action": "Do this: explain the sensor and check that privacy settings are on.",
+   "local_link": false
+  },
+  {
+   "no": "H083",
+   "title": "Handover With AI",
+   "type": "Checklist",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "A short handover must still carry the risks.",
+   "message": "AI can shorten a long note, but it may drop the worry that you had about someone. Say it out loud.",
+   "action": "Do this: always hand over the sickest patient and your concerns in person.",
+   "local_link": false
+  },
+  {
+   "no": "H084",
+   "title": "Drug Rounds and Distraction",
+   "type": "Gate Briefing",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "Do not use a chat tool in the middle of a drug round.",
+   "message": "Every interruption raises the chance of a mistake. If you are unsure about a medicine, do not give it. Check the approved formulary or ask a pharmacist.",
+   "action": "Do this: stop, check with a person or an approved source, then carry on.",
+   "local_link": false
+  },
+  {
+   "no": "H085",
+   "title": "Pain Cannot Be Predicted",
+   "type": "Micro-Lesson",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "Pain is what the patient says it is.",
+   "message": "Tools that guess pain from a face or a movement can miss people who are quiet, confused or from another culture. Some patients cannot tell you.",
+   "action": "Do this: ask and record their own words. If they cannot speak, use the approved pain scale and ask their family or carer.",
+   "local_link": false
+  },
+  {
+   "no": "H086",
+   "title": "Your Gut Feeling Counts",
+   "type": "Micro-Lesson",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "\"Something is not right\" is a clinical sign.",
+   "message": "Experienced nurses often notice decline before the numbers change. No tool can feel that.",
+   "action": "Do this: escalate your concern even when the score is normal.",
+   "local_link": false
+  },
+  {
+   "no": "H087",
+   "title": "Teaching a Patient to Go Home",
+   "type": "Template",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "AI can help you plan the talk, not have it.",
+   "message": "Use it to draft simple steps from approved material. Then check that the patient can explain them back to you.",
+   "action": "Do this: ask the patient to show you or tell you in their own words.",
+   "local_link": false
+  },
+  {
+   "no": "H088",
+   "title": "Robots, Pumps and Smart Beds",
+   "type": "Field Guide",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "If it moves or delivers, know how to stop it.",
+   "message": "Smart equipment can act on wrong data or a poor connection. You are the safety switch.",
+   "action": "Do this: find the stop button before you need it.",
+   "local_link": false
+  },
+  {
+   "no": "H089",
+   "title": "Shared Workstations",
+   "type": "Checklist",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "The next person sees what you left open.",
+   "message": "An AI chat on a shared screen can show patient details to anyone who walks past.",
+   "action": "Do this: close the chat and lock the screen every time you step away.",
+   "local_link": false
+  },
+  {
+   "no": "H090",
+   "title": "Staffing Tools",
+   "type": "Decision Aid",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "A staffing tool counts tasks. You know the ward.",
+   "message": "It may not count a distressed family, a new starter or two patients who need constant care.",
+   "action": "Do this: speak up when the number does not match the need.",
+   "local_link": false
+  },
+  {
+   "no": "H091",
+   "title": "Saying No to a Shortcut",
+   "type": "Drill",
+   "category": "Nursing & Bedside Care",
+   "code": "H07",
+   "rating": "",
+   "hook": "Someone asks you to paste a note into a free AI tool. What do you say?",
+   "message": "Try this: \"I can't put patient details in that, but I can help you do it another way.\" Practise it before you need it.",
+   "action": "Do this: say it out loud with a colleague today.",
+   "local_link": false
+  },
+  {
+   "no": "H092",
+   "title": "Be Honest About AI",
+   "type": "Policy",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "Trust is easier to keep than to win back.",
+   "message": "If AI helped with a note, an image or a message, say so when the patient asks or when it matters. Use plain words.",
+   "action": "Do this: answer questions about AI openly, and find out if you do not know.",
+   "local_link": false
+  },
+  {
+   "no": "H093",
+   "title": "The Patient Who Asked a Chatbot",
+   "type": "Field Guide",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "Many patients arrive with an answer from AI.",
+   "message": "Do not dismiss it. Ask what it said and what worried them. The fear behind the question is what you need to treat.",
+   "action": "Do this: start with: \"Tell me what you read and what worried you.\"",
+   "local_link": false
+  },
+  {
+   "no": "H094",
+   "title": "Plain Language",
+   "type": "Template",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "Clear words are part of good care.",
+   "message": "AI is useful for turning hospital language into everyday words. It can also change the meaning while doing it.",
+   "action": "Do this: simplify with AI, then check every fact is still true.",
+   "local_link": false
+  },
+  {
+   "no": "H095",
+   "title": "Translation Is Not Interpretation",
+   "type": "Gate Briefing",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "A translation app is not an interpreter.",
+   "message": "It can get consent, medicines and bad news badly wrong. Family members should not have to fill the gap.",
+   "action": "Do this: book a qualified interpreter for anything that matters.",
+   "local_link": false
+  },
+  {
+   "no": "H096",
+   "title": "Never Break Bad News by Machine",
+   "type": "Policy",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "No one should learn this from a screen.",
+   "message": "Serious news needs a person, time and a private place. In some countries patients see results straight away, so plan the conversation early.",
+   "action": "Do this: tell the patient what to expect before results are due, and who will call them.",
+   "local_link": false
+  },
+  {
+   "no": "H097",
+   "title": "Messages From the Portal",
+   "type": "Checklist",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "A quick AI reply can miss a cry for help.",
+   "message": "Drafts may sound kind and still overlook a red flag in the patient's message.",
+   "action": "Do this: read the patient's words in full before you edit the draft.",
+   "local_link": false
+  },
+  {
+   "no": "H098",
+   "title": "Kind Words Still Need You",
+   "type": "Micro-Lesson",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "AI can write a caring sentence. It cannot care.",
+   "message": "Patients notice when a message does not sound like you. A short, real sentence is better than a perfect paragraph.",
+   "action": "Do this: add one line that only you could have written.",
+   "local_link": false
+  },
+  {
+   "no": "H099",
+   "title": "Consent Forms",
+   "type": "Gate Briefing",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "A signature is not the same as understanding.",
+   "message": "AI can simplify the form, but the talk about risks and choices belongs to the person doing the procedure.",
+   "action": "Do this: have the conversation first, then the form.",
+   "local_link": false
+  },
+  {
+   "no": "H100",
+   "title": "Children and Young People",
+   "type": "Field Guide",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "Speak to the child as well as the parent.",
+   "message": "AI text is often written for adults. Check that words and pictures fit the child's age and do not frighten them.",
+   "action": "Do this: test your words with a children's nurse or play specialist.",
+   "local_link": false
+  },
+  {
+   "no": "H101",
+   "title": "Chatbots on the Website",
+   "type": "Decision Aid",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "Our chatbot can give opening hours. It cannot give care.",
+   "message": "It must send anyone with symptoms to a person or to emergency care. Patients should know that they are talking to a machine.",
+   "action": "Do this: report any chatbot answer that sounds like medical advice.",
+   "local_link": false
+  },
+  {
+   "no": "H102",
+   "title": "Complaints",
+   "type": "Policy",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "A complaint deserves a human reply.",
+   "message": "AI can sort and summarise complaints. An automatic apology makes a hurt person feel worse.",
+   "action": "Do this: write the reply yourself and have it checked in the usual way.",
+   "local_link": false
+  },
+  {
+   "no": "H103",
+   "title": "Families Who Record",
+   "type": "Decision Aid",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "A relative wants to record the visit with an AI app. Now what?",
+   "message": "Ask what it is for. Many just want to remember. Explain that other patients must not be recorded.",
+   "action": "Do this: follow your local recording policy and offer a written summary.",
+   "local_link": false
+  },
+  {
+   "no": "H104",
+   "title": "Asking for Feedback",
+   "type": "Template",
+   "category": "Talking With Patients & Families",
+   "code": "H08",
+   "rating": "",
+   "hook": "Patients will tell you how AI feels, if you ask.",
+   "message": "Did they know it was used? Did it get in the way? Did they feel listened to?",
+   "action": "Do this: ask one of these questions at the end of a visit.",
+   "local_link": false
+  },
+  {
+   "no": "H105",
+   "title": "AI Can Be Unfair Without Meaning To",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "A tool learns from the past, including its mistakes.",
+   "message": "If some groups were seen less, believed less or tested less, the tool may repeat it. It will not tell you.",
+   "action": "Do this: ask who might be missing from the data.",
+   "local_link": false
+  },
+  {
+   "no": "H106",
+   "title": "Skin Tone and Images",
+   "type": "Gate Briefing",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Some tools see some skin better than others.",
+   "message": "If a tool was trained mostly on light skin, it can miss signs on darker skin. The same is true of some sensors.",
+   "action": "Do this: check the finding by eye and touch, and ask how the tool was tested.",
+   "local_link": false
+  },
+  {
+   "no": "H107",
+   "title": "Who Is Not in the Data?",
+   "type": "Decision Aid",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Every tool has a group it knows least.",
+   "message": "Children, pregnant people, older people, rare conditions and small communities are often left out.",
+   "action": "Do this: take extra care when your patient is in one of these groups.",
+   "local_link": false
+  },
+  {
+   "no": "H108",
+   "title": "Accents and Speech",
+   "type": "Worked Examples",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Speech tools do not hear everyone equally well.",
+   "message": "Accents, a stroke, a stammer or a mask can lead to more errors in the note. Those patients then get a worse record.",
+   "action": "Do this: read the note more carefully when speech was hard to hear.",
+   "local_link": false
+  },
+  {
+   "no": "H109",
+   "title": "Older Patients",
+   "type": "Field Guide",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Do not assume that older people cannot or will not use AI.",
+   "message": "Some use it every day and some never will. Offer another way without making anyone feel slow.",
+   "action": "Do this: always keep a phone number and a person as an option.",
+   "local_link": false
+  },
+  {
+   "no": "H110",
+   "title": "Patients Without Capacity",
+   "type": "Gate Briefing",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Someone who cannot decide still has rights.",
+   "message": "If a patient cannot agree to a recording or an AI tool, follow the law on capacity and involve the right person.",
+   "action": "Do this: record who was consulted and why it was in the patient's interests.",
+   "local_link": false
+  },
+  {
+   "no": "H111",
+   "title": "Disability and Access",
+   "type": "Checklist",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "New technology can open doors or close them.",
+   "message": "Check that screens, chatbots and forms work with screen readers, large text and other aids.",
+   "action": "Do this: ask patients what they need before you ask them to use a tool.",
+   "local_link": false
+  },
+  {
+   "no": "H112",
+   "title": "Words That Stick",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Labels in a record follow a person for years.",
+   "message": "\"Difficult\" or \"non-compliant\" can be picked up by AI and repeated in every summary. It shapes how the next person sees them.",
+   "action": "Do this: describe what happened, not what you think of the person.",
+   "local_link": false
+  },
+  {
+   "no": "H113",
+   "title": "Safeguarding",
+   "type": "Policy",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "If someone may be at risk, act yourself.",
+   "message": "AI can miss a sign or raise a false alarm. It must never delay a report or make the decision.",
+   "action": "Do this: contact the safeguarding team straight away.",
+   "local_link": false
+  },
+  {
+   "no": "H114",
+   "title": "Missed Appointments",
+   "type": "Worked Examples",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "A no-show prediction can punish the people who need care most.",
+   "message": "Poverty, transport and caring duties all look like \"unreliable\" to a tool. Double-booking them makes it worse.",
+   "action": "Do this: use the prediction to offer help, not to take the slot away.",
+   "local_link": false
+  },
+  {
+   "no": "H115",
+   "title": "Digital Poverty",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Not everyone has a phone, data or privacy at home.",
+   "message": "A service that works only through an app leaves people behind.",
+   "action": "Do this: offer paper, phone or face to face every time.",
+   "local_link": false
+  },
+  {
+   "no": "H116",
+   "title": "Culture and Faith",
+   "type": "Field Guide",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Advice that ignores someone's life will not be followed.",
+   "message": "Food, fasting, modesty and family roles matter. General AI advice often assumes one way of living.",
+   "action": "Do this: ask what matters to the patient, then adjust the plan.",
+   "local_link": false
+  },
+  {
+   "no": "H117",
+   "title": "Checking a Tool for Fairness",
+   "type": "Assessment",
+   "category": "Fairness & Vulnerable Patients",
+   "code": "H09",
+   "rating": "",
+   "hook": "Average accuracy can hide a problem.",
+   "message": "A tool can score well overall and still fail for one group. Ask for results by age, sex and background.",
+   "action": "Do this: ask the tool's owner when fairness was last checked.",
+   "local_link": false
+  },
+  {
+   "no": "H118",
+   "title": "Approved for What?",
+   "type": "Decision Aid",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "A tool can be approved for one job and banned for another.",
+   "message": "Being allowed to write emails does not mean it is allowed to hold patient data. The approved list says what each tool may be used for.",
+   "action": "Do this: check the tool and the type of data, both.",
+   "local_link": false
+  },
+  {
+   "no": "H119",
+   "title": "Free Tools Have a Price",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "If the tool is free, patient trust may be what you pay with.",
+   "message": "Free versions often have no contract, no audit trail and no promise about your data.",
+   "action": "Do this: use the hospital version, even when it is slower.",
+   "local_link": false
+  },
+  {
+   "no": "H120",
+   "title": "Personal Accounts at Work",
+   "type": "Policy",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "Your own AI account is not a hospital system.",
+   "message": "The hospital cannot protect it, search it or close it. If you leave, the data leaves with you.",
+   "action": "Do this: do hospital work only in your hospital account.",
+   "local_link": false
+  },
+  {
+   "no": "H121",
+   "title": "Personal Phones",
+   "type": "Gate Briefing",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "The quickest way is not always the safe way.",
+   "message": "A photo or a note on your own phone may be copied to your personal cloud within seconds. AI apps can read it there.",
+   "action": "Do this: use a hospital device for anything about a patient.",
+   "local_link": false
+  },
+  {
+   "no": "H122",
+   "title": "AI Hidden in Other Software",
+   "type": "Registry",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "AI can arrive in an update without anyone asking.",
+   "message": "Email, video calls, browsers and office software now have AI buttons. Some switch on by themselves.",
+   "action": "Do this: if a new AI button appears, ask before you use it.",
+   "local_link": false
+  },
+  {
+   "no": "H123",
+   "title": "Browser Extensions",
+   "type": "Gate Briefing",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "An extension can read everything on your screen.",
+   "message": "That includes the patient record open in the next tab. A writing helper can become a data leak.",
+   "action": "Do this: install only extensions that IT has approved.",
+   "local_link": false
+  },
+  {
+   "no": "H124",
+   "title": "Asking for a New Tool",
+   "type": "Template",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "Found something useful? Tell us.",
+   "message": "Say what it does, who would use it and what data it needs. That is all we need to begin a safety and privacy review.",
+   "action": "Do this: send a request before you try it at work.",
+   "local_link": false
+  },
+  {
+   "no": "H125",
+   "title": "Demos and Free Trials",
+   "type": "Gate Briefing",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "A sales demo is not the place for a real patient.",
+   "message": "Suppliers may offer to show their tool on your own data. Once it is shared, you cannot take it back.",
+   "action": "Do this: use made-up patients in every demo.",
+   "local_link": false
+  },
+  {
+   "no": "H126",
+   "title": "Why We Say Not Yet",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "\"Not yet\" is not the same as \"never\".",
+   "message": "A review checks safety, privacy, security and fairness. Skipping it moves the risk to patients.",
+   "action": "Do this: ask what is missing and how you can help.",
+   "local_link": false
+  },
+  {
+   "no": "H127",
+   "title": "Working Around the Rules",
+   "type": "Decision Aid",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "If people keep using a banned tool, something is not working.",
+   "message": "Shadow AI is often a sign of a real need. We want to hear it.",
+   "action": "Do this: tell us what the approved tool cannot do.",
+   "local_link": false
+  },
+  {
+   "no": "H128",
+   "title": "Agency and Visiting Staff",
+   "type": "Checklist",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "New faces need the same rules on day one.",
+   "message": "Locums, students and contractors may bring habits and apps from other places.",
+   "action": "Do this: show every new or temporary colleague the approved list at the start of the shift.",
+   "local_link": false
+  },
+  {
+   "no": "H129",
+   "title": "Tools From Another Hospital",
+   "type": "Worked Examples",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "\"We used it at my last hospital\" is not approval.",
+   "message": "Contracts, settings and patients are different here.",
+   "action": "Do this: check our list first, then ask for a review.",
+   "local_link": false
+  },
+  {
+   "no": "H130",
+   "title": "When a Tool Is Withdrawn",
+   "type": "Policy",
+   "category": "Approved Tools & Shadow AI",
+   "code": "H10",
+   "rating": "",
+   "hook": "Sometimes a tool has to stop at once.",
+   "message": "If we withdraw a tool, there is a reason. Old links and saved logins can still work.",
+   "action": "Do this: stop using it that day and move to the backup process.",
+   "local_link": false
+  },
+  {
+   "no": "H131",
+   "title": "Phishing on the Night Shift",
+   "type": "Drill",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "A perfect email is no longer a safe email.",
+   "message": "AI writes messages that sound like your manager, your lab or your payroll team. They arrive when you are tired.",
+   "action": "Do this: check the sender and call a known number before you click.",
+   "local_link": false
+  },
+  {
+   "no": "H132",
+   "title": "The Voice on the Phone",
+   "type": "Drill",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "A familiar voice can be a copy.",
+   "message": "Someone who sounds like a consultant may ask for a login, a result or a patient's location. Voices can be cloned from a short recording.",
+   "action": "Do this: hang up and call back through the switchboard.",
+   "local_link": false
+  },
+  {
+   "no": "H133",
+   "title": "Ransomware Stops Care",
+   "type": "Micro-Lesson",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "A cyberattack in a hospital is a patient safety event.",
+   "message": "It can close operating rooms and send ambulances elsewhere. Many attacks begin with one stolen password.",
+   "action": "Do this: report anything odd at once. Do not wait for the end of your shift.",
+   "local_link": false
+  },
+  {
+   "no": "H134",
+   "title": "Never Share a Login",
+   "type": "Policy",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "Your login is your signature.",
+   "message": "If someone uses it, the record says that it was you. This is true in the patient record and in AI tools.",
+   "action": "Do this: log out, and never lend your card or password.",
+   "local_link": false
+  },
+  {
+   "no": "H135",
+   "title": "Connected Devices",
+   "type": "Field Guide",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "Pumps, monitors and scanners are computers too.",
+   "message": "A device that behaves strangely may be broken, or it may be under attack. If it is attached to a patient, look after the patient first.",
+   "action": "Do this: make the patient safe, swap the device, label it and call clinical engineering.",
+   "local_link": false
+  },
+  {
+   "no": "H136",
+   "title": "Hidden Instructions",
+   "type": "Micro-Lesson",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "A document can carry orders for AI that you cannot see.",
+   "message": "A referral, an email or a web page can hide text that tells the tool what to do. This is called prompt injection.",
+   "action": "Do this: be careful when AI reads files from outside the hospital.",
+   "local_link": false
+  },
+  {
+   "no": "H137",
+   "title": "USB Sticks and Chargers",
+   "type": "Gate Briefing",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "Do not plug unknown things into hospital equipment.",
+   "message": "A found stick or a borrowed cable can install software. Medical devices are often hard to protect.",
+   "action": "Do this: charge your phone at the wall, never from a device or workstation.",
+   "local_link": false
+  },
+  {
+   "no": "H138",
+   "title": "Fake Suppliers",
+   "type": "Worked Examples",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "An urgent change of bank details is a warning sign.",
+   "message": "AI makes fake invoices and supplier emails look real. Purchasing teams are a favourite target.",
+   "action": "Do this: confirm any change by calling the number already on file.",
+   "local_link": false
+  },
+  {
+   "no": "H139",
+   "title": "Passwords in Prompts",
+   "type": "Gate Briefing",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "Never give AI the keys.",
+   "message": "People paste passwords and codes when asking for help with a fault. The chat keeps them.",
+   "action": "Do this: remove them first. If you slipped, change the password now.",
+   "local_link": false
+  },
+  {
+   "no": "H140",
+   "title": "Tailgating and Screens",
+   "type": "Checklist",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "Security also walks in through the door.",
+   "message": "Someone holding coffee or wearing scrubs is not proof of anything. They can read an open screen.",
+   "action": "Do this: ask politely, and lock your screen.",
+   "local_link": false
+  },
+  {
+   "no": "H141",
+   "title": "Deepfake Doctors",
+   "type": "Worked Examples",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "Fake videos of real doctors are used to sell products.",
+   "message": "Patients may believe that your hospital supports them. Your own face or voice could be used.",
+   "action": "Do this: report it to communications and tell patients where real advice is.",
+   "local_link": false
+  },
+  {
+   "no": "H142",
+   "title": "Working When Systems Are Down",
+   "type": "Checklist",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "Paper is a skill.",
+   "message": "When systems go down, AI goes too. You still need to give medicines, find allergies and call for help.",
+   "action": "Do this: find the downtime folder on your unit today.",
+   "local_link": false
+  },
+  {
+   "no": "H143",
+   "title": "Updates Matter",
+   "type": "Micro-Lesson",
+   "category": "Cybersecurity & Medical Devices",
+   "code": "H11",
+   "rating": "",
+   "hook": "An old version is an open window.",
+   "message": "Updates fix known holes. Putting them off for weeks leaves patients exposed.",
+   "action": "Do this: restart when IT asks you to, at a safe moment for care.",
+   "local_link": false
+  },
+  {
+   "no": "H144",
+   "title": "Consent to AI",
+   "type": "Decision Aid",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "When do you need to ask, and when is it enough to tell?",
+   "message": "It depends on the tool, the data and your country's law. Being open is always required, and a patient's refusal must be respected.",
+   "action": "Do this: follow your hospital's consent guide, and ask the privacy team if it is unclear.",
+   "local_link": false
+  },
+  {
+   "no": "H145",
+   "title": "The Record Is a Legal Document",
+   "type": "Policy",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "What AI writes in the record may be read in court.",
+   "message": "A note has to be accurate, timely and yours. \"The AI wrote it\" is not a defence.",
+   "action": "Do this: write as if the patient, a lawyer and your best colleague will read it.",
+   "local_link": false
+  },
+  {
+   "no": "H146",
+   "title": "Who Is Responsible?",
+   "type": "Reference Card",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Responsibility stays with people.",
+   "message": "The professional who acts, the hospital that provides the tool and the supplier each have duties. The tool has none.",
+   "action": "Do this: know what is yours, and ask when it is not clear.",
+   "local_link": false
+  },
+  {
+   "no": "H147",
+   "title": "Prompts Can Be Evidence",
+   "type": "Gate Briefing",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Your chat may be kept, searched and shared.",
+   "message": "In a claim or an investigation, prompts and answers can be requested like any other record.",
+   "action": "Do this: never type something into AI that you would not write in an email.",
+   "local_link": false
+  },
+  {
+   "no": "H148",
+   "title": "The Patient's Right to See",
+   "type": "Field Guide",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Patients can ask for their data.",
+   "message": "That may include AI notes, scores and recordings. They can also ask for mistakes to be put right.",
+   "action": "Do this: send the request to the records team the same day.",
+   "local_link": false
+  },
+  {
+   "no": "H149",
+   "title": "Decisions Made Only by Machines",
+   "type": "Gate Briefing",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Some decisions must not be automatic.",
+   "message": "In many places people have a right to a human review when a decision has a big effect on them.",
+   "action": "Do this: make sure a person can explain and change the decision.",
+   "local_link": false
+  },
+  {
+   "no": "H150",
+   "title": "Data Leaving the Country",
+   "type": "Decision Aid",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Where does the data go when you press send?",
+   "message": "Health data often may not leave a country without safeguards. A free tool will not tell you.",
+   "action": "Do this: use only tools with an approved storage location.",
+   "local_link": false
+  },
+  {
+   "no": "H151",
+   "title": "Keeping and Deleting",
+   "type": "Registry",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Recordings and drafts should not live forever.",
+   "message": "Each type of record has its own time limit. Extra copies in chats and folders are easy to forget.",
+   "action": "Do this: delete drafts once the final version is in the record.",
+   "local_link": false
+  },
+  {
+   "no": "H152",
+   "title": "Copyright and Clinical Content",
+   "type": "Gate Briefing",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Guidelines and scales may be owned by someone.",
+   "message": "Pasting a paid guideline or a licensed questionnaire into AI can break the licence.",
+   "action": "Do this: check that you have the right to use it, then link to it instead.",
+   "local_link": false
+  },
+  {
+   "no": "H153",
+   "title": "Research Is Not Care",
+   "type": "Policy",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Using patient data for research needs its own approval.",
+   "message": "Permission to treat someone is not permission to study them with AI.",
+   "action": "Do this: speak to the research office before you start.",
+   "local_link": false
+  },
+  {
+   "no": "H154",
+   "title": "Billing and Insurance",
+   "type": "Gate Briefing",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "A claim must match the care that was given.",
+   "message": "AI can suggest wording that says more than the notes do. That can be fraud, even by accident.",
+   "action": "Do this: check every claim against the record.",
+   "local_link": false
+  },
+  {
+   "no": "H155",
+   "title": "Working Across Borders",
+   "type": "Field Guide",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Remote care can fall under more than one law.",
+   "message": "The patient, the clinician and the server can each be in a different place.",
+   "action": "Do this: check the rules for remote care before you use AI in it.",
+   "local_link": false
+  },
+  {
+   "no": "H156",
+   "title": "Professional Codes",
+   "type": "Reference Card",
+   "category": "Consent, Law & Records",
+   "code": "H12",
+   "rating": "",
+   "hook": "Your regulator already expects this of you.",
+   "message": "Duties of candour, confidentiality and good record keeping apply with or without AI.",
+   "action": "Do this: read what your own professional body says about AI.",
+   "local_link": false
+  },
+  {
+   "no": "H157",
+   "title": "Report AI Errors Like Any Other",
+   "type": "Policy",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "If AI got it wrong and a patient could have been harmed, report it.",
+   "message": "Use the same system as for a medicine error or a fall. Tick the box or write the name of the AI tool.",
+   "action": "Do this: report it the same shift.",
+   "local_link": false
+  },
+  {
+   "no": "H158",
+   "title": "Near Misses Are Gold",
+   "type": "Micro-Lesson",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "You caught it. The next person might not.",
+   "message": "A near miss shows a weakness before anyone is hurt. Most of what we learn comes from these.",
+   "action": "Do this: report the catch as well as the harm.",
+   "local_link": false
+  },
+  {
+   "no": "H159",
+   "title": "What to Write Down",
+   "type": "Template",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "A good report takes two minutes.",
+   "message": "Say what tool it was, what went in, what came out, what was true and what you did next. Leave blame out of it.",
+   "action": "Do this: keep the chat or the screen as evidence.",
+   "local_link": false
+  },
+  {
+   "no": "H160",
+   "title": "Look After the Patient First",
+   "type": "Checklist",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "Care comes before paperwork.",
+   "message": "One: make the patient safe. Two: tell the senior person on duty. Three: keep the evidence. Four: report.",
+   "action": "Do this: follow this order every time.",
+   "local_link": false
+  },
+  {
+   "no": "H161",
+   "title": "Being Open With Patients",
+   "type": "Policy",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "If AI contributed to harm, the patient should be told.",
+   "message": "Be honest about what happened, say sorry and explain what will be done. Do not hide behind the technology.",
+   "action": "Do this: involve your senior and follow the open disclosure process.",
+   "local_link": false
+  },
+  {
+   "no": "H162",
+   "title": "No Blame for Honest Mistakes",
+   "type": "Micro-Lesson",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "Fear hides problems.",
+   "message": "People who report in good faith are protected. We need to know more than we need someone to blame.",
+   "action": "Do this: thank a colleague who reports something.",
+   "local_link": false
+  },
+  {
+   "no": "H163",
+   "title": "Spotting Drift",
+   "type": "Field Guide",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "A tool can get worse slowly.",
+   "message": "New equipment, new patients or an update can change its results. No one gets an alarm for that.",
+   "action": "Do this: tell us if a tool feels less reliable than it used to be.",
+   "local_link": false
+  },
+  {
+   "no": "H164",
+   "title": "Data Breach or Safety Event?",
+   "type": "Decision Aid",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "It can be both.",
+   "message": "A patient's data in the wrong tool is a privacy breach. If it also affected care, it is a safety event too.",
+   "action": "Do this: report it once, and say that it may be both.",
+   "local_link": false
+  },
+  {
+   "no": "H165",
+   "title": "Stopping a Tool",
+   "type": "Gate Briefing",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "Anyone can say stop.",
+   "message": "If a tool is giving unsafe answers now, do not wait for a meeting. Stop using it and tell others on the shift.",
+   "action": "Do this: stop using it, tell the person in charge of the shift and report it.",
+   "local_link": false
+  },
+  {
+   "no": "H166",
+   "title": "Learning Together",
+   "type": "Field Guide",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "One ward's lesson is every ward's lesson.",
+   "message": "A five minute story at handover does more than a long report.",
+   "action": "Do this: share one AI lesson at your next team meeting.",
+   "local_link": false
+  },
+  {
+   "no": "H167",
+   "title": "Practise the Bad Day",
+   "type": "Drill",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "What would you do if the AI scribe put notes in the wrong record?",
+   "message": "Talk it through: who finds out, who fixes the record, who tells the patients and who reports it.",
+   "action": "Do this: run this with your team in ten minutes.",
+   "local_link": false
+  },
+  {
+   "no": "H168",
+   "title": "Your Own Wellbeing",
+   "type": "Micro-Lesson",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "Being part of an incident hurts.",
+   "message": "Good people make mistakes with bad tools. Talking to someone early helps.",
+   "action": "Do this: ask for support, and check on a colleague who needs it.",
+   "local_link": false
+  },
+  {
+   "no": "H169",
+   "title": "Closing the Loop",
+   "type": "Assessment",
+   "category": "Safety Incidents & Reporting",
+   "code": "H13",
+   "rating": "",
+   "hook": "A report with no reply teaches people to stop reporting.",
+   "message": "You should hear what changed because of what you said.",
+   "action": "Do this: ask for feedback on the last thing you reported.",
+   "local_link": false
+  },
+  {
+   "no": "H170",
+   "title": "Booking With AI",
+   "type": "Field Guide",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "A booking tool sees gaps. You see people.",
+   "message": "It may offer a slot that is too short, too far away or on a holy day.",
+   "action": "Do this: check that the slot works for the patient, not only for the clinic.",
+   "local_link": false
+  },
+  {
+   "no": "H171",
+   "title": "Checking Identity at the Desk",
+   "type": "Checklist",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "The wrong record starts at the front desk.",
+   "message": "Ask for full name, date of birth and address. Let the patient say them, because people say yes when they are nervous.",
+   "action": "Do this: ask, do not tell.",
+   "local_link": false
+  },
+  {
+   "no": "H172",
+   "title": "Phone Assistants",
+   "type": "Decision Aid",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "What if an unwell person calls the booking line?",
+   "message": "An automatic assistant must know when to stop and pass the call to a person. The team that runs it must test this in a planned way.",
+   "action": "Do this: if a caller sounds unwell, follow the emergency steps for your desk straight away.",
+   "local_link": false
+  },
+  {
+   "no": "H173",
+   "title": "Letters and Reminders",
+   "type": "Worked Examples",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "A reminder can give away a secret.",
+   "message": "A clinic name on a screen or an envelope can tell a family member something private.",
+   "action": "Do this: check what the message shows before you send it to many people.",
+   "local_link": false
+  },
+  {
+   "no": "H174",
+   "title": "Insurance and Claims",
+   "type": "Gate Briefing",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "AI can speed up a claim. It cannot decide what is true.",
+   "message": "Check codes, dates and amounts against the notes. Wrong claims come back as investigations.",
+   "action": "Do this: never submit a claim that you have not read.",
+   "local_link": false
+  },
+  {
+   "no": "H175",
+   "title": "Bed and Theatre Planning",
+   "type": "Field Guide",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "A forecast is a guess with a chart.",
+   "message": "It can help you prepare. It does not know about the bus crash or the broken lift.",
+   "action": "Do this: plan for the forecast and keep room for the surprise.",
+   "local_link": false
+  },
+  {
+   "no": "H176",
+   "title": "Buying and Supplies",
+   "type": "Decision Aid",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "Running out is worse than spending a little more.",
+   "message": "A tool that cuts stock may not know which item has no substitute.",
+   "action": "Do this: check critical items by hand.",
+   "local_link": false
+  },
+  {
+   "no": "H177",
+   "title": "Recruiting Staff",
+   "type": "Gate Briefing",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "Choosing people is a high-risk use of AI.",
+   "message": "A tool can turn away good nurses because their path looks different.",
+   "action": "Do this: have a person read every application that is rejected.",
+   "local_link": false
+  },
+  {
+   "no": "H178",
+   "title": "Rotas and Rest",
+   "type": "Decision Aid",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "A rota can be full and still be unsafe.",
+   "message": "AI may fill gaps with people who have not rested. Rest rules protect patients as well as staff.",
+   "action": "Do this: check rest time before you publish the rota.",
+   "local_link": false
+  },
+  {
+   "no": "H179",
+   "title": "Emails and Meetings",
+   "type": "Field Guide",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "This is where AI can give you time back.",
+   "message": "Use it to shorten long threads, draft agendas and list actions. Keep patient cases out of it.",
+   "action": "Do this: try it on one internal email today.",
+   "local_link": false
+  },
+  {
+   "no": "H180",
+   "title": "Catering, Porters and Cleaning",
+   "type": "Field Guide",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "Everyone's work affects safety.",
+   "message": "A wrong diet label or a late transfer can harm a patient. If a screen, a label or a wristband does not match, stop.",
+   "action": "Do this: tell the nurse in charge before you carry on.",
+   "local_link": false
+  },
+  {
+   "no": "H181",
+   "title": "Reports for the Board",
+   "type": "Checklist",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "Numbers in a board paper become decisions.",
+   "message": "AI can write a clear summary around the wrong figure.",
+   "action": "Do this: trace each number back to its source before it goes out.",
+   "local_link": false
+  },
+  {
+   "no": "H182",
+   "title": "Visitors and Cameras",
+   "type": "Gate Briefing",
+   "category": "Front Desk, Billing & Operations",
+   "code": "H14",
+   "rating": "",
+   "hook": "Face recognition in a hospital is not a small step.",
+   "message": "People come here at private moments. Tracking them needs a strong reason and legal advice.",
+   "action": "Do this: do not switch on new camera features without approval.",
+   "local_link": false
+  },
+  {
+   "no": "H183",
+   "title": "Invented References",
+   "type": "Gate Briefing",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "AI can make up a study that sounds perfect.",
+   "message": "The authors may be real, the journal may be real and the paper may not exist.",
+   "action": "Do this: open every reference before you cite it.",
+   "local_link": false
+  },
+  {
+   "no": "H184",
+   "title": "Summarising a Paper",
+   "type": "Field Guide",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "A summary can reverse the finding.",
+   "message": "AI often misses limits, side effects and who was studied. The abstract is not the paper either.",
+   "action": "Do this: read the methods and results yourself before you change your practice.",
+   "local_link": false
+  },
+  {
+   "no": "H185",
+   "title": "Teaching With Made-up Cases",
+   "type": "Template",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "A good teaching case does not need a real patient.",
+   "message": "Ask AI for a realistic case, then have a clinician check that it is safe and correct.",
+   "action": "Do this: label it clearly as made up.",
+   "local_link": false
+  },
+  {
+   "no": "H186",
+   "title": "Students and AI",
+   "type": "Policy",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "Learning means doing the thinking.",
+   "message": "Students may use AI to explain or to practise. They may not use it to write patient notes or reflections that are meant to be their own.",
+   "action": "Do this: agree the rules at the start of each placement.",
+   "local_link": false
+  },
+  {
+   "no": "H187",
+   "title": "Quality Projects",
+   "type": "Field Guide",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "AI can help you see a pattern. It cannot tell you why.",
+   "message": "Use approved tools and grouped figures. Then go to the ward and ask the people who do the work.",
+   "action": "Do this: check the pattern with the team before you act on it.",
+   "local_link": false
+  },
+  {
+   "no": "H188",
+   "title": "Patient Data in a Spreadsheet",
+   "type": "Gate Briefing",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "An audit file is still patient data.",
+   "message": "Uploading it to a chat tool to \"clean it up\" is a breach.",
+   "action": "Do this: remove identifiers and use the approved analysis tool.",
+   "local_link": false
+  },
+  {
+   "no": "H189",
+   "title": "Small Numbers",
+   "type": "Worked Examples",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "Three patients in a table can be recognised.",
+   "message": "Age, ward and a rare event may be enough to name someone in a public report.",
+   "action": "Do this: group or hide small numbers before you share.",
+   "local_link": false
+  },
+  {
+   "no": "H190",
+   "title": "Ethics Approval",
+   "type": "Policy",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "\"It is only AI\" does not remove the need for approval.",
+   "message": "Testing a tool on patients or their data may be research. Someone independent must agree first.",
+   "action": "Do this: ask the ethics office before you collect anything.",
+   "local_link": false
+  },
+  {
+   "no": "H191",
+   "title": "Publishing With AI",
+   "type": "Gate Briefing",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "You are the author. AI is not.",
+   "message": "Journals expect you to say how AI was used and to stand behind every word.",
+   "action": "Do this: check the journal's rules and declare your use.",
+   "local_link": false
+  },
+  {
+   "no": "H192",
+   "title": "Practising Hard Conversations",
+   "type": "Drill",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "AI can play the other person while you practise.",
+   "message": "You can rehearse bad news, conflict or an angry relative without hurting anyone. Never use a real patient's details.",
+   "action": "Do this: try one role play, then ask a colleague for real feedback.",
+   "local_link": false
+  },
+  {
+   "no": "H193",
+   "title": "Reading the Evidence on a Tool",
+   "type": "Assessment",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "Ask how it was tested, not how it was sold.",
+   "message": "Was it tried on patients like ours, in real use, and by someone other than the maker?",
+   "action": "Do this: ask for the study before you ask for the price.",
+   "local_link": false
+  },
+  {
+   "no": "H194",
+   "title": "Slides and Images",
+   "type": "Checklist",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "A generated picture can teach the wrong anatomy.",
+   "message": "Extra fingers are easy to see. A nerve in the wrong place is not.",
+   "action": "Do this: use trusted medical images and check every label.",
+   "local_link": false
+  },
+  {
+   "no": "H195",
+   "title": "Keeping Up to Date",
+   "type": "Field Guide",
+   "category": "Research, Teaching & Quality",
+   "code": "H15",
+   "rating": "",
+   "hook": "AI changes faster than any course.",
+   "message": "Short, regular learning works better than one long day a year.",
+   "action": "Do this: read each card when it arrives and share one with your team.",
+   "local_link": false
+  },
+  {
+   "no": "H196",
+   "title": "What Is an AI Agent?",
+   "type": "Micro-Lesson",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "An agent does not just answer. It acts.",
+   "message": "It can send messages, book visits or change records by itself. Small mistakes can then repeat many times.",
+   "action": "Do this: know what an agent is allowed to do before you switch it on.",
+   "local_link": false
+  },
+  {
+   "no": "H197",
+   "title": "A Person in the Loop",
+   "type": "Policy",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "Somebody must be able to say no.",
+   "message": "Orders, results, discharges and messages to patients need a person's approval before they go out.",
+   "action": "Do this: name the person who approves, not only the team.",
+   "local_link": false
+  },
+  {
+   "no": "H198",
+   "title": "The Off Switch",
+   "type": "Checklist",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "Every agent needs one, and people need to know where it is.",
+   "message": "If it does something wrong at three in the morning, who can stop it?",
+   "action": "Do this: ask for the name and the number before it goes live.",
+   "local_link": false
+  },
+  {
+   "no": "H199",
+   "title": "Every Tool Has an Owner",
+   "type": "Registry",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "No owner means no one is watching.",
+   "message": "A clinical owner looks after safety and a technical owner looks after the system. Both should be on the list.",
+   "action": "Do this: find out who owns the tool that you use most.",
+   "local_link": false
+  },
+  {
+   "no": "H200",
+   "title": "The Approval Committee",
+   "type": "Reference Card",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "Good decisions need more than one point of view.",
+   "message": "Doctors, nurses, pharmacists, IT, privacy, legal and patients all see different risks.",
+   "action": "Do this: send new ideas to the committee early.",
+   "local_link": false
+  },
+  {
+   "no": "H201",
+   "title": "Before a Tool Goes Live",
+   "type": "Checklist",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "Test it here, with our patients and our staff.",
+   "message": "Check accuracy, fairness, privacy, security, training and the plan for when it fails.",
+   "action": "Do this: do not use a tool on patients until all six are signed off.",
+   "local_link": false
+  },
+  {
+   "no": "H202",
+   "title": "Watching It After Launch",
+   "type": "Assessment",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "Safe on the first day does not mean safe on day one hundred.",
+   "message": "Check results, complaints, overrides and near misses on a fixed date.",
+   "action": "Do this: put the next review in the calendar now.",
+   "local_link": false
+  },
+  {
+   "no": "H203",
+   "title": "Low, Medium or High Risk",
+   "type": "Decision Aid",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "A rota helper and a sepsis alert do not need the same checks.",
+   "message": "The closer a tool is to a patient, the more checks it needs.",
+   "action": "Do this: ask how your tool was rated and why.",
+   "local_link": false
+  },
+  {
+   "no": "H204",
+   "title": "Limits on Access",
+   "type": "Gate Briefing",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "An agent should see only what it needs.",
+   "message": "If it can read every record, one mistake can reach every patient.",
+   "action": "Do this: give the smallest access that still does the job.",
+   "local_link": false
+  },
+  {
+   "no": "H205",
+   "title": "Keeping a Log",
+   "type": "Policy",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "If it is not logged, you cannot learn from it.",
+   "message": "We need to see what the agent did, when and on whose behalf.",
+   "action": "Do this: do not use an agent that keeps no log.",
+   "local_link": false
+  },
+  {
+   "no": "H206",
+   "title": "Questions for a Supplier",
+   "type": "Template",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "A good supplier welcomes hard questions.",
+   "message": "Where is the data kept? Is it used for training? How was it tested? What happens when it is wrong?",
+   "action": "Do this: ask all four before the second meeting.",
+   "local_link": false
+  },
+  {
+   "no": "H207",
+   "title": "Changes Without Warning",
+   "type": "Gate Briefing",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "A supplier update can change how a tool behaves.",
+   "message": "The screen may look the same while the answers are different.",
+   "action": "Do this: ask to be told about updates and test again after each one.",
+   "local_link": false
+  },
+  {
+   "no": "H208",
+   "title": "Speaking Up About AI",
+   "type": "Micro-Lesson",
+   "category": "Agents, Governance & Oversight",
+   "code": "H16",
+   "rating": "",
+   "hook": "You do not need to be an expert to raise a concern.",
+   "message": "If a tool makes care feel less safe, less kind or less fair, that matters.",
+   "action": "Do this: tell your manager, the safety team or the AI committee.",
+   "local_link": false
+  },
+  {
+   "no": "H209",
+   "title": "A Patient Asks You About Their Care",
+   "type": "Decision Aid",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "You are easy to talk to, so patients ask you things.",
+   "message": "Do not look up a condition or a result for them with AI. A wrong answer can frighten someone or put them at risk.",
+   "action": "Do this: say you will find someone who can help, then tell the nurse.",
+   "local_link": false
+  },
+  {
+   "no": "H210",
+   "title": "Moving the Right Patient",
+   "type": "Checklist",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "A screen can send you to the wrong bed.",
+   "message": "Job apps and AI planners work from what was typed in. Names can be alike and beds change.",
+   "action": "Do this: ask the patient's name and check the wristband with staff before you move anyone.",
+   "local_link": false
+  },
+  {
+   "no": "H211",
+   "title": "What You See on a Screen",
+   "type": "Gate Briefing",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "A ward screen is not yours to photograph.",
+   "message": "A quick photo of a list or a board can show dozens of names. AI photo tools may copy it to other companies.",
+   "action": "Do this: never photograph a screen, a board or a list.",
+   "local_link": false
+  },
+  {
+   "no": "H212",
+   "title": "Papers You Find",
+   "type": "Checklist",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "A dropped list is a data breach waiting to happen.",
+   "message": "Handover sheets, labels and menus carry names. Do not scan or photograph them to find out what they are.",
+   "action": "Do this: hand them to the nurse in charge straight away.",
+   "local_link": false
+  },
+  {
+   "no": "H213",
+   "title": "Meals and Allergies",
+   "type": "Gate Briefing",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "A meal can harm as much as a medicine.",
+   "message": "AI menu tools can mix up diets, thicknesses and allergies. The label may not match the person.",
+   "action": "Do this: if the label, the menu and the patient do not match, do not serve it. Ask the nurse.",
+   "local_link": false
+  },
+  {
+   "no": "H214",
+   "title": "Quick Translation on the Ward",
+   "type": "Decision Aid",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "A translation app is fine for hello, not for health.",
+   "message": "You can use an approved app for simple things, such as water or a blanket. Pain, consent and medicines need an interpreter.",
+   "action": "Do this: if the talk turns to care, stop and call the nurse.",
+   "local_link": false
+  },
+  {
+   "no": "H215",
+   "title": "When an App Gives You Jobs",
+   "type": "Micro-Lesson",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "The app sees the list. You see the corridor.",
+   "message": "AI can put jobs in order, but it does not know that a lift is broken or a patient is in distress.",
+   "action": "Do this: if the order looks unsafe, tell your supervisor and say why.",
+   "local_link": false
+  },
+  {
+   "no": "H216",
+   "title": "Robots and Smart Trolleys",
+   "type": "Field Guide",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "A delivery robot does not know who is frail.",
+   "message": "Robots can stop suddenly, block a door or carry the wrong load. People always go first.",
+   "action": "Do this: keep the way clear, never override a safety stop, and report odd behaviour.",
+   "local_link": false
+  },
+  {
+   "no": "H217",
+   "title": "Cleaning Around Equipment",
+   "type": "Gate Briefing",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "That plug may be keeping someone safe.",
+   "message": "Pumps, monitors and sensors look alike. An AI answer about a device cannot see the patient it is attached to.",
+   "action": "Do this: never unplug or switch off a device. Ask the nurse first.",
+   "local_link": false
+  },
+  {
+   "no": "H218",
+   "title": "Spills and Chemicals",
+   "type": "Decision Aid",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "Do not ask a chat tool what to do about a spill.",
+   "message": "AI can mix up product names or suggest cleaners that are dangerous together.",
+   "action": "Do this: keep people away and follow the safety sheet or call your supervisor.",
+   "local_link": false
+  },
+  {
+   "no": "H219",
+   "title": "Let Me In, Please",
+   "type": "Drill",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "A friendly voice can be a fake one.",
+   "message": "AI can copy a manager's voice or make a convincing message. A real colleague will not mind a check.",
+   "action": "Do this: do not open a door or share a code. Send them to security or the front desk.",
+   "local_link": false
+  },
+  {
+   "no": "H220",
+   "title": "Your Own Phone at Work",
+   "type": "Policy",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "Your phone goes everywhere you go.",
+   "message": "AI apps can listen, read photos and send them elsewhere. You pass patients, visitors and screens all day.",
+   "action": "Do this: keep AI apps off your phone in patient areas, and never record.",
+   "local_link": false
+  },
+  {
+   "no": "H221",
+   "title": "Speak Up, Whatever Your Job",
+   "type": "Micro-Lesson",
+   "category": "Support Services",
+   "code": "H17",
+   "rating": "",
+   "hook": "You notice things that nobody else sees.",
+   "message": "A robot that blocks a fire door or a screen with the wrong name matters as much as a clinical alert.",
+   "action": "Do this: report it in the same shift. You do not need to know the cause.",
+   "local_link": false
+  }
+ ],
+ "default": [
+  "H014",
+  "H027",
+  "H053",
+  "H040",
+  "H118",
+  "H157",
+  "H092",
+  "H131",
+  "H079",
+  "H144",
+  "H105",
+  "H001"
+ ],
+ "staff": {
+  "groups": [
+   "Clinical staff",
+   "Non-clinical staff"
+  ],
+  "all": [
+   "H02",
+   "H10",
+   "H11",
+   "H13",
+   "H01"
+  ],
+  "wider": [
+   "H08",
+   "H09",
+   "H12",
+   "H14",
+   "H16",
+   "H15",
+   "H05",
+   "H07",
+   "H06",
+   "H03",
+   "H04",
+   "H17"
+  ],
+  "jobs": [
+   [
+    "Nurse",
+    1
+   ],
+   [
+    "Doctor",
+    1
+   ],
+   [
+    "Pharmacist",
+    1
+   ],
+   [
+    "Radiographer",
+    1
+   ],
+   [
+    "Receptionist",
+    0
+   ],
+   [
+    "Billing officer",
+    0
+   ],
+   [
+    "Physiotherapist",
+    1
+   ],
+   [
+    "Healthcare assistant",
+    1
+   ],
+   [
+    "Lab scientist",
+    1
+   ],
+   [
+    "Porter",
+    0
+   ],
+   [
+    "Ward clerk",
+    0
+   ],
+   [
+    "Midwife",
+    1
+   ],
+   [
+    "Manager",
+    0
+   ],
+   [
+    "Other clinical staff",
+    1
+   ],
+   [
+    "Other support staff",
+    0
+   ]
+  ],
+  "roles": {
+   "Nurse": {
+    "first": [
+     "H019",
+     "H079",
+     "H014"
+    ],
+    "core": [
+     "H04",
+     "H05",
+     "H07",
+     "H08"
+    ],
+    "use": [
+     "H03",
+     "H09",
+     "H12"
+    ],
+    "points": [
+     5,
+     4,
+     8
+    ]
+   },
+   "Midwife": {
+    "first": [
+     "H045",
+     "H019",
+     "H014"
+    ],
+    "core": [
+     "H04",
+     "H05",
+     "H07",
+     "H08"
+    ],
+    "use": [
+     "H03",
+     "H09",
+     "H12"
+    ],
+    "points": [
+     5,
+     4,
+     8
+    ]
+   },
+   "Doctor": {
+    "first": [
+     "H031",
+     "H053",
+     "H014"
+    ],
+    "core": [
+     "H03",
+     "H04",
+     "H05",
+     "H06",
+     "H08"
+    ],
+    "use": [
+     "H09",
+     "H12",
+     "H15",
+     "H16"
+    ],
+    "points": [
+     4,
+     5,
+     8
+    ]
+   },
+   "Pharmacist": {
+    "first": [
+     "H043",
+     "H047",
+     "H014"
+    ],
+    "core": [
+     "H04",
+     "H03"
+    ],
+    "use": [
+     "H05",
+     "H08",
+     "H09",
+     "H12",
+     "H15"
+    ],
+    "points": [
+     4,
+     5,
+     7
+    ]
+   },
+   "Radiographer": {
+    "first": [
+     "H070",
+     "H068",
+     "H014"
+    ],
+    "core": [
+     "H06"
+    ],
+    "use": [
+     "H03",
+     "H05",
+     "H08",
+     "H09",
+     "H12",
+     "H15"
+    ],
+    "points": [
+     5,
+     4,
+     7
+    ]
+   },
+   "Lab scientist": {
+    "first": [
+     "H073",
+     "H068",
+     "H014"
+    ],
+    "core": [
+     "H06"
+    ],
+    "use": [
+     "H03",
+     "H05",
+     "H08",
+     "H09",
+     "H12",
+     "H15"
+    ],
+    "points": [
+     5,
+     4,
+     7
+    ]
+   },
+   "Physiotherapist": {
+    "first": [
+     "H054",
+     "H053",
+     "H014"
+    ],
+    "core": [
+     "H05",
+     "H08"
+    ],
+    "use": [
+     "H03",
+     "H07",
+     "H09",
+     "H12"
+    ],
+    "points": [
+     8,
+     5,
+     9
+    ]
+   },
+   "Healthcare assistant": {
+    "first": [
+     "H018",
+     "H080",
+     "H014"
+    ],
+    "core": [
+     "H07",
+     "H08"
+    ],
+    "use": [
+     "H05",
+     "H09"
+    ],
+    "points": [
+     5,
+     11,
+     10
+    ]
+   },
+   "Receptionist": {
+    "first": [
+     "H171",
+     "H173",
+     "H014"
+    ],
+    "core": [
+     "H14",
+     "H08"
+    ],
+    "use": [
+     "H05",
+     "H09",
+     "H12"
+    ],
+    "points": [
+     5,
+     9,
+     6
+    ]
+   },
+   "Ward clerk": {
+    "first": [
+     "H173",
+     "H019",
+     "H014"
+    ],
+    "core": [
+     "H14",
+     "H08"
+    ],
+    "use": [
+     "H05",
+     "H09",
+     "H12"
+    ],
+    "points": [
+     5,
+     9,
+     6
+    ]
+   },
+   "Billing officer": {
+    "first": [
+     "H174",
+     "H154",
+     "H014"
+    ],
+    "core": [
+     "H14",
+     "H12"
+    ],
+    "use": [
+     "H05",
+     "H08"
+    ],
+    "points": [
+     5,
+     6,
+     3
+    ]
+   },
+   "Porter": {
+    "first": [
+     "H210",
+     "H015",
+     "H014"
+    ],
+    "core": [
+     "H17"
+    ],
+    "use": [
+     "H14",
+     "H08"
+    ],
+    "points": [
+     5,
+     11,
+     10
+    ]
+   },
+   "Manager": {
+    "first": [
+     "H199",
+     "H178",
+     "H014"
+    ],
+    "core": [
+     "H16",
+     "H14"
+    ],
+    "use": [
+     "H12",
+     "H09",
+     "H15"
+    ],
+    "points": [
+     7,
+     10,
+     5
+    ]
+   },
+   "Other clinical staff": {
+    "first": [
+     "H027",
+     "H092",
+     "H014"
+    ],
+    "core": [
+     "H03",
+     "H08"
+    ],
+    "use": [
+     "H05",
+     "H09",
+     "H12"
+    ],
+    "points": [
+     5,
+     4,
+     8
+    ]
+   },
+   "Other support staff": {
+    "first": [
+     "H209",
+     "H015",
+     "H014"
+    ],
+    "core": [
+     "H17"
+    ],
+    "use": [
+     "H14",
+     "H08"
+    ],
+    "points": [
+     5,
+     11,
+     10
+    ]
+   }
+  }
+ }
+}

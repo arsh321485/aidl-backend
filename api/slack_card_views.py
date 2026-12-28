@@ -83,6 +83,24 @@ def slack_user_cards(request):
     return render(request, "slack/user_cards.html", {"d": data})
 
 
+def _audit(request):
+    """The record for an audit: every person and card. An admin gets everyone, a department lead only their own
+    department (audit_record.rows)."""
+    from . import programme
+    from .audit_record import csv_text
+
+    try:
+        user = _user_from_request(request)
+    except _BadToken:
+        user = None
+    org = get_organization_for_user(user) if user is not None else None
+    if org is None or not (user.role == AIDLUser.Role.ADMIN or programme.leads(user)):
+        return _error_page(request, "Link expired", "Open Progress in Slack again to get a new link.", 401)
+    response = HttpResponse(csv_text(org, user), content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="aidl-record.csv"'
+    return response
+
+
 def _coverage(request):
     """(coverage data, None) for the signed-in admin, or (None, error page)."""
     try:
@@ -108,7 +126,9 @@ def slack_admin_coverage(request):
 
 @never_cache
 def slack_admin_coverage_csv(request):
-    """The coverage table as a CSV file download."""
+    """The coverage table as a CSV file download, or with ?file=audit the record for an audit."""
+    if request.GET.get("file") == "audit":
+        return _audit(request)
     data, error = _coverage(request)
     if error:
         return error

@@ -1,16 +1,14 @@
-{% extends "teams_app/base.html" %}
+{% extends "teams_app/screen.html" %}
 {% block title %}{{ card.title }} · AIDL{% endblock %}
-{% block body %}
-<section class="box">
-  <p class="muted">📘 Card {{ row.post_order }} · {{ card.category }} · {{ card.type }}</p>
-  <h1>{{ card.title }}</h1>
-  <p style="margin-top:6px">{{ card.hook }}</p>
-  <img class="card" src="{{ image }}" alt="{{ card.title }}">
-  {% if local %}<p style="margin-top:10px">{{ local|linebreaksbr }}</p>{% endif %}
-  <div class="row" style="margin-top:14px">
-    {% if row.acked_at %}<span class="pill">✅ Acknowledged · {{ row.acked_at|date:"j M" }}</span>
-    {% else %}<form method="post">{% csrf_token %}<button class="btn ok">✅ Got it</button></form>{% endif %}
-    {% include "teams_app/_menu.html" %}
-  </div>
-</section>
+{% block panel %}
+<p class="muted">Awareness card {{ row.post_order }}, {{ card.category }}</p>
+<h1>{{ card.title }}</h1>
+{% if card.hook %}<p>{{ card.hook }}</p>{% endif %}
+<div style="max-width:680px;margin-top:14px"><img class="card" src="{{ image }}" alt="{{ card.title }}"></div>
+{% if local %}<p style="margin-top:12px">{{ local|linebreaksbr }}</p>{% endif %}
+<div class="row top">
+  {% if row.acked_at %}<span class="st ok">Acknowledged {{ row.acked_at|date:"j M" }}</span><a class="btn" href="{% url 'teams-app-me' %}">My licence</a>
+  {% else %}<form method="post">{% csrf_token %}<button class="btn go">Got it</button></form>{% endif %}
+  {% include "teams_app/_menu.html" %}
+</div>
 {% endblock %}

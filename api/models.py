@@ -63,6 +63,10 @@ class Organization(models.Model):
     # Company logo (PNG, base64) uploaded in the Slack Admin Center — shown on
     # the licence image as the header logo and a faint watermark.
     logo_data = models.TextField(blank=True, default="")
+    # Which edition this customer uses (editions.py): "company", "hospital" or "school".
+    sector = models.CharField(max_length=16, default="company")
+    # Programme settings (programme.py), JSON: departments, shift times, the Traffic Light Check's own data types.
+    programme = models.TextField(blank=True, default="")
     seats_renews_on = models.DateField(null=True, blank=True)
     admin_seat_limit = models.IntegerField(default=3)
     rollout_steps_done = models.IntegerField(default=3)
@@ -169,6 +173,14 @@ class AIDLUser(models.Model):
     # Removed from / left the AIDL channel: not part of the team, licence
     # suspended, card package paused. Cleared when they're added back.
     slack_left_at = models.DateTimeField(null=True, blank=True)
+    # Where this person works (editions.py, programme.py). job: hospital staff only; shift: "d", "e" or "n".
+    job = models.CharField(max_length=64, blank=True, default="")
+    department = models.CharField(max_length=64, blank=True, default="")
+    shift = models.CharField(max_length=1, blank=True, default="")
+    # A department lead sees and manages only their own department. They are still a learner.
+    leads_department = models.BooleanField(default=False)
+    # Quick checks answered (quick_checks.py), JSON: item -> {"first": right first time, "at": ISO time}.
+    quick_checks = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -826,3 +838,20 @@ class DeletionRequest(models.Model):
 
     def __str__(self):
         return f"{self.organization_name} ({self.status}) — {self.scheduled_at:%Y-%m-%d}"
+
+
+class ProblemReport(models.Model):
+    """Someone pressed "Report a problem" (problem_reports.py): what happened, in one tap, never any free text."""
+
+    organization_id = models.CharField(max_length=64, db_index=True)
+    user_id = models.CharField(max_length=64, db_index=True)
+    kind = models.CharField(max_length=16)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by_id = models.CharField(max_length=64, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.organization_id} {self.kind} {self.created_at:%Y-%m-%d}"

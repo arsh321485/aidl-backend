@@ -1,11 +1,13 @@
 """The avatar on the AI Driving License.
 
 When an employee earns their licence in Slack and hasn't picked an avatar,
-Slack asks them to (employee_flow.avatar_card):
+Slack asks them to (employee_flow.avatar_step before the cards, avatar_card
+once every card is done):
 - "Create my avatar" opens GET /api/avatar/start/?u=<user id>&s=<signature>,
   which sends them to the website's avatar builder (frontend /avatar) with a
   short-lived avatar-only token; the page posts the PNG to /api/avatar/.
-Once saved, the licence card (with the avatar) is posted to their Slack DM.
+Once saved, their provisional licence (or, with every card done, the licence
+itself) is posted to their Slack DM.
 
 AIDLUser.avatar_data holds the PNG (base64), avatar_config the builder's
 settings so the avatar can be edited later.
@@ -113,12 +115,17 @@ def _claim_change(member: AIDLUser) -> bool:
     return True
 
 
-def _after_save(member: AIDLUser) -> None:
-    """Licensed Slack employees get their licence card (with the avatar)."""
-    from .employee_flow import post_licence
+def _after_save(member: AIDLUser) -> bool:
+    """Slack employees get their licence card with the avatar: the real one, or the provisional one while they are
+    still learning. True if a provisional licence was sent."""
+    from .employee_flow import avatar_saved, post_licence
 
-    if member.licence_issued and member.microsoft_id.startswith("slack:"):
+    if not member.microsoft_id.startswith("slack:"):
+        return False
+    if member.licence_issued:
         post_licence(member)
+        return False
+    return avatar_saved(member)
 
 
 def _return_url(member: AIDLUser) -> str:
@@ -197,10 +204,14 @@ def avatar_api(request):
         return Response({"detail": ALREADY_CHANGED}, status=status.HTTP_409_CONFLICT)
     config = request.data.get("config")
     save(member, png, config if isinstance(config, dict) else None)
-    _after_save(member)
-    if member.microsoft_id.startswith("slack:"):
-        message = "Your avatar is saved — your AI Driving License is in Slack."
+    provisional = _after_save(member)
+    if provisional:
+        message = "Your avatar is saved. Your provisional licence is in Slack."
+    elif not member.licence_issued:
+        message = "Your avatar is saved."
+    elif member.microsoft_id.startswith("slack:"):
+        message = "Your avatar is saved — your AI Driving Licence is in Slack."
     else:
         message = "Your avatar is saved — your AI Driving Licence is ready in AIDL."
     return Response({"ok": True, "licensed": member.licence_issued, "return_url": _return_url(member),
-                     "locked": locked(member), "message": message if member.licence_issued else "Your avatar is saved."})
+                     "locked": locked(member), "message": message})

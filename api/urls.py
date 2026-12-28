@@ -5,7 +5,7 @@ from django.http import HttpResponseNotFound
 from django.urls import path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
-from . import teams_portal, aup_views, avatar, rewards, auth_views, billing_views, licence_views, location_views, org_deletion_views, org_policy_views, partner_views, slack_card_views, slack_interactions, slack_onboarding, teams_admin_extra_views, teams_app_views, teams_bot_views, views, waitlist_views, policy_request_views, aup_upload_views
+from . import teams_portal, teams_programme_views, aup_views, avatar, rewards, auth_views, billing_views, licence_views, location_views, org_deletion_views, org_policy_views, partner_views, slack_card_views, slack_interactions, slack_onboarding, teams_admin_extra_views, teams_app_views, teams_bot_views, views, waitlist_views, policy_request_views, aup_upload_views
 
 
 def _legacy_teams(view):
@@ -117,21 +117,34 @@ urlpatterns = [
     path("teams/app/me/cards/", teams_portal.my_cards_moved),
     path("teams/app/me/cards/<str:no>/", teams_portal.card_page, name="teams-app-card"),
     path("teams/app/me/request-app/", teams_portal.request_app, name="teams-app-request"),
+    path("teams/app/me/tools/", teams_programme_views.tools, name="teams-app-tools"),
+    path("teams/app/me/report/", teams_programme_views.report, name="teams-app-report"),
     path("teams/app/admin/", teams_portal.admin_home, name="teams-app-admin"),
     path("teams/app/admin/action/", teams_portal.admin_action, name="teams-app-admin-action"),
     path("teams/app/install/status/", teams_portal.install_status, name="teams-app-install-status"),
     path("teams/app/admin/timezone/", teams_portal.admin_timezone, name="teams-app-timezone"),
     path("teams/app/admin/plans/", teams_portal.plans_link, name="teams-app-plans"),
     path("teams/app/admin/coverage.csv", teams_portal.coverage, name="teams-app-coverage"),
-    path("teams/app/admin/policy/", teams_portal.policy, name="teams-app-policy"),
+    path("teams/app/admin/policy/", teams_programme_views.policy, name="teams-app-policy"),
+    path("teams/app/admin/edition/", teams_programme_views.edition, name="teams-app-edition"),
+    path("teams/app/admin/traffic-light/", teams_programme_views.traffic, name="teams-app-traffic"),
+    path("teams/app/admin/highway-code/", teams_programme_views.highway, name="teams-app-highway"),
+    path("teams/app/admin/start/", teams_programme_views.start, name="teams-app-start"),
+    path("teams/app/admin/progress/", teams_programme_views.progress, name="teams-app-progress"),
+    path("teams/app/admin/progress/record.csv", teams_programme_views.record, name="teams-app-record"),
+    path("teams/app/admin/progress/report/", teams_programme_views.report_close, name="teams-app-report-close"),
+    path("teams/app/admin/policy/approve-all/", teams_programme_views.approve_all, name="teams-app-policy-approve-all"),
     path("teams/app/admin/policy/upload/", teams_portal.upload_page, name="teams-app-upload"),
     path("teams/app/admin/policy/upload/publish/", teams_portal.upload_publish, name="teams-app-upload-publish"),
-    path("teams/app/admin/policy/<int:n>/", teams_portal.policy_card, name="teams-app-policy-card"),
+    path("teams/app/admin/policy/<int:n>/", teams_programme_views.policy, name="teams-app-policy-card"),
     path("teams/app/admin/regulators/", teams_portal.regulators_page, name="teams-app-regulators"),
     path("teams/app/admin/logo/", teams_portal.logo, name="teams-app-logo"),
     path("teams/app/admin/admins/", teams_portal.admins, name="teams-app-admins"),
     path("teams/app/admin/team/", teams_portal.team, name="teams-app-team"),
     path("teams/app/admin/team/list/", teams_portal.team_list, name="teams-app-team-list"),
+    path("teams/app/admin/team/person/", teams_programme_views.person, name="teams-app-person"),
+    path("teams/app/admin/team/departments/", teams_programme_views.departments, name="teams-app-departments"),
+    path("teams/app/admin/cards/times/", teams_programme_views.times, name="teams-app-times"),
     path("teams/app/admin/cards/", teams_portal.cards, name="teams-app-cards"),
     path("teams/app/admin/cards/action/", teams_portal.cards_action, name="teams-app-cards-action"),
     path("teams/app/admin/apps/", teams_portal.apps, name="teams-app-apps"),

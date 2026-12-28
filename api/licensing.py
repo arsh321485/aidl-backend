@@ -4,7 +4,10 @@ A user earns the AI Driving Licence by accepting the Highway Code, the
 Traffic Light Check and every policy card the admin has sent so far
 (aup_store.py / policy_cards.py). Nobody issues licences by hand; admins only see the result.
 The organization's seat limit still applies, and so does its plan: a licence is valid for as long as the plan
-entitles it to (trial.py) — until the Trial ends, or a year on a paid plan.
+entitles it to (trial.py) — until the Trial ends, or ORG_LICENCE_DAYS on a paid plan.
+
+On hold: a valid licence whose owner has new rules to read (a new or changed policy card, or a new version of the
+Traffic Light Check). It lifts by itself when they agree. Only rules approved from LICENCE_HOLD_FROM on count.
 """
 
 from __future__ import annotations
@@ -26,26 +29,48 @@ ACK_LABELS = {"highway_code": "📖 Highway Code", "traffic_light": "🚦 Traffi
 # Items a user can accept: the two above (version ACK_VERSION) and the policy
 # cards "aup_1" … "aup_14" (each versioned by its card, aup_store.py).
 ACK_ITEMS = ONBOARDING_REQUIREMENTS + ("aup",)
+# Steps that aren't cards, kept with the acknowledgements (employee_flow.begin): pressed the Welcome card's button,
+# and chose to create the avatar later.
+WELCOME, AVATAR_LATER = "welcome", "avatar_later"
 
 
-def acknowledged_items(member: AIDLUser) -> set[str]:
-    return set(
-        Acknowledgement.objects.filter(user_id=str(member.pk), version=ACK_VERSION).values_list("item", flat=True)
-    )
+def _org_of(member: AIDLUser, org: Organization | None) -> Organization | None:
+    from .org_service import get_organization_for_user
+
+    return org if org is not None else get_organization_for_user(member)
 
 
-def acknowledged_at(member: AIDLUser, item: str, version: str = ACK_VERSION):
+def item_version(org: Organization | None, item: str) -> str:
+    """The version of an onboarding card people read now. The Traffic Light Check gets a new one when the
+    organization changes its own data types (traffic_lights.py)."""
+    from . import traffic_lights
+
+    return traffic_lights.version(org) if item == "traffic_light" else ACK_VERSION
+
+
+def acknowledged_items(member: AIDLUser, org: Organization | None = None) -> set[str]:
+    """What this person accepted, at the version people read now."""
+    rows = list(Acknowledgement.objects.filter(user_id=str(member.pk)).exclude(item__in=(WELCOME, AVATAR_LATER))
+                .values_list("item", "version"))
+    if any(item == "traffic_light" for item, _ in rows):
+        org = _org_of(member, org)
+    return {item for item, version in rows if version == item_version(org, item)}
+
+
+def acknowledged_at(member: AIDLUser, item: str, version: str = ""):
+    version = version or item_version(_org_of(member, None), item)
     row = Acknowledgement.objects.filter(user_id=str(member.pk), item=item, version=version).first()
     return row.created_at if row else None
 
 
-def acknowledge(member: AIDLUser, item: str, version: str = ACK_VERSION) -> bool:
-    """Record that the user accepted `item` (at `version`). Returns False if
+def acknowledge(member: AIDLUser, item: str, version: str = "") -> bool:
+    """Record that the user accepted `item` (at `version`; "" = the one people read now). Returns False if
     they already had."""
     from .aup_store import is_point_item
 
     if item not in ACK_ITEMS and not is_point_item(item):
         raise ValueError(f"unknown item {item!r}")
+    version = version or (item_version(_org_of(member, None), item) if item == "traffic_light" else ACK_VERSION)
     try:
         Acknowledgement.objects.create(
             organization_id=member.organization_id, user_id=str(member.pk), item=item, version=version
@@ -63,18 +88,15 @@ def acknowledge(member: AIDLUser, item: str, version: str = ACK_VERSION) -> bool
             return True
         item = "aup"
     if item == "aup":
-        from django.utils import timezone as tz
+        from .licence_renewal import is_renewing, renew_licence
 
+        org = _org_of(member, None)
+        renewing = is_renewing(member, org)  # agreeing to a new card only lifts the hold: the dates stay
         member.aup_signed = True
-        member.aup_signed_at = tz.now()
+        member.aup_signed_at = timezone.now()
         member.save(update_fields=["aup_signed", "aup_signed_at", "updated_at"])
-        if member.licence_issued:
-            from .licence_renewal import renew_licence
-            from .org_service import get_organization_for_user
-
-            org = get_organization_for_user(member)
-            if org is not None:
-                renew_licence(member, org)
+        if renewing:
+            renew_licence(member, org)
     return True
 
 
@@ -82,11 +104,11 @@ def missing_for_learner(member: AIDLUser) -> list[str]:
     """What's still needed for the licence: Highway Code, Traffic Light
     Check and "aup" (every policy card sent so far)."""
     from .aup_store import all_points_accepted
-    from .org_service import get_organization_for_user
 
-    done = acknowledged_items(member)
+    org = _org_of(member, None)
+    done = acknowledged_items(member, org)
     missing = [item for item in ONBOARDING_REQUIREMENTS if item not in done]
-    if not all_points_accepted(member, get_organization_for_user(member)):
+    if not all_points_accepted(member, org):
         missing.append("aup")
     return missing
 
@@ -122,15 +144,61 @@ def new_licence_number() -> str:
     return f"AIDL-{secrets.randbelow(10**4):04d}-{secrets.randbelow(10**4):04d}"
 
 
-def licence_status(member: AIDLUser) -> str:
-    """NOT_ISSUED, ACTIVE, EXPIRED or SUSPENDED (left the channel). For checking
+def _hold_from() -> str:
+    """Only rules approved on or after this day (YYYY-MM-DD) put a licence on hold."""
+    from django.conf import settings
+
+    return str(getattr(settings, "LICENCE_HOLD_FROM", "") or "2026-12-29")[:10]
+
+
+def card_holds(card: dict) -> bool:
+    """Whether this policy card (aup_store) can put a licence on hold: approved since LICENCE_HOLD_FROM."""
+    approved = card.get("approved_at") or card.get("sent_at") or card.get("send_on") or ""
+    return bool(approved) and approved[:10] >= _hold_from()
+
+
+def is_held(member: AIDLUser, org: Organization | None = None) -> bool:
+    """A valid licence whose owner still has new rules to read. Not during a renewal, which has its own date."""
+    from . import aup_store, traffic_lights
+    from .licence_renewal import is_renewing
+
+    if not member.licence_issued or member.slack_left_at or member.role == AIDLUser.Role.ADMIN:
+        return False
+    if member.licence_expires_at is not None and member.licence_expires_at < timezone.now():
+        return False
+    org = _org_of(member, org)
+    if org is None:
+        return False
+    lights = traffic_lights.version(org) != ACK_VERSION and traffic_lights.approved_at(org)[:10] >= _hold_from()
+    cards = {n for n, c in aup_store.due_cards(org).items() if card_holds(c)}
+    if not (lights or cards) or is_renewing(member, org) or aup_store.on_google_or_moodle(org):
+        return False
+    return bool(lights and "traffic_light" not in acknowledged_items(member, org)
+                or cards.intersection(aup_store.pending_points(member, org) if cards else ()))
+
+
+def hold_reason(member: AIDLUser, org: Organization | None = None) -> str:
+    """What lifts the hold: "2 new policy cards to agree to" (fits after "Licence on hold, "). "" when not on hold."""
+    from . import aup_store
+
+    org = _org_of(member, org)
+    if not is_held(member, org):
+        return ""
+    left = len(aup_store.pending_points(member, org))
+    return f"{left} new policy card{'' if left == 1 else 's'} to agree to" if left else "new Traffic Light Check to read"
+
+
+def licence_status(member: AIDLUser, org: Organization | None = None) -> str:
+    """NOT_ISSUED, ACTIVE, ON_HOLD (new rules to read), EXPIRED or SUSPENDED (left the channel). For checking
     a licence; it isn't printed on the licence image."""
     if not member.licence_issued:
         return "NOT_ISSUED"
     if member.slack_left_at:
         return "SUSPENDED"
     expires = member.licence_expires_at
-    return "EXPIRED" if expires is not None and expires < timezone.now() else "ACTIVE"
+    if expires is not None and expires < timezone.now():
+        return "EXPIRED"
+    return "ON_HOLD" if is_held(member, org) else "ACTIVE"
 
 
 def issue_licence_if_ready(member: AIDLUser, org: Organization) -> str:
@@ -179,6 +247,7 @@ def issue_individual_licence(member: AIDLUser) -> None:
 STATUS_LABELS = {
     "licensed": "🪪 Licensed",
     "legacy": "🪪 Licensed (before acknowledgement rule)",
+    "on_hold": "⏸ On hold, new rules to read",
     "waiting_seat": "⏳ Waiting for a seat",
     "in_progress": "🟡 In progress",
     "not_started": "⬜ Not started",
@@ -200,14 +269,15 @@ def team_progress(org: Organization) -> dict:
     """Each team member's journey: joined → Highway Code → Traffic Light →
     licence. Admins are not part of the team."""
     members = list(learners(org).order_by("full_name"))
-    from .aup_store import POINTS, is_point_item, required_points, version
+    from .aup_store import is_point_item, point_count, required_points, version
 
     aup_version = version(org)
+    lights = item_version(org, "traffic_light")
     req = required_points(org)  # {card: version} sent so far
     acks: dict[str, dict[str, object]] = {}
     points: dict[str, int] = {}
     for row in (Acknowledgement.objects.filter(organization_id=str(org.pk),
-                                               version__in=[ACK_VERSION, *set(req.values())]).order_by("created_at")):
+                                               version__in=[ACK_VERSION, lights, *set(req.values())]).order_by("created_at")):
         if is_point_item(row.item):
             if req.get(int(row.item[4:])) == row.version:
                 points[row.user_id] = points.get(row.user_id, 0) + 1
@@ -216,10 +286,15 @@ def team_progress(org: Organization) -> dict:
             continue
         if row.item == "aup":
             continue  # acceptance of the old single-card AUP
+        if row.version != item_version(org, row.item):
+            continue  # an older version of the Traffic Light Check
         acks.setdefault(row.user_id, {})[row.item] = row.created_at
     rows = []
     for m in members:
         done = acks.get(str(m.pk), {})
+        status = member_status(m, set(done), policy_needed=bool(req))
+        if status == "legacy" and is_held(m, org):
+            status = "on_hold"
         rows.append({
             "member": m,
             "name": m.full_name or m.email,
@@ -229,7 +304,7 @@ def team_progress(org: Organization) -> dict:
             "traffic_light_at": done.get("traffic_light"),
             "aup_at": done.get("aup"),
             "aup_points": points.get(str(m.pk), 0),
-            "status": member_status(m, set(done), policy_needed=bool(req)),
+            "status": status,
         })
     count = lambda pred: sum(1 for r in rows if pred(r))  # noqa: E731
     return {
@@ -238,15 +313,16 @@ def team_progress(org: Organization) -> dict:
         # Policy cards go out one topic at a time, so "agreed" is counted against the cards sent so far:
         # every person x every card sent is one agreement they could give.
         "policy_sent": len(req),
-        "policy_total": POINTS,
+        "policy_total": point_count(org),
         "policy_agreed": sum(points.get(str(m.pk), 0) for m in members),
         "policy_possible": len(members) * len(req),
         "highway_code": count(lambda r: r["highway_code_at"]),
         "traffic_light": count(lambda r: r["traffic_light_at"]),
         "aup": count(lambda r: r["aup_at"]),
         "aup_version": aup_version,
-        "licensed": count(lambda r: r["status"] in ("licensed", "legacy")),
+        "licensed": count(lambda r: r["status"] in ("licensed", "legacy", "on_hold")),  # issued; on hold is a part of it
         "legacy": count(lambda r: r["status"] == "legacy"),
+        "on_hold": count(lambda r: r["status"] == "on_hold"),
         "waiting_seat": count(lambda r: r["status"] == "waiting_seat"),
         "not_started": count(lambda r: r["status"] == "not_started"),
         "removed": [{"name": m.full_name or m.email, "email": m.email, "licensed": m.licence_issued,

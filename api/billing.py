@@ -83,10 +83,10 @@ def catalog(org: Organization) -> dict:
         "current": current,
         "usage": plans.usage(org),
         "plans": items,
-        "categories": plans.categories(),
+        "categories": plans.categories(org),
         "topics": data.get("topics") or {},
-        "schedule": data.get("schedule") or {"days": list(plans.PLANS["enterprise"]["schedule"]["days"]),
-                                             "hour": plans.PLANS["enterprise"]["schedule"]["hour"]},
+        "schedule": {"days": list(plans.PLANS["enterprise"]["schedule"]["days"]), **(data.get("schedule") or {}),
+                     "hour": plans.schedule_of(org)["hour"]},  # the day shift's time, wherever it was last set
         "pending": data.get("pending"),
         "test_mode": settings.BILLING_TEST_MODE,
         "provider": settings.BILLING_PROVIDER,
@@ -101,13 +101,15 @@ PREVIEW_CARDS = 12
 
 
 def preview(org: Organization, plan: str, topics: list[str]) -> dict:
-    """The first cards `plan` adds beyond the Default 12 for these topics —
-    titles only (the page shows them blurred; the card text stays on the
-    server) — and how many it adds in all."""
+    """The first cards `plan` adds beyond the Default 12 — titles only (the
+    page shows them blurred; the card text stays on the server) — and how many
+    it adds in all. `topics` only counts for a plan that picks topics; none
+    does now."""
     if plan not in plans.ORDER or plan == "trial":
         return {"cards": [], "total": 0}
-    default = {c["no"] for c in plans._packages()["default"]}
-    cards = [c for c in plans.cards_for_plan(org, plan, {plan: topics}) if c["no"] not in default]
+    default = {c["no"] for c in plans._packages(org)["default"]}
+    picks = {plan: topics} if plans.PLANS[plan]["picks_topics"] else None
+    cards = [c for c in plans.cards_for_plan(org, plan, picks) if c["no"] not in default]
     return {"cards": [{"no": c["no"], "title": c["title"], "type": c["type"], "category": c["category"]}
                       for c in cards[:PREVIEW_CARDS]],
             "total": len(cards)}
@@ -123,7 +125,7 @@ def validate(org: Organization, plan: str, topics: list[str], schedule: dict | N
         errors["plan"] = "To move to a smaller plan, contact the AIDL team."
     elif plan == "trial":
         errors["plan"] = "You're already on the Trial plan."
-    codes = {c["code"] for c in plans.categories()}
+    codes = set(plans.all_topic_codes(org))
     if plan in plans.PLANS and plans.PLANS[plan]["picks_topics"]:
         if not topics:
             errors["topics"] = "Pick at least one topic."
@@ -161,9 +163,11 @@ def activate(org: Organization, plan: str, topics: list[str], schedule: dict | N
     old_plan = plans.plan_key(org)
     if stripe:
         data["stripe"] = {k: v for k, v in stripe.items() if v}
-    if plans.PLANS[plan]["all_topics"]:
-        topics = plans.all_topic_codes()
-    data.setdefault("topics", {})[plan] = topics
+    if plan == "enterprise":
+        topics = plans.all_topic_codes(org)
+    if topics:  # Basic: only an organization that picked topics before keeps a list; no list = all topics
+        data.setdefault("topics", {})[plan] = topics
+    new_hour = bool(plan == "enterprise" and schedule and int(schedule["hour"]) != plans.schedule_of(org)["hour"])
     if plan == "enterprise" and schedule:
         data["schedule"] = {"days": sorted({int(d) for d in schedule["days"]}), "hour": int(schedule["hour"])}
     data.pop("pending", None)
@@ -177,6 +181,10 @@ def activate(org: Organization, plan: str, topics: list[str], schedule: dict | N
         org.seats_purchased = seats
         fields.append("seats_purchased")
     org.save(update_fields=fields)
+    if new_hour:
+        from .programme import use_plan_hour
+
+        use_plan_hour(org)
     # The Trial is used up, and everyone's licence is valid for the new plan's period (users and seats stay).
     from . import trial
 
@@ -345,6 +353,8 @@ def downgrade_to_trial(org: Organization, how: str) -> None:
 
 def checkout(org: Organization, by: AIDLUser, plan: str, topics: list[str], schedule: dict | None,
              seats: int | None) -> dict:
+    if plan in plans.PLANS and not plans.PLANS[plan]["picks_topics"]:
+        topics = plans.topics_for(org, plan)  # whatever an older page sends; earlier picks are kept
     errors = validate(org, plan, topics, schedule, seats)
     if errors:
         raise UpgradeError(errors)
