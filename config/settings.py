@@ -191,9 +191,13 @@ MS_BOT_MESSAGING_ENDPOINT = (
     os.getenv("MS_BOT_MESSAGING_ENDPOINT")
     or "https://aidl-backend.onrender.com/api/teams/bot/messages/"
 ).strip()
-# Questions a new organization's AI policy is written from: "ai" (24 AI policy questions, api/data/ai_policy_bank.json)
-# or "classic". Organizations that already approved cards keep the questions they started with.
-POLICY_QUESTION_SET = os.getenv("POLICY_QUESTION_SET", "ai").strip().lower()
+# Questions a new organization's AI policy is written from: "final" (13 points for a company), "ai" (14 AI policy
+# topics) or "classic". Hospitals always get the "hospital" points and schools keep "ai". Organizations that already
+# approved cards keep the questions they started with.
+POLICY_QUESTION_SET = os.getenv("POLICY_QUESTION_SET", "final").strip().lower()
+# A valid licence goes on hold while its owner has a new or changed card to agree to, only for cards approved on or
+# after this day (YYYY-MM-DD), so nobody already licensed is put on hold by the release.
+LICENCE_HOLD_FROM = os.getenv("LICENCE_HOLD_FROM", "2026-12-29").strip()
 # Nuggets (nuggets.py): short follow-up cards after someone acknowledges a card. OFF by default.
 # NUGGETS_ON_TRIAL: also on the 7-day Trial (the manager is deciding); NUGGETS_PER_DAY: the most one person gets a day.
 NUGGETS_ENABLED = os.getenv("NUGGETS_ENABLED", "False").lower() in ("1", "true", "yes")
@@ -470,7 +474,7 @@ WAITLIST_NOTIFY_EMAIL = os.getenv("WAITLIST_NOTIFY_EMAIL", "")
 # Each "Build my AI policy" request from the website is emailed here (policy_request_views.py).
 POLICY_REQUEST_NOTIFY_EMAIL = os.getenv("POLICY_REQUEST_NOTIFY_EMAIL", "info@aidrivinglicence.ai")
 
-# OpenAI (openai_ai.py), the company's paid API account: turns an uploaded AUP into the 14 point
+# OpenAI (openai_ai.py), the company's paid API account: turns an uploaded AUP into the point
 # cards (aup_upload.py). API data isn't used by OpenAI to train its models.
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "")

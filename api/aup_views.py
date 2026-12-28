@@ -3,11 +3,11 @@
 Stateless: nothing is saved.
 
     GET  /api/aup/questions/  sections, questions, options, recommended answers
-    POST /api/aup/preview/    {answers, fills} → the 14 generated points
+    POST /api/aup/preview/    {answers, fills} → the generated points
 
-There are two question sets (aup_builder.SET_KEY). With an access token the questions are the ones that
+There are four question sets (aup_builder.SETS). With an access token the questions are the ones that
 organization's policy is written from; without one, the set new organizations get. The preview takes answers to
-either set: the answers say which one they belong to.
+any set: the answers say which one they belong to.
 """
 
 from __future__ import annotations
@@ -39,12 +39,13 @@ def _caller_set(request) -> str:
 
 def _answers_set(request, answers: dict) -> str:
     """Which set these answers are for: SET_KEY, else their question ids, else the caller's."""
-    if answers.get(aup_builder.SET_KEY) in (aup_builder.AI, aup_builder.CLASSIC):
+    if answers.get(aup_builder.SET_KEY) in aup_builder.SETS:
         return answers[aup_builder.SET_KEY]
     ids = {qid for qid in answers if qid != aup_builder.SET_KEY}
-    if any(qid.startswith("n") for qid in ids):
-        return aup_builder.AI
-    # The profile questions "0.1" and "0.2" are in both sets, so they don't tell.
+    for qid in ids:
+        if aup_builder.set_of_question(qid) != aup_builder.CLASSIC:
+            return aup_builder.set_of_question(qid)
+    # The profile questions "0.1" and "0.2" are in more than one set, so they don't tell.
     if any(qid in aup_builder.bank()["by_id"] for qid in ids - {"0.1", "0.2"}):
         return aup_builder.CLASSIC
     return _caller_set(request)

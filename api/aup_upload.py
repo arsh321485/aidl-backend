@@ -1,10 +1,10 @@
-"""An organization's own AUP → the 14 AUP point cards, written by an OpenAI
-model (openai_ai.py).
+"""An organization's own AUP → its policy cards (one for each point of its
+question set: 13, 14 or 15), written by an OpenAI model (openai_ai.py).
 
     start(org, admin, file_name, data)   check + read the file, save an AupUpload
                                          (processing) and generate in the background
-    generate(upload)                     the OpenAI call(s) → 14 checked cards (ready / failed)
-    publish(org, upload, admin, day)     "Use these cards": the 14 policy cards,
+    generate(upload)                     the OpenAI call(s) → the checked cards (ready / failed)
+    publish(org, upload, admin, day)     "Use these cards": the policy cards,
                                          sent today or on that day
 
 Published cards are the organization's policy cards (policy_cards.py), the
@@ -38,7 +38,6 @@ from .models import AIDLUser, AupUpload, Organization
 
 logger = logging.getLogger(__name__)
 TYPES = ("pdf", "docx", "txt", "md")
-POINTS = 14
 _MIN_TEXT = 200  # fewer characters than this: a scanned PDF or an empty file
 _LIMITS = {"headline": 90, "summary": 320, "item": 170, "quote": 400}
 _AUP_SIGNALS = [
@@ -63,16 +62,21 @@ def can_upload(org: Organization | None) -> bool:
 
 
 def point_titles(name: str = aup_builder.CLASSIC) -> list[dict]:
-    """The 14 policy points of one question set (its sections 1–14)."""
-    return [{"no": s["no"], "title": s["title"], "intro": s["intro"]}
-            for s in aup_builder.bank(name)["sections"] if 1 <= s["no"] <= POINTS]
+    """The policy points of one question set. Where a point has no intro, its questions say what it is about."""
+    bank = aup_builder.bank(name)
+    return [{"no": s["no"], "title": s["title"], "intro": s["intro"] or " ".join(
+        q["text"] for q in bank["questions"] if q["section"] == s["no"])} for s in bank["sections"] if s["no"]]
 
 
 def cards_set(cards: list[dict]) -> str:
     """The question set an upload's cards were written for, from their titles. The organization may have moved
-    to the other set in between, and the cards must keep the topics they were written for."""
+    to another set in between, and the cards must keep the topics they were written for."""
+    have = {c["no"]: c["title"] for c in cards}
+    for name in (aup_builder.FINAL, aup_builder.HOSPITAL):
+        if have and have.items() <= {p["no"]: p["title"] for p in point_titles(name)}.items():
+            return name
     ai = {p["no"]: p["title"] for p in point_titles(aup_builder.AI)}
-    return aup_builder.AI if any(ai.get(c["no"]) == c["title"] for c in cards) else aup_builder.CLASSIC
+    return aup_builder.AI if any(ai.get(no) == title for no, title in have.items()) else aup_builder.CLASSIC
 
 
 # ---------- reading the file ----------
@@ -228,7 +232,7 @@ def run(upload_pk) -> None:
 # ---------- the model ----------
 
 _SYSTEM = (
-    "You turn an organisation's Acceptable Use Policy (AUP) into 14 short awareness cards for its employees, "
+    "You turn an organisation's Acceptable Use Policy (AUP) into short awareness cards for its employees, "
     "one card per AIDL policy point.\n"
     "Rules:\n"
     "1. Use only what the policy text says. Never add rules, tools, numbers, deadlines, contacts or penalties "
@@ -257,7 +261,7 @@ def _prompt(upload: AupUpload, points: list[dict]) -> str:
 
 
 def generate(upload: AupUpload) -> list[dict]:
-    """All 14 cards, checked. Asks again for points the first answer missed;
+    """A card for every point, checked. Asks again for points the first answer missed;
     raises AIError if the model can't produce them."""
     from .aup_store import policy_set
 
@@ -369,7 +373,7 @@ def cards_of(upload: AupUpload | None) -> list[dict]:
         return []
 
 
-# ---------- cards → the AUP's 14 points ----------
+# ---------- cards → the policy's points ----------
 
 NOT_COVERED = ("Your organisation's policy doesn't cover this point yet. If you're unsure, ask your AIDL admin "
                "before using AI for it.")
@@ -391,7 +395,7 @@ def to_points(cards: list[dict]) -> list[dict]:
 
 
 def publish(org: Organization, upload: AupUpload, admin: AIDLUser | None, send_on: str = "") -> dict:
-    """The upload's cards become the organization's 14 policy cards, sent
+    """The upload's cards become the organization's policy cards, sent
     today (send_on "") or on that day — "Use these cards" is the admin's
     approval, like Approve & send on a card."""
     from . import aup_store, policy_cards
@@ -402,9 +406,10 @@ def publish(org: Organization, upload: AupUpload, admin: AIDLUser | None, send_o
                                                                       AupUpload.Status.PUBLISHED):
         raise UploadError("These cards aren't ready to use.")
     cards = cards_of(upload)
-    if len(cards) != POINTS:
+    name = cards_set(cards)
+    if len(cards) != aup_store.count_in(name):
         raise UploadError("These cards are incomplete. Upload the file again.")
-    aup_store.use_policy_set(org, cards_set(cards))
+    aup_store.use_policy_set(org, name)
     for p in to_points(cards):
         policy_cards.approve(org, admin, p["no"], {}, send_on, card_lines=[c["text"] for c in p["clauses"]],
                              source="upload", file_name=upload.file_name, deliver=False)

@@ -57,6 +57,7 @@ def _answer_policy(org: Organization, **changes) -> dict:
     the programme has started."""
     from . import aup_builder, aup_store, policy_cards
 
+    aup_store.use_policy_set(org, aup_builder.AI)  # 14 cards; the "final" policy is in tests_final_policy
     answers = aup_builder.recommended_answers()
     answers.update(AUP_BASE)
     answers.update(changes)
@@ -4897,6 +4898,7 @@ class AupUploadTests(TestCase):
         dm = [b for m, b in self.calls if m == "chat.postMessage"]
         self.assertIn("aidl_aup_upload_review", json.dumps(dm))                       # the admin is told
 
+    @override_settings(POLICY_QUESTION_SET="ai")
     def test_missing_points_are_asked_again(self):
         from . import aup_upload
 
@@ -4939,6 +4941,7 @@ class AupUploadTests(TestCase):
         self.assertFalse(aup_upload.busy(self.org))
 
     # publishing + approval
+    @override_settings(POLICY_QUESTION_SET="ai")
     def test_use_these_cards_makes_the_14_policy_cards(self):
         from datetime import timedelta
 

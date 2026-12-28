@@ -80,6 +80,7 @@ class TrialTopicTests(TestCase):
         self.assertIsNone(aup_store.card(self.org, 7))
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class RetirePaidTopicsTests(TestCase):
     def setUp(self):
         from . import employee_flow  # noqa: F401
@@ -119,6 +120,7 @@ class RetirePaidTopicsTests(TestCase):
         self.assertEqual(sorted(aup_store.cards(self.org)), [5, 7, 9])
 
 
+@override_settings(POLICY_QUESTION_SET="ai")  # the "ai" questions; "final" is in tests_final_policy
 class StripAndPaidPlanTests(TestCase):
     def setUp(self):
         self.trial = trial_org()
