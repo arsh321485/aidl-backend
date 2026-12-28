@@ -53,6 +53,31 @@ def image_url(number: str, *, download: bool = False, version: str = "") -> str:
     return url + (f"&v={version}" if version else "") + ("&download=1" if download else "")
 
 
+PROVISIONAL = "provisional-"  # + user id: a licence that isn't valid yet has no number
+
+
+def provisional_url(member, org=None) -> str:
+    """The provisional licence for Slack and Teams (licence_views.licence_png)."""
+    return image_url(f"{PROVISIONAL}{member.pk}", version=_provisional_version(member, org))
+
+
+def _provisional_version(member, org) -> str:
+    who = hashlib.sha256(f"{member.full_name}|{org.name if org else ''}".encode()).hexdigest()[:6]
+    from .card_image import logo_version
+
+    return "-".join([LICENCE_DESIGN, avatar_version(member) or "noavatar",
+                     logo_version(org) if org is not None else "aidl", who])
+
+
+def provisional_png(member, org) -> bytes:
+    """The licence with an L-plate: from the moment the avatar exists until every card is agreed to."""
+    from .image_cache import png
+
+    return png(f"prov:{member.pk}:{_provisional_version(member, org)}", lambda: render(
+        name=member.full_name or member.email, org_name=org.name if org else "", number="ADDED WHEN VALID",
+        issued=None, org=org, avatar_data=member.avatar_data or "", provisional=True))
+
+
 def share_url(number: str) -> str:
     """The link a holder shares (X, LinkedIn, Facebook, WhatsApp, copy): the public licence page
     (licence_views.licence_page). The signature is the owner's pass to show the licence picture and full
@@ -256,8 +281,16 @@ def _texture(card: Image.Image) -> None:
     card.alpha_composite(tint)
 
 
+def _l_plate(d: ImageDraw.ImageDraw) -> None:
+    d.rounded_rectangle(_xy(638.5, 234.5, 763.5, 359.5), radius=11 * S, fill=INK)
+    d.rounded_rectangle(_xy(641.5, 237.5, 760.5, 356.5), radius=9 * S, fill="#FFFFFF")
+    d.polygon([_xy(*p) for p in ((678, 258), (696, 258), (696, 318), (726, 318), (726, 336), (678, 336))],
+              fill="#D4281C")
+
+
 def render(*, name: str, org_name: str, number: str, issued: datetime | None, expires: datetime | None = None,
-           org=None, avatar_url: str = "", avatar_data: str = "", renewed: datetime | None = None) -> bytes:
+           org=None, avatar_url: str = "", avatar_data: str = "", renewed: datetime | None = None,
+           provisional: bool = False) -> bytes:
     card = Image.new("RGBA", _xy(CARD_W, CARD_H), NAVY)
     _texture(card)
     d = ImageDraw.Draw(card)
@@ -277,7 +310,7 @@ def render(*, name: str, org_name: str, number: str, issued: datetime | None, ex
         mask = Image.new("L", (size, size), 0)
         ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
         card.paste(badge, _xy(28, 20), ImageChops.multiply(mask, badge.getchannel("A")))
-    _spaced(d, 122, 54, "AI DRIVING LICENCE", _card_font("heavy", 32), YELLOW, 1)
+    _spaced(d, 122, 54, "PROVISIONAL LICENCE" if provisional else "AI DRIVING LICENCE", _card_font("heavy", 32), YELLOW, 1)
     who = f"ISSUED FOR {org_name.upper()}" if org_name else "ISSUED UNDER THE AIDL PUBLIC REGISTRY"
     who = who if len(who) <= 44 else who[:43].rstrip() + "…"
     _spaced(d, 124, 84, who, _card_font("sans", 15), CREAM, 2)
@@ -297,7 +330,12 @@ def render(*, name: str, org_name: str, number: str, issued: datetime | None, ex
     label(220, 168, "1. NAME")
     shown = name.upper()
     _spaced(d, 220, 208, shown, _fitted(d, shown, "heavy", 38, CARD_W - 220 - 24), PALE)
-    if renewed:
+    if provisional:
+        label(220, 252, "2. STATUS")
+        _spaced(d, 220, 280, "NOT VALID YET", _card_font("sans", 22), PALE)
+        _l_plate(d)
+        label(220, 326, "3. LICENCE NO.")
+    elif renewed:
         label(220, 252, "2. ISSUED")
         _spaced(d, 220, 275, issued.strftime("%d/%m/%Y") if issued else "—", _card_font("sans", 18), PALE)
         label(350, 252, "3. RENEWED")

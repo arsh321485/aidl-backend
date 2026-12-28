@@ -19,7 +19,7 @@ def summary(member: AIDLUser, org: Organization) -> dict:
     from .licensing import ONBOARDING_REQUIREMENTS, acknowledged_items
 
     uid = str(member.pk)
-    onboarding_done = len(acknowledged_items(member) & set(ONBOARDING_REQUIREMENTS))
+    onboarding_done = len(acknowledged_items(member, org) & set(ONBOARDING_REQUIREMENTS))
     policy_total = len(aup_store.required_points(org))
     policy_done = len(aup_store.points_accepted(member, org))
 
@@ -68,7 +68,7 @@ def history(member: AIDLUser, org: Organization) -> list[dict]:
     View only: nothing here can be pressed."""
     from . import aup_store, card_image, policy_awareness
     from .card_ack import card_title
-    from .licensing import ACK_VERSION
+    from .licensing import item_version
     from .policy_cards import short
 
     uid = str(member.pk)
@@ -79,9 +79,9 @@ def history(member: AIDLUser, org: Organization) -> list[dict]:
         rows.append({"title": title, "at": at, "image": card_image.image_url(kind, org)})
 
     for a in Acknowledgement.objects.filter(user_id=uid):
-        if a.item == "traffic_light" and a.version == ACK_VERSION:
+        if a.item == "traffic_light" and a.version == item_version(org, a.item):
             add("traffic_light", "Traffic Light Check", a.created_at)
-        elif a.item == "highway_code" and a.version == ACK_VERSION:
+        elif a.item == "highway_code" and a.version == item_version(org, a.item):
             add("highway_code", "The Highway Code", a.created_at)
         elif aup_store.is_point_item(a.item):
             n = int(a.item[4:])

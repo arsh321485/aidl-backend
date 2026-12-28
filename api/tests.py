@@ -1774,6 +1774,7 @@ class AdminProgressViewTests(TestCase):
         Acknowledgement.objects.create(organization_id=str(self.org.pk), user_id=str(self.half.pk), item="highway_code", version="v1")
         _accept_aup(self.done, self.org)
 
+    @override_settings(LICENCE_HOLD_FROM="2999-01-01")  # the cards here are approved "today"
     def test_statuses_and_counts(self):
         from .licensing import team_progress
 
@@ -1828,6 +1829,7 @@ class AdminProgressViewTests(TestCase):
         for detail in ("Highway Code", "Traffic Light", "AUP", "AIDL-L-0001-0001", "LICENSED"):
             self.assertNotIn(detail, text)
 
+    @override_settings(LICENCE_HOLD_FROM="2999-01-01")  # the cards here are approved "today"
     def test_coverage_csv_has_journey_columns(self):
         from .slack_cards import coverage_csv, coverage_data
 
@@ -3279,6 +3281,12 @@ class StripeBillingTests(TestCase):
 
 
 
+def right_answer(member, org, item="traffic_light"):
+    from . import quick_checks
+
+    return quick_checks._find(member, org, item)["ok"]
+
+
 class PolicyCardDeliveredOnceTests(TestCase):
     """An employee is on the Welcome card (Let's go not pressed yet) and an admin approves a policy
     card: it reaches them at once, and pressing Let's go must not send the same card again."""
@@ -3313,11 +3321,19 @@ class PolicyCardDeliveredOnceTests(TestCase):
             policy_cards.approve(self.org, None, n, a, send_on, **kw)
 
     def _press_lets_go(self):
+        self._press("aidl_flow_start", "start")
+
+    def _press(self, action_id, value):
         from urllib.parse import urlencode
+
+        from . import quick_checks
+
+        if action_id == "aidl_flow_tl":
+            quick_checks.answer(self.member, self.org, "traffic_light", right_answer(self.member, self.org))
 
         payload = {"type": "block_actions", "team": {"id": "T9"}, "user": {"id": "U5", "team_id": "T9"},
                    "container": {"channel_id": "D5", "message_ts": "1.1"},
-                   "actions": [{"action_id": "aidl_flow_start", "value": "start"}]}
+                   "actions": [{"action_id": action_id, "value": value}]}
         self._signed("/api/slack/interactions/", urlencode({"payload": json.dumps(payload)}),
                      "application/x-www-form-urlencoded")
 
@@ -3333,8 +3349,10 @@ class PolicyCardDeliveredOnceTests(TestCase):
         self.assertEqual(len(self._sent(2)), 1)        # delivered at once
         self._press_lets_go()
         self.assertEqual(len(self._sent(2)), 1)        # NOT again
-        for n in (1, 3, 14):                           # the cards they had not got are sent, once each
-            self.assertEqual(len(self._sent(n)), 1, n)
+        self.assertEqual(len(self._sent(1)), 0)        # the policy cards come after the road rules
+        self._press("aidl_flow_tl", "v1")
+        self._press("aidl_flow_hc", "next")
+        self.assertEqual([len(self._sent(n)) for n in (1, 2, 3)], [1, 1, 0])   # then one at a time
         self._press_lets_go()                          # a second press of the same button
         self.assertEqual(len(self._sent(2)), 1)
         self.assertEqual(len(self._sent(1)), 1)
@@ -3411,23 +3429,28 @@ class EmployeeFlowTests(TestCase):
         self.assertNotIn("aidl_flow_policy", message)
 
     def test_full_flow_to_licence(self):
-        from . import aup_store
+        from . import aup_store, employee_flow
 
         self.calls.clear()
         self._press("aidl_flow_start", "start")
-        posted = self._posted()
-        cards = [c for c in posted if "/api/cards/aup-" in json.dumps(c)]        # the policy cards, one message each
-        self.assertEqual(len(cards), 14)
-        self.assertEqual(cards[0]["attachments"][0]["color"], "#14140F")          # design's coloured bar
-        self.assertIn("I agree", json.dumps(cards[0]))
-        self.assertIn("Traffic Light Check", json.dumps(posted[-1]))             # and the Traffic Light
+        traffic = json.dumps(self._posted())
+        self.assertIn("Traffic Light Check", traffic)                             # the road rules come first
+        self.assertNotIn("/api/cards/aup-", traffic)
+        self._press("aidl_flow_tl", "next")
+        self.assertNotIn("Highway Code*", json.dumps(self._posted()[-1]))         # the quick check first
+        with patch("api.slack_client.slack_api", side_effect=self._fake):
+            employee_flow.advance(self.org, self.member, "aidl_quick_check",
+                                  f"traffic_light|{right_answer(self.member, self.org)}", "D5", "1.1")
         self._press("aidl_flow_tl", "next")
         self.assertIn("Highway Code", json.dumps(self._posted()[-1]))
         self._press("aidl_flow_hc", "next")
         self.member.refresh_from_db()
         self.assertFalse(self.member.licence_issued)                             # policy cards still to agree to
-        self.assertIn("One more step for your licence", json.dumps(self._posted()[-1]))
-        for n, ver in aup_store.required_points(self.org).items():
+        for n, ver in aup_store.required_points(self.org).items():               # one policy card at a time
+            card = self._posted()[-1]
+            self.assertIn(f"/api/cards/aup-{n}/", json.dumps(card))
+            self.assertIn("I agree", json.dumps(card))
+            self.assertEqual(card["attachments"][0]["color"], "#14140F")          # design's coloured bar
             self._press("aidl_flow_aup", f"aup_{n}|{ver}")
         # The employee's card (the channel's Admin Center is redrawn too once the licence is issued).
         self.assertIn("Agreed", json.dumps([b for m, b in self.calls if m == "chat.update"
@@ -3466,7 +3489,7 @@ class EmployeeFlowTests(TestCase):
         image = next(b for b in licence["attachments"][0]["blocks"] if b["type"] == "image")
         self.assertIn(f"/api/licenses/{self.member.licence_number}.png?s=", image["image_url"])
         self.assertIn("&v=", image["image_url"])
-        self.assertIn("valid till", json.dumps(licence))
+        self.assertIn("It runs until", json.dumps(licence))
         self.assertEqual(self.client.post("/api/avatar/", json.dumps({"token": "bad", "png": png}), content_type="application/json").status_code, 401)
 
     def test_avatar_is_always_created_never_the_slack_photo(self):
@@ -3483,7 +3506,7 @@ class EmployeeFlowTests(TestCase):
         card = json.dumps(employee_flow.licence(self.member, self.org))
         self.assertIn("/api/avatar/start/?u=", card)                             # asked to create an avatar
         self.assertNotIn("Slack photo", card)
-        self.assertIn("Create my avatar", json.dumps(employee_flow.welcome(self.member, self.org)))
+        self.assertIn("Create my licence", json.dumps(employee_flow.welcome(self.member, self.org)))
         with patch("api.slack_client.slack_api", side_effect=self._fake):
             employee_flow.advance(self.org, self.member, "aidl_flow_avatar", "slack", "D5", "1.1")  # old button
         self.member.refresh_from_db()
