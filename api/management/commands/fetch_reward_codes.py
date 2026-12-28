@@ -16,6 +16,7 @@ class Command(BaseCommand):
         parser.add_argument("--source", action="append", help="only this website (a SOURCES name); can repeat")
 
     def handle(self, *args, **options):
+        from api import rewards
         from api.reward_sources import SOURCES, STORES, run
 
         stores = options.get("store")
@@ -39,3 +40,7 @@ class Command(BaseCommand):
             self.stdout.write(line)
         self.stdout.write(f"Added {report['added']}, updated {report['updated']}, "
                           f"switched off {report['switched_off']}")
+        no_link = sorted({o.brand for o in rewards.current_offers() if o.source
+                          and not all(rewards._offer(o, c)["link"] for c in o.countries.split(","))})
+        if no_link:
+            self.stdout.write(f"Shops with no website link (add them to api/shop_sites.py): {', '.join(no_link)}")
