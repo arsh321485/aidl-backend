@@ -16,7 +16,9 @@ execute_deletion():
   - Deletes: Organization, AIDLUser, Acknowledgement, CardApproval,
     CardImage (org's), AppRequest, PackageDelivery, NuggetDelivery,
     AupUpload, PolicyVersion, CardRequest, CardCustomRequest,
-    Invitation, TeamsPost, TeamsBotConversation, TeamsBotMessage.
+    Invitation, ProblemReport, TeamsPost, TeamsBotConversation,
+    TeamsBotMessage. (Edition, programme settings, jobs, departments, shifts
+    and quick checks are fields of the organization and its people.)
   - The DeletionRequest row itself is kept (audit trail).
 """
 
@@ -33,7 +35,7 @@ from django.utils import timezone
 from .models import (
     AIDLUser, Acknowledgement, AppRequest, AupUpload, CardApproval,
     CardCustomRequest, CardImage, CardRequest, DeletionRequest, Invitation,
-    NuggetDelivery, Organization, PackageDelivery, PolicyVersion,
+    NuggetDelivery, Organization, PackageDelivery, PolicyVersion, ProblemReport,
     TeamsBotConversation, TeamsBotMessage, TeamsPost,
 )
 
@@ -223,6 +225,7 @@ def _delete_org_data(org_id: str, log: list[str]) -> dict:
         (CardRequest, "card_requests"),
         (CardCustomRequest, "card_custom_requests"),
         (Invitation, "invitations"),
+        (ProblemReport, "problem_reports"),
         (TeamsPost, "teams_posts"),
         (TeamsBotConversation, "teams_bot_conversations"),
         (TeamsBotMessage, "teams_bot_messages"),

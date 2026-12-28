@@ -152,6 +152,20 @@ def _upload_summary(org: Organization) -> dict:
             "aup_upload": {"status": up.status, "file_name": up.file_name, "error": up.error} if shown else {}}
 
 
+def needs(org: Organization) -> list[dict]:
+    """What a paid programme still needs from the admin before it can start (policy_cards.needs)."""
+    from . import policy_cards
+
+    check = getattr(policy_cards, "needs", None)
+    return list(check(org)) if check else []
+
+
+def can_start(org: Organization) -> bool:
+    from .card_approval import onboarding_ready
+
+    return onboarding_ready(org) and not needs(org)
+
+
 def summary(org: Organization) -> dict:
     """Everything the setup steps show."""
     from .aup_store import company, is_complete
@@ -186,6 +200,7 @@ def summary(org: Organization) -> dict:
         "approved_ready": approved_ready,
         "onboarding": onboarding,
         "approvals": approvals,
+        "needs": needs(org),
         "members": members,
         "licensed": licensed,
         "sends": sends,
@@ -197,8 +212,10 @@ def reset(org: Organization, *, answers: bool = True, fresh: bool = False) -> di
     """Start the setup again (demos): forget the sends, the AUP and everyone's
     AUP acceptance. With fresh=True every team member starts from zero too:
     all acceptances (Highway Code, Traffic Light, AUP points) and licences
-    are removed, and scheduled awareness cards are cancelled."""
-    from .models import PackageDelivery
+    are removed, and scheduled awareness cards are cancelled, along with where
+    people work (department, job, shift), quick checks, problem reports and the
+    programme's settings. The edition stays: like the plan, it's the customer's."""
+    from .models import PackageDelivery, ProblemReport
 
     acks = Acknowledgement.objects.filter(organization_id=str(org.pk))
     if not fresh:
@@ -217,12 +234,16 @@ def reset(org: Organization, *, answers: bool = True, fresh: bool = False) -> di
         for member in licensed:
             pause_package(org, member)
         PackageDelivery.objects.filter(organization_id=str(org.pk)).delete()
+        result["reports_removed"] = ProblemReport.objects.filter(organization_id=str(org.pk)).delete()[0]
+        AIDLUser.objects.filter(organization_id=str(org.pk)).update(
+            job="", department="", shift="", leads_department=False, quick_checks="")
+        org.programme = ""
         result["licences_removed"] = licensed.update(licence_issued=False, licence_number="", licence_issued_at=None,
                                                      licence_expires_at=None)
     # Not setup progress: whether the Slack app's Home tab is in use here, and the app's id (admin_home.py).
     keep = {k: v for k, v in state(org).items() if k in ("app_home_at", "slack_app_id", "home_users")}
     org.setup_state = json.dumps(keep) if keep else ""
-    fields = ["setup_state", "updated_at"]
+    fields = ["setup_state", "updated_at"] + (["programme"] if fresh else [])
     if answers:
         org.policy_answers = ""
         org.aup_data = ""

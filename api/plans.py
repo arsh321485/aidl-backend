@@ -8,16 +8,20 @@ the Default package (12), the Basic package (24) and the full library
     Trial       7 days (trial.py): the first Default      2 a week (Mon, Thu), only
                 cards, 1 at the licence + 2 a week        while the Trial lasts
     Basic       2 a week for a year = 104 cards:         2 a week (Mon, Thu)
-                Default 12 + 92 from topics the admin
-                picks (no picks: the manager's Basic 24
-                first)
+                Default 12, the manager's Basic 24,
+                then all 15 topics in turn
     Advanced  4 a week for a year = 208 cards:         4 a week, on days and
                 Default 12 + 196 from all 15 topics      at a time the admin picks
 
-When the picked topics run out of cards, the rest come from all topics.
+Nobody picks topics any more (Dec 2026); an organization that did keeps its
+picks, and when those run out the rest come from all topics.
 
-Topic picks and the Advanced schedule live in Organization.billing
-(billing.py), set when the admin upgrades on the website.
+The hospital edition (editions.py) has its own library, and each job gets its
+own cards in its own order: year(org, member) is one person's cards,
+package_cards(org) everything the organization's people get between them.
+
+The Advanced schedule and earlier topic picks live in Organization.billing
+(billing.py). The time of day is each person's shift time (programme.py).
 
 User limit rules:
 - Every learner in the AIDL channel holds a seat (admins never do).
@@ -37,7 +41,8 @@ from pathlib import Path
 
 from django.db.models import Q
 
-from .models import AIDLUser, Organization
+from . import editions
+from .models import AIDLUser, CardApproval, Organization
 
 ORDER = ("trial", "basic", "enterprise")
 WEEKS_A_YEAR = 52
@@ -46,7 +51,7 @@ PLANS = {
     "trial": {"label": "Trial", "max_users": 5, "schedule": {"days": (0, 3), "hour": 10},
               "cadence": "2 cards a week (Mon, Thu)", "picks_topics": False, "all_topics": False},
     "basic": {"label": "Basic", "max_users": None, "schedule": {"days": (0, 3), "hour": 10},
-              "cadence": "2 cards a week (Mon, Thu)", "picks_topics": True, "all_topics": False},
+              "cadence": "2 cards a week (Mon, Thu)", "picks_topics": False, "all_topics": True},
     "enterprise": {"label": "Advanced", "max_users": None, "schedule": {"days": (0, 1, 3, 4), "hour": 10},
                    "cadence": "4 cards a week, on your schedule", "picks_topics": False, "all_topics": True,
                    "custom_schedule": True},
@@ -61,24 +66,33 @@ def _data() -> dict:
         return json.load(fh)
 
 
-def _packages() -> dict:
+def _packages(org: Organization | None = None) -> dict:
+    """{"default": the first 12 cards, "basic": the manager's Basic 24 (company only)}."""
+    if editions.is_hospital(org):
+        return {"default": [card_by_no(no) for no in editions.hospital()["default"]], "basic": []}
     return _data()["packages"]
 
 
-def categories() -> list[dict]:
-    return _data().get("categories", [])
+def categories(org: Organization | None = None) -> list[dict]:
+    return editions.hospital()["topics"] if editions.is_hospital(org) else _data().get("categories", [])
 
 
-def library() -> list[dict]:
-    return _data().get("library", [])
+def library(org: Organization | None = None) -> list[dict]:
+    return editions.hospital()["cards"] if editions.is_hospital(org) else _data().get("library", [])
 
 
 @lru_cache(maxsize=1)
 def _by_no() -> dict:
+    """Every edition's cards (hospital numbers start with "H")."""
     cards = {}
-    for c in library() + _packages()["default"] + _packages()["basic"]:
+    for c in library() + _packages()["default"] + _packages()["basic"] + editions.hospital()["cards"]:
         cards.setdefault(c["no"], c)
     return cards
+
+
+def clear_caches() -> None:
+    for cached in (_data, _by_no, _job_year):
+        cached.cache_clear()
 
 
 def card_by_no(no: str) -> dict | None:
@@ -113,14 +127,14 @@ def total_cards(plan: str) -> int:
     return len(PLANS[plan]["schedule"]["days"]) * WEEKS_A_YEAR
 
 
-def all_topic_codes() -> list[str]:
-    return [c["code"] for c in categories()]
+def all_topic_codes(org: Organization | None = None) -> list[str]:
+    return [c["code"] for c in categories(org)]
 
 
-def pick_cards(topic_codes: list[str], exclude: set[str], n: int) -> list[dict]:
+def pick_cards(topic_codes: list[str], exclude: set[str], n: int, org: Organization | None = None) -> list[dict]:
     """n library cards from the chosen topics, taken in turn from each topic
     (library order), skipping cards already in the package."""
-    pools = {code: [c for c in library() if c["code"] == code and c["no"] not in exclude] for code in topic_codes}
+    pools = {code: [c for c in library(org) if c["code"] == code and c["no"] not in exclude] for code in topic_codes}
     picked: list[dict] = []
     while len(picked) < n and any(pools.values()):
         for code in topic_codes:
@@ -140,47 +154,132 @@ def topics_for(org: Organization, plan: str) -> list[str]:
     return list((_billing(org).get("topics") or {}).get(plan) or [])
 
 
-def cards_for_plan(org: Organization, plan: str, topics: dict[str, list[str]] | None = None) -> list[dict]:
-    """The cards a plan delivers, in posting order. `topics` overrides the
-    saved picks (used for the website preview)."""
-    def picks(p):
-        return topics[p] if topics and p in topics else topics_for(org, p)
+_SIGNAL = "001"  # the company's awareness card about the traffic light: last of the first 12, not second
 
-    cards = list(_packages()["default"])
-    if plan == "trial":
-        return cards[:total_cards("trial")]
+
+def _default_cards(org: Organization, plan: str) -> list[dict]:
+    """The first cards out. On the Trial only three of them are sent, so a Trial whose admin already decided on
+    card 001 keeps the order it had: those cards are approved and may be scheduled."""
+    cards = list(_packages(org)["default"])
+    if editions.is_hospital(org):
+        return cards
+    if plan == "trial" and org.pk and CardApproval.objects.filter(organization_id=str(org.pk),
+                                                                  card_key=f"pkg:{_SIGNAL}").exists():
+        return cards
+    return [c for c in cards if c["no"] != _SIGNAL] + [c for c in cards if c["no"] == _SIGNAL]
+
+
+def cards_for_plan(org: Organization, plan: str, topics: dict[str, list[str]] | None = None) -> list[dict]:
+    """The cards a plan delivers, in posting order, for someone without a job of their own. `topics` overrides
+    the picks an organization made before every plan covered all topics."""
+    cards = _default_cards(org, plan)
     total = total_cards(plan)
-    if plan == "enterprise":
-        chosen = all_topic_codes()
-    else:
-        chosen = picks("basic")
-        if not chosen:  # no topics picked: the manager's Basic package first
-            cards += [c for c in _packages()["basic"] if c["no"] not in {d["no"] for d in cards}]
-            chosen = all_topic_codes()
-    have = {c["no"] for c in cards}
-    cards += pick_cards(chosen, have, total - len(cards))
+    if plan == "trial":
+        return cards[:total]
+    everything = all_topic_codes(org)
+    chosen = everything
+    if plan == "basic":
+        chosen = topics["basic"] if topics and "basic" in topics else topics_for(org, "basic")
+        if not chosen:  # the manager's Basic package first
+            cards += [c for c in _packages(org)["basic"] if c["no"] not in {d["no"] for d in cards}]
+            chosen = everything
+    cards += pick_cards(chosen, {c["no"] for c in cards}, total - len(cards), org)
     if len(cards) < total:  # the picked topics ran out of cards
-        cards += pick_cards(all_topic_codes(), {c["no"] for c in cards}, total - len(cards))
+        cards += pick_cards(everything, {c["no"] for c in cards}, total - len(cards), org)
     return cards[:total]
 
 
+@lru_cache(maxsize=64)
+def _job_year(plan: str, job: str) -> tuple[str, ...]:
+    """Card numbers for one hospital job: its first cards, then a card from each core and all-staff topic in
+    turn with up to two useful ones, and wider topics only to fill the plan."""
+    data = editions.hospital()
+    staff, role, total = data["staff"], data["staff"]["roles"][job], total_cards(plan)
+    out = list(role["first"])
+
+    def pools(codes):  # the traffic light card comes last in its topic
+        return [[c["no"] for c in sorted((c for c in data["cards"] if c["code"] == code and c["no"] not in role["first"]),
+                                         key=lambda c: c["title"] == "Traffic Light Check")] for code in codes]
+
+    def take(pool):
+        if pool and len(out) < total:
+            out.append(pool.pop(0))
+
+    main = pools(role["core"] + staff["all"])
+    useful = pools([k for k in role["use"] if k not in staff["all"]])
+    wider = pools([k for k in staff["wider"] if editions.topic_group(role, k) == 3])
+    turn = 0
+    while len(out) < total and any(main + useful):
+        for pool in main:
+            take(pool)
+        for _ in range(2 if useful else 0):
+            take(useful[turn % len(useful)])
+            turn += 1
+    while len(out) < total and any(wider):
+        for pool in wider:
+            take(pool)
+    return tuple(out[:total])
+
+
+def year(org: Organization, member: AIDLUser | None = None, *, job: str = "") -> list[dict]:
+    """One person's cards, in posting order (`job`: what anyone with that job gets). The same for everybody in a
+    company; by job in a hospital, where someone without a job gets the general order."""
+    job = job or (member.job if member is not None else "")
+    if editions.role_of_job(org, job) is None:
+        return cards_for_plan(org, plan_key(org))
+    return [card_by_no(no) for no in _job_year(plan_key(org), job)]
+
+
 def package_cards(org: Organization) -> list[dict]:
-    """The organization's package cards, in posting order."""
-    return cards_for_plan(org, plan_key(org))
+    """The organization's package cards, in posting order. In a hospital: every card the jobs on the team get,
+    earliest first, so an admin approves each card once whoever it is for."""
+    if not editions.is_hospital(org):
+        return year(org)
+    from .licensing import learners
+
+    held = sorted(set(learners(org).values_list("job", flat=True))) or [""]
+    first: dict[str, int] = {}
+    for job in held:
+        for i, card in enumerate(year(org, job=job)):
+            first[card["no"]] = min(i, first.get(card["no"], i))
+    return [card_by_no(no) for no in sorted(first, key=lambda no: (first[no], no))]
 
 
-def schedule_of(org: Organization) -> dict:
-    """{"days": (Mon=0 …), "hour"} — Advanced may have its own days and time."""
-    base = dict(plan_of(org)["schedule"])
+def by_topic(org: Organization, cards: list[dict], job: str = "") -> list[dict]:
+    """"Cards to be sent, by topic": [{code, title, icon, group, cards}]. `group` ("For this job"…) only with a
+    hospital job, whose own topics come first."""
+    role = editions.role_of_job(org, job)
+    codes = {c["no"]: c["code"] for c in library(org)}
+    out = []
+    for topic in categories(org):
+        mine = [c for c in cards if codes.get(c["no"]) == topic["code"]]
+        if mine:
+            group = editions.topic_group(role, topic["code"]) if role else None
+            out.append({"code": topic["code"], "title": topic["title"], "icon": topic.get("icon", ""),
+                        "group": editions.TOPIC_GROUPS[group] if role else "", "cards": mine, "_g": group or 0})
+    out.sort(key=lambda t: t["_g"])
+    for t in out:
+        del t["_g"]
+    return out
+
+
+def schedule_of(org: Organization, member: AIDLUser | None = None) -> dict:
+    """{"days": (Mon=0 …), "hour"} and "minute" when it isn't on the hour: the plan's days (Advanced may have its
+    own) at this person's shift time, or at the day shift's."""
+    from . import programme
+
+    days = plan_of(org)["schedule"]["days"]
     custom = _billing(org).get("schedule") or {}
     if plan_of(org).get("custom_schedule") and custom.get("days"):
-        base = {"days": tuple(custom["days"]), "hour": int(custom.get("hour", base["hour"]))}
-    return base
+        days = tuple(custom["days"])
+    hour, minute = (int(x) for x in programme.card_time(org, member).split(":"))
+    return {"days": days, "hour": hour, **({"minute": minute} if minute else {})}
 
 
 def cadence(org: Organization) -> str:
     s = schedule_of(org)
-    return f"{len(s['days'])} cards a week ({', '.join(WEEKDAYS[d] for d in s['days'])}, {s['hour']:02d}:00)"
+    return (f"{len(s['days'])} cards a week ({', '.join(WEEKDAYS[d] for d in s['days'])}, "
+            f"{s['hour']:02d}:{s.get('minute', 0):02d})")
 
 
 # ---------- users ----------
@@ -224,7 +323,7 @@ def usage(org: Organization) -> dict:
         "label": PLANS[key]["label"],
         "package": key,
         "package_label": PACKAGE_LABELS[key],
-        "cards": len(package_cards(org)),
+        "cards": len(year(org)),
         "cadence": cadence(org),
         "limit": limit,
         "used": used,
