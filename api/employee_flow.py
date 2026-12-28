@@ -1,16 +1,14 @@
-"""The employee's card flow in Slack DMs — the design in E:\\slack-userflow
-("AIDL Trial Flow C"): one card at a time, each a coloured attachment.
+"""The employee's card flow in Slack DMs, one card at a time, each a coloured attachment.
 
-    Welcome            → "Let's go →" — then the policy cards the admin has
-                         sent (policy_cards.py), each its own message with
-                         "I agree" (image), agreed whenever the person likes
-    Card 1 of 2 · Traffic Light Check → "Got it. Next →"   (image)
-    Card 2 of 2 · The Highway Code    → "Got it. Get my license →"   (image)
-    Policy cards left  → a reminder with the ones still to agree to
-    Avatar             → only if they haven't picked one: create it on the
-                         website (avatar.py); the Slack photo is never used
-    License issued     → the licence image (licence_image.py) with the avatar
-                         and the valid-till date (the plan's period), download, share
+    Welcome            → "Create my licence" (the avatar page) or "Read the rules first"
+    Provisional licence → as soon as the avatar exists (licence_image.provisional_png)
+    Traffic Light Check → quick check, then "Got it"   (image)
+    The Highway Code    → "Got it"   (image)
+    Policy cards        → one after the other, "I agree" (image); a few have a quick check (quick_checks.py)
+    Licence             → the licence image with the avatar and the valid-until date. No avatar yet = create it now.
+
+After the licence, a new or changed policy card or a new Traffic Light Check puts the licence on hold until it is
+agreed to (licensing.is_held). Someone who started under the older order carries on with whatever is missing.
 
 Every card must be approved by an admin first (card_approval.py). If the
 next card isn't approved yet the employee gets a "waiting for approval"
@@ -28,11 +26,15 @@ from urllib.parse import quote
 from django.conf import settings
 from django.utils import timezone
 
-from . import aup_store, slack_client
-from .models import AIDLUser, Organization, PackageDelivery
+from . import aup_store, licensing, quick_checks, slack_client
+from .models import Acknowledgement, AIDLUser, Organization, PackageDelivery
 
 COLOR = {"yellow": "#FFCC00", "green": "#2EC866", "blue": "#6FB3E0", "asphalt": "#14140F"}
-STAGES = ("traffic_light", "highway_code", "policy", "licence")
+STAGES = ("welcome", "avatar", "traffic_light", "highway_code", "policy", "licence")
+# Slack's picture for each icon name in quick_checks.py and problem_reports.py.
+EMOJI = {"bell": "🔔", "chat": "💬", "doc": "📄", "hand": "✋", "help": "❔", "hook": "🎣", "key": "🔑", "list": "📋",
+         "lock": "🔒", "mail": "✉️", "mic": "🎙", "person": "👤", "pill": "💊", "pulse": "💓", "robot": "🤖",
+         "search": "🔍", "steth": "🩺"}
 
 
 def _t(t: str) -> dict:
@@ -88,38 +90,121 @@ def _first(member: AIDLUser) -> str:
     return (member.full_name or "there").split()[0]
 
 
+def noun(org: Organization) -> str:
+    """"your company" / "your hospital"."""
+    return org.sector if org.sector in ("hospital", "school") else "company"
+
+
+def _count(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
 # ---------- cards ----------
 
 def welcome(member: AIDLUser, org: Organization, done: bool = False) -> dict:
-    from .plans import cadence
-
+    n = len(aup_store.required_points(org))
+    rules = "the Traffic Light Check" + (f", the Highway Code and {_count(n, 'policy card')}" if n
+                                         else " and the Highway Code")
+    waiting_for_avatar = not member.avatar_data and stage(member, org) in ("welcome", "avatar")
     blocks = [
-        _header(f":wave: Hi {_first(member)}, welcome to your AI Driving License"),
-        _context(f"{org.name} · AI Driving License programme · `{(org.plan or 'trial').upper()}`"),
-        _section(f"{org.name} uses AI every day. AIDL helps you use it *safely and confidently*, one short card at a "
-                 "time, right here in Slack."),
-        {"type": "section", "fields": [_m("*Takes*\nAbout 10 min"), _m("*You get*\nAI Driving License"),
-                                       _m(f"*After that*\n{cadence(org).capitalize()}")]},
-        DIVIDER,
-        _section(_route(org)),
-        _done("Started onboarding") if done else _actions("aidl_flow_welcome", _button("Let's go →", "aidl_flow_start",
-                                                                                         "start", "primary")),
-        *([] if member.avatar_data else [_section(
-            ":art: *Your licence needs an avatar.* Create it now or after the cards — it goes on your AI Driving "
-            "License.", accessory=_button("🎨 Create my avatar", "aidl_link_avatar", "create",
-                                          url=_avatar_url(member)))]),
+        _header(f":wave: Hi {_first(member)}, welcome to your AI Driving Licence"),
+        _section(f"{org.name} uses AI every day. AIDL helps you use it safely, one short card at a time."),
+        _section("🪪  *Create your licence.* Pick an avatar and get a provisional licence.\n"
+                 f"🚦  *Learn the rules.* Read {rules}.\n"
+                 "✅  *Agree, and it becomes valid.* A few cards have one quick question."),
+        _context(":stopwatch: It takes about 10 minutes."),
+        *([_done("Started")] if done and not waiting_for_avatar else _start_buttons(member)),
         _context(":lock: Your progress is private to you and your AIDL admin."),
     ]
-    return card(f"Hi {_first(member)}, welcome to your AI Driving License.", "*Welcome*", COLOR["yellow"], blocks)
+    return card(f"Hi {_first(member)}, welcome to your AI Driving Licence.", "*Welcome*", COLOR["yellow"], blocks)
 
 
-def _route(org: Organization) -> str:
+def _start_buttons(member: AIDLUser) -> list[dict]:
+    if member.avatar_data:
+        return [_actions("aidl_flow_welcome", _button("Let's go →", "aidl_flow_start", "start", "primary"))]
+    return [_actions("aidl_flow_welcome",
+                     _button("🎨 Create my licence", "aidl_flow_start", "create", "primary", url=_avatar_url(member)),
+                     _button("Read the rules first", "aidl_flow_later", "later"))]
+
+
+def avatar_step(member: AIDLUser, org: Organization) -> dict:
+    """Before the cards: create the avatar now, or later."""
+    return card("Create your licence: pick an avatar.", "*Create your licence*", COLOR["yellow"], [
+        _header(":art: Create your licence"),
+        _section("Pick an avatar and get a provisional licence. It becomes valid once you have read and agreed to "
+                 "every card."),
+        *_start_buttons(member),
+    ])
+
+
+def provisional(member: AIDLUser, org: Organization) -> dict:
+    """The licence with an L-plate, as soon as the avatar exists."""
+    from . import licence_image
+    from .image_cache import predraw
+
+    predraw(licence_image.provisional_png, member, org)
     n = len(aup_store.required_points(org))
-    steps = [":vertical_traffic_light:  *Traffic Light Check* · what's safe to paste",
-             ":book:  *The Highway Code* · 5 everyday rules"]
-    if n:
-        steps.insert(0, f":scroll:  *{org.name} policy* · {n} short card{'s' if n != 1 else ''} to agree to")
-    return "*Your route today*\n\n" + "\n".join(steps)
+    then = f" and agreed to {_count(n, 'policy card')}" if n else ""
+    return card(f"This is your provisional licence, {_first(member)}.", "*Provisional licence*", COLOR["yellow"], [
+        {"type": "image", "image_url": licence_image.provisional_url(member, org),
+         "alt_text": "Provisional AI Driving Licence, not valid yet"},
+        _section(f"*This is your provisional licence, {_first(member)}.* The L means you are still learning. It "
+                 f"becomes valid once you have read the road rules{then}."),
+    ])
+
+
+def _help(org: Organization) -> list[dict]:
+    """Always within reach: report a problem, and the tools they may use (when the policy has a list)."""
+    tools = [_button("🛡 Approved tools", "aidl_tools_open", "tools")] if approved_tools(org) else []
+    return [_actions("aidl_help", *tools, _button("🔔 Report a problem", "aidl_report_open", "report"))]
+
+
+def approved_tools(org: Organization) -> dict | None:
+    """{tool: data limit} from the approved policy card, or None when the policy has no list."""
+    from . import policy_cards
+
+    find = getattr(policy_cards, "approved_tools", None)
+    return find(org) if find is not None else None
+
+
+def _check(member: AIDLUser, org: Organization, item: str) -> list[dict]:
+    """The quick check on a card. Its agree button only shows once quick_checks.passed()."""
+    q = quick_checks.for_item(member, org, item)
+    if q is None:
+        return []
+    question = _section(f"{EMOJI.get(q['icon'], '❔')} *Quick check*\n{q['question']}")
+    if quick_checks.passed(member, org, item):
+        return [question, _context(f"✅ *Correct.* {q['why']}")]
+    # One block for each answer: Slack refuses the same action id twice in one block.
+    answers = [_section(f"❌ ~{text}~") if i in q["tried"] else
+               _actions(f"aidl_qc_{i}", _button(text, "aidl_quick_check", f"{item}|{i}"))
+               for i, text in enumerate(q["options"])]
+    return [question, *answers, _context(f"*Not that one.* {q['why']} Try again." if q["tried"]
+                                         else "Choose an answer to continue.")]
+
+
+def update_note(member: AIDLUser, org: Organization, item: str) -> str:
+    """Why this card is here again, or here after the licence; "" for a card on the way to the licence.
+    item = "traffic_light" or "aup_<n>"."""
+    from .licence_renewal import is_renewing
+
+    valid = licensing.licence_status(member, org) in ("ACTIVE", "ON_HOLD")
+    again = Acknowledgement.objects.filter(user_id=str(member.pk), item=item).exists()
+    if item == "traffic_light":
+        if not again:
+            return ""
+        note = f"Your {noun(org)} updated the Traffic Light Check. Please read it again."
+        return note + (" Your licence is on hold until you do." if licensing.is_held(member, org) else "")
+    if is_renewing(member, org):
+        return "Agree to your policy cards again to renew your licence."
+    hold = valid and licensing.card_holds(aup_store.card(org, int(item[4:])) or {})
+    if again:
+        return (f"Your {noun(org)} changed a policy card. Please read it and agree again."
+                + (" Your licence is on hold until you do." if hold else ""))
+    if valid:
+        return (f"Your {noun(org)} has added a policy card. Please read and agree to it."
+                + (" Your licence is on hold until you agree." if hold else ""))
+    return ""
 
 
 def _card_image(kind: str, org: Organization) -> dict:
@@ -163,6 +248,8 @@ def post_waiting_cards(org: Organization, item: str) -> int:
     update(org, **{f"waiting_{item}": []})
     sent = 0
     for member in AIDLUser.objects.filter(pk__in=ids, is_active=True):
+        if item == "traffic_light" and stage(member, org) in ("welcome", "avatar"):
+            begin(member, later=True)  # they pressed "Let's go" under the older order
         if stage(member, org) == item:
             post(org, member, BUILDERS[item](member, org))
             sent += 1
@@ -186,19 +273,21 @@ def _last_card(member: AIDLUser) -> list[dict]:
 
 def cards_left(member: AIDLUser, org: Organization) -> int:
     """How many cards still stand between this person and their licence."""
-    from .licensing import ONBOARDING_REQUIREMENTS, acknowledged_items
-
-    done = acknowledged_items(member)
-    return (sum(item not in done for item in ONBOARDING_REQUIREMENTS)
+    done = licensing.acknowledged_items(member, org)
+    return (sum(item not in done for item in licensing.ONBOARDING_REQUIREMENTS)
             + len(aup_store.pending_points(member, org)))
 
 
 def licence_step(member: AIDLUser, org: Organization) -> dict | None:
     """The "Get your AI Driving Licence" step, always visible until the licence is there (Slack's Home tab, the Teams
-    page): {"title", "text", "left", "avatar": their avatar is what's missing}. None once they have it."""
+    page): {"title", "text", "left", "avatar": their avatar is what's missing}. None once they have it, unless it is
+    on hold."""
     from . import trial
 
     title = "🪪 Get your AI Driving Licence"
+    if licensing.is_held(member, org):
+        return {"title": "⏸ Your licence is on hold", "left": cards_left(member, org), "avatar": False,
+                "text": "There are new rules to read. It becomes valid again as soon as you finish."}
     if member.licence_issued:
         return None if member.avatar_data else {
             "title": title, "left": 0, "avatar": True,
@@ -225,13 +314,18 @@ def _approved(org: Organization, item: str) -> bool:
 def traffic(member: AIDLUser, org: Organization, done: bool = False) -> dict:
     if not done and not _approved(org, "traffic_light"):
         return waiting(member, org, "traffic_light")
+    note = "" if done else update_note(member, org, "traffic_light")
+    ready = quick_checks.passed(member, org, "traffic_light")
     return card("Traffic Light Check. Before you paste anything into an AI, check the lights.",
                 "*:vertical_traffic_light: Traffic Light Check* · Before you paste anything",
                 COLOR["green"], [
+        *([_section(note)] if note else []),
         _card_image("traffic_light", org),
-        _done("Traffic Light Check done") if done else _actions("aidl_flow_tl", _button(
-            "Got it. Next: The Highway Code →", "aidl_flow_tl", "next", "primary")),
+        *([_done("Traffic Light Check read")] if done else _check(member, org, "traffic_light")),
+        *([_actions("aidl_flow_tl", _button("Got it", "aidl_flow_tl", licensing.item_version(org, "traffic_light"),
+                                            "primary"))] if ready and not done else []),
         *_last_card(member),
+        *([] if done else _help(org)),
     ])
 
 
@@ -239,20 +333,21 @@ def highway(member: AIDLUser, org: Organization, done: bool = False) -> dict:
     if not done and not _approved(org, "highway_code"):
         return waiting(member, org, "highway_code")
     return card("The Highway Code. The everyday rules for using AI safely and confidently.",
-                "*:book: Highway Code* · Section A · Learner Rules", COLOR["blue"], [
+                "*:book: Highway Code* · Five rules for using AI well", COLOR["blue"], [
         _card_image("highway_code", org),
-        _done("Highway Code done") if done else _actions("aidl_flow_hc", _button(
-            "Got it. Get my license →", "aidl_flow_hc", "next", "primary")),
+        _done("Highway Code read") if done else _actions("aidl_flow_hc", _button(
+            "Got it", "aidl_flow_hc", "next", "primary")),
         *_last_card(member),
+        *([] if done else _help(org)),
     ])
 
 
 def policy_card(member: AIDLUser, org: Organization, n: int, agreed: bool = False) -> dict:
-    """One policy card (policy_cards.py) with "I agree"."""
+    """One policy card (policy_cards.py) with its quick check, if it has one, and "I agree"."""
     from .policy_cards import icon, short
 
     c = aup_store.card(org, n) or {}
-    ver = c.get("version", "")
+    ver, item = c.get("version", ""), aup_store.point_item(n)
     label = f"*Policy card · {icon(org, n)} {short(org, n)}* · {org.name} AI policy"
     if agreed:
         return card(f"{org.name} policy — {short(org, n)}: agreed.", label, COLOR["green"], [
@@ -260,13 +355,47 @@ def policy_card(member: AIDLUser, org: Organization, n: int, agreed: bool = Fals
             _done("Agreed"),
             *_last_card(member),
         ])
+    note, changed = update_note(member, org, item), changed_lines(member, org, n)
+    ready = quick_checks.passed(member, org, item)
     return card(f"{org.name} policy — {short(org, n)}. Read it and press I agree.", label, COLOR["asphalt"], [
+        *([_section(note)] if note else []),
+        *([_section("*What changed*\n" + "\n".join(f"›  {line}" for line in changed)[:2800])] if changed else []),
         _card_image(f"aup-{n}", org),
-        _actions("aidl_flow_aup", _button("✅ I agree", "aidl_flow_aup", f"{aup_store.point_item(n)}|{ver}",
-                                          "primary")),
-        _context("Your agreement is time-stamped and saved to your AIDL record."),
+        *_check(member, org, item),
+        *([_actions("aidl_flow_aup", _button("✅ I agree", "aidl_flow_aup", f"{item}|{ver}", "primary"))]
+          if ready else []),
+        _context(*([] if note else [_position(member, org, n)]),
+                 "Your agreement is time-stamped and saved to your AIDL record."),
         *_last_card(member),
+        *_help(org),
     ])
+
+
+def _position(member: AIDLUser, org: Organization, n: int) -> str:
+    """"Card 3 of 13"."""
+    total, left = len(aup_store.required_points(org)), policy_order(member, org)
+    return f"Card {total - len(left) + left.index(n) + 1} of {total}" if n in left else "Policy card"
+
+
+def changed_lines(member: AIDLUser, org: Organization, n: int) -> list[str]:
+    """The lines that are new since this person last agreed to card n."""
+    from . import policy_cards
+
+    find = getattr(policy_cards, "changed_lines", None)
+    return list(find(org, member, n)) if find is not None else []
+
+
+def policy_order(member: AIDLUser, org: Organization) -> list[int]:
+    """The policy cards still to agree to; the points that matter most for the person's job come first."""
+    left = aup_store.pending_points(member, org)
+    if not member.job:
+        return left
+    try:
+        from .editions import role
+    except ImportError:
+        return left
+    first = list((role(org, member) or {}).get("points") or [])
+    return sorted(left, key=lambda n: (first.index(n) if n in first else len(first), n))
 
 
 def policy_left(member: AIDLUser, org: Organization) -> dict:
@@ -279,7 +408,7 @@ def policy_left(member: AIDLUser, org: Organization) -> dict:
                 COLOR["yellow"], [
         _header(":scroll: One more step for your licence"),
         _section(f"Agree to {'this policy card' if len(left) == 1 else f'these {len(left)} policy cards'} from "
-                 f"{org.name} and your AI Driving License is issued:\n{names}\n"
+                 f"{org.name} and your AI Driving Licence is issued:\n{names}\n"
                  "You'll find them in your messages above: press *I agree* on each one."),
     ])
 
@@ -288,10 +417,10 @@ def avatar_card(member: AIDLUser, org: Organization, notice: str = "") -> dict:
     """Licence earned, no avatar yet: pick one before the licence is shown."""
     from . import avatar
 
-    return card("Your AI Driving License is ready — pick the avatar for it.", "*License · your photo*",
+    return card("Your AI Driving Licence is ready — pick the avatar for it.", "*Licence · your avatar*",
                 COLOR["yellow"], [
         _header(":art: One last step: your licence avatar"),
-        _section(f"You've earned your *AI Driving License*, {_first(member)}! Create the avatar that goes on it — "
+        _section(f"You've earned your *AI Driving Licence*, {_first(member)}! Create the avatar that goes on it — "
                  "pick a ready-made one or build your own."),
         _actions("aidl_flow_avatar",
                  _button(":art: Create my avatar", "aidl_link_avatar", "create", "primary", url=avatar.start_url(member))),
@@ -316,9 +445,7 @@ def _rewards_button(member: AIDLUser, text: str) -> list[dict]:
 
 
 def licence(member: AIDLUser, org: Organization) -> dict:
-    from . import licence_image
-
-    from . import trial
+    from . import licence_image, trial
 
     if not member.licence_issued and trial.expired(org):
         return card("All cards done — the trial has ended.", "*Licence*", COLOR["yellow"], [
@@ -328,9 +455,9 @@ def licence(member: AIDLUser, org: Organization) -> dict:
                      "here as soon as they do."),
         ])
     if not member.licence_issued:
-        return card("All cards done — your license is waiting for a free seat.", "*License*", COLOR["yellow"], [
+        return card("All cards done — your licence is waiting for a free seat.", "*Licence*", COLOR["yellow"], [
             _header(":hourglass_flowing_sand: Almost there"),
-            _section(f"You've finished every card. All license seats on {org.name}'s plan are in use, so your license "
+            _section(f"You've finished every card. All licence seats on {org.name}'s plan are in use, so your licence "
                      "will be issued as soon as one is free. Your AIDL admin has been told."),
         ])
     if not member.avatar_data:
@@ -340,33 +467,40 @@ def licence(member: AIDLUser, org: Organization) -> dict:
     from .image_cache import predraw
 
     predraw(licence_image.png_for, member, org)  # drawn before Slack asks for it
-    valid = (f" · valid till *{member.licence_expires_at.strftime('%d %B %Y')}*"
-             if member.licence_expires_at else "")
+    status = licensing.licence_status(member, org)
+    until = f"{member.licence_expires_at:%d %B %Y}" if member.licence_expires_at else ""
+    label, color = "*Licence · valid*", COLOR["green"]
+    if status == "ON_HOLD":
+        label, color = "*Licence · on hold*", COLOR["yellow"]
+        text = (f"*Your licence is on hold, {_first(member)}.* There are new rules to read. It becomes valid again as "
+                "soon as you finish.")
+    elif status == "EXPIRED":
+        label, color = "*Licence · expired*", COLOR["yellow"]
+        text = f"*This licence expired on {until}.* " + (
+            "Your admin needs to choose a plan before you can renew it." if trial.is_trial(org)
+            else "Agree to your policy cards again to renew it.")
+    else:
+        text = f"*Well done, {_first(member)}.* Your licence is valid." + (f" It runs until *{until}*." if until else "")
     nxt = (PackageDelivery.objects.filter(user_id=str(member.pk), status=PackageDelivery.Status.SCHEDULED,
                                           post_at__gt=timezone.now()).order_by("post_at").first())
     when = (f"*<!date^{int(nxt.post_at.timestamp())}^{{date_long_pretty}}|soon>*" if nxt else "*soon*")
     verify = _verify_url(number)
-    return card(f"You're road-ready, {_first(member)}! Here's your AI Driving License.", "*License issued*",
-                COLOR["green"], [
-        _header(f":tada: You're road-ready, {_first(member)}!"),
-        _context("Traffic Light, Highway Code and every policy card agreed. · `ISSUED`"),
-        _section(f"Here's your *AI Driving License*{valid}."),
+    return card(f"{_first(member)}, here is your AI Driving Licence.", label, color, [
+        _section(text),
         {"type": "image", "image_url": licence_image.image_url(number, version=version),
-         "title": _t(f"AI Driving License · {number}"),
-         "alt_text": "AI Driving License"},  # short: Slack shows it as the hover tooltip
+         "title": _t(f"AI Driving Licence · {number}"),
+         "alt_text": "AI Driving Licence"},  # short: Slack shows it as the hover tooltip
         _actions("aidl_flow_licence",
-                 _button(":inbox_tray: Download license", "aidl_link_download", "download",
+                 _button(":inbox_tray: Download licence", "aidl_link_download", "download",
                          url=licence_image.image_url(number, download=True, version=version)),
                  _button(":outbox_tray: Share", "aidl_licence_share", "share"),
                  _button(":link: Share on LinkedIn", "aidl_link_share", "linkedin",
                          url="https://www.linkedin.com/sharing/share-offsite/?url=" + quote(verify, safe=""))),
-        DIVIDER,
-        _section(f":white_check_mark: {org.name} policy cards agreed\n:white_check_mark: Traffic Light Check\n"
-                 ":white_check_mark: The Highway Code"),
-        _section(f":spiral_calendar_pad: Your next card arrives {when}. Keep the Traffic Light and Highway Code "
-                 "cards handy."),
+        *([_context(f":spiral_calendar_pad: Your next card arrives {when}. Keep the Traffic Light and Highway Code "
+                    "cards handy.")] if status == "ACTIVE" else []),
         _actions("aidl_licence_more", *_rewards_button(member, "🎁 Your rewards"),
                  _button("☰ Menu", "aidl_employee_menu", "licence")),
+        *_help(org),
     ])
 
 
@@ -383,6 +517,8 @@ def menu_view(member: AIDLUser, source: str = "") -> dict:
                                                  url=avatar.start_url(member))))
     blocks.append(_section("*Request an app*\nAsk your admin to approve an AI app you need.",
                            accessory=_button("🛣 Request an app", "aidl_app_request_open", source or "menu")))
+    blocks.append(_section("*Report a problem*\nSomething went wrong with AI? One tap tells your admin.",
+                           accessory=_button("🔔 Report a problem", "aidl_report_open", "menu")))
     return {"type": "modal", "callback_id": "aidl_employee_menu", "title": _t("Menu"), "close": _t("Close"),
             "blocks": blocks}
 
@@ -391,7 +527,7 @@ def share_view(member: AIDLUser, org: Organization) -> dict:
     """Share under the licence: the link to copy, and the places to post it."""
     verify = _verify_url(member.licence_number)
     link = quote(verify, safe="")
-    text = quote(f"I just earned my AI Driving License from {org.name}!")
+    text = quote(f"I just earned my AI Driving Licence from {org.name}!")
     return {"type": "modal", "callback_id": "aidl_licence_share", "title": _t("Share your licence"),
             "close": _t("Close"), "blocks": [
         _section(f"*Copy your link*\n{verify}"),
@@ -403,27 +539,74 @@ def share_view(member: AIDLUser, org: Organization) -> dict:
     ]}
 
 
+def report_view(org: Organization, reported: str = "") -> dict:
+    """The "Report a problem" popup: what to do now, then what happened in one tap ("aidl_report_send", value = the
+    kind). `reported` = the kind just reported."""
+    from . import problem_reports
+
+    steps = "\n".join(f"{EMOJI.get(i, '•')}  *{title}* {text}".rstrip() for i, title, text in problem_reports.steps(org))
+    blocks = [_section(f"*Something went wrong with AI?*\n{steps}"), DIVIDER]
+    if reported:
+        blocks.append(_section(f"✅ *Reported.* {problem_reports.kind_text(org, reported)}.\n{problem_reports.after(org)}"))
+    else:
+        blocks.append(_section(f"*What happened?*\n{problem_reports.no_details(org)}"))
+        blocks += [_actions(f"aidl_report_{key}", _button(f"{EMOJI.get(i, '•')} {text}", "aidl_report_send", key))
+                   for key, i, text in problem_reports.KINDS(org)]
+    blocks.append(_context("Honest mistakes happen. Reporting early helps everyone."))
+    return {"type": "modal", "callback_id": "aidl_report", "title": _t("Report a problem"), "close": _t("Close"),
+            "blocks": blocks}
+
+
+def tools_view(org: Organization) -> dict:
+    """The "Approved tools" popup: each tool and the data it may be used with."""
+    tools = approved_tools(org) or {}
+    lines = [f"✅  *{name}*\n{limit or 'Approved'}" for name, limit in tools.items()]
+    blocks = [_section("\n".join(lines[i:i + 20])) for i in range(0, len(lines), 20)] or [
+        _section("*No tools are approved yet.*")]
+    blocks.append(_section("*Not on the list?* Ask for approval first.",
+                           accessory=_button("🛣 Request an app", "aidl_app_request_open", "tools")))
+    return {"type": "modal", "callback_id": "aidl_tools", "title": _t("Approved AI tools"), "close": _t("Close"),
+            "blocks": blocks}
+
+
 # ---------- moving through the flow ----------
 
 def _slack_id(member: AIDLUser) -> str:
     return member.microsoft_id.split(":")[-1] if member.microsoft_id.startswith("slack:") else ""
 
 
-def stage(member: AIDLUser, org: Organization) -> str:
-    """The card the employee is on."""
-    from .licensing import acknowledged_items
+def begin(member: AIDLUser, later: bool = False) -> None:
+    """They pressed the Welcome card's button; `later` = the rules first, the avatar afterwards."""
+    for item in (licensing.WELCOME, *([licensing.AVATAR_LATER] if later else [])):
+        Acknowledgement.objects.get_or_create(user_id=str(member.pk), item=item, version=licensing.ACK_VERSION,
+                                              defaults={"organization_id": member.organization_id})
 
-    done = acknowledged_items(member)
-    if "traffic_light" not in done:
+
+def stage(member: AIDLUser, org: Organization) -> str:
+    """The step the employee is on (STAGES): the next thing they are missing.
+
+    "avatar" only for someone who went through begin(), so the platforms without that step (they show the Traffic
+    Light Check straight after their own Welcome page) carry on as before. Nobody who has read a card already goes
+    back to the Welcome or the avatar; without an avatar the licence card asks for it at the end."""
+    rows = list(Acknowledgement.objects.filter(user_id=str(member.pk)).values_list("item", "version"))
+    seen = {item for item, _version in rows}
+    if not member.licence_issued and not any(item in licensing.ONBOARDING_REQUIREMENTS or aup_store.is_point_item(item)
+                                             for item in seen):
+        if licensing.WELCOME not in seen and (_slack_id(member) or not member.slack_onboarded_at):
+            return "welcome"
+        if licensing.WELCOME in seen and licensing.AVATAR_LATER not in seen and not member.avatar_data:
+            return "avatar"
+    if ("traffic_light", licensing.item_version(org, "traffic_light")) not in rows:
         return "traffic_light"
-    if "highway_code" not in done:
+    if ("highway_code", licensing.ACK_VERSION) not in rows:
         return "highway_code"
     if not aup_store.all_points_accepted(member, org):
         return "policy"
     return "licence"
 
 
-BUILDERS = {"traffic_light": traffic, "highway_code": highway, "policy": policy_left, "licence": licence}
+BUILDERS = {"welcome": welcome, "avatar": avatar_step, "traffic_light": traffic, "highway_code": highway,
+            "policy": policy_left, "licence": licence}
 
 
 def post(org: Organization, member: AIDLUser, payload: dict) -> dict:
@@ -463,37 +646,100 @@ def start(org: Organization, member: AIDLUser) -> dict:
     return post(org, member, welcome(member, org))
 
 
-def resend_current(org: Organization, member: AIDLUser) -> dict:
-    """Remind: post the card the employee is on again (and the policy cards
-    they haven't agreed to)."""
+def avatar_saved(member: AIDLUser) -> bool:
+    """The avatar was saved before the licence: post the provisional licence and, for someone who hasn't started
+    reading, the first card. True if it was posted."""
+    from . import admin_setup
+    from .org_service import get_organization_for_user
+
+    org = get_organization_for_user(member)
+    if org is None or not org.slack_bot_token or not admin_setup.started(org) or member.slack_left_at:
+        return False
+    member.refresh_from_db()
+    fresh = member.avatar_changed_at is None and not Acknowledgement.objects.filter(
+        user_id=str(member.pk), item=licensing.AVATAR_LATER).exists()
+    begin(member)
+    r = post(org, member, provisional(member, org))
+    if fresh and stage(member, org) == "traffic_light" and "traffic_light" not in _ever_read(member):
+        post(org, member, traffic(member, org))
+    return bool(r.get("ok") or r.get("fallback_ok"))
+
+
+def _ever_read(member: AIDLUser) -> set[str]:
+    return set(Acknowledgement.objects.filter(user_id=str(member.pk)).values_list("item", flat=True))
+
+
+def send_policy(org: Organization, member: AIDLUser) -> dict:
+    """Post the next policy card this person hasn't been given yet. {} when there is none (the ones left are in
+    their messages above)."""
+    for n in policy_order(member, org):
+        if aup_store.claim_delivery(org, n, member):
+            r = post(org, member, policy_card(member, org, n))
+            if not (r.get("ok") or r.get("fallback_ok")):
+                aup_store.release_delivery(org, n, member)
+            return r
+    return {}
+
+
+def _start_policy(org: Organization, member: AIDLUser) -> None:
+    """The road rules are read: the first policy card now, and the cards for a later day are scheduled."""
+    from . import policy_cards
+
+    for n, c in aup_store.cards(org).items():
+        if not aup_store.is_due(c):
+            policy_cards._send(org, member, n)  # noqa: SLF001 — once per person, like every delivery
+    if not send_policy(org, member) and aup_store.pending_points(member, org):
+        post(org, member, policy_left(member, org))
+
+
+def send_traffic_light_again(org: Organization) -> int:
+    """A new version of the Traffic Light Check: everyone who had read the old one gets it again."""
+    from .teams_channel import is_teams
+
+    if is_teams(org) or not org.slack_bot_token:
+        return 0
+    sent = 0
+    for member in licensing.learners(org).filter(microsoft_id__startswith=f"slack:{org.slack_team_id}:"):
+        if ("traffic_light" in _ever_read(member)
+                and "traffic_light" not in licensing.acknowledged_items(member, org)):
+            r = post(org, member, traffic(member, org))
+            sent += 1 if r.get("ok") or r.get("fallback_ok") else 0
+    return sent
+
+
+def resend_current(org: Organization, member: AIDLUser, reminder: bool = False) -> dict:
+    """Post the card the employee is on again (of the policy cards, the next one)."""
     now = stage(member, org)
     if now == "policy":
-        _repost_policy(org, member)
-    return post(org, member, BUILDERS[now](member, org))
-
-
-def _repost_policy(org: Organization, member: AIDLUser) -> None:
-    for n in aup_store.pending_points(member, org):
-        post(org, member, policy_card(member, org, n))
+        n = policy_order(member, org)[0]
+        aup_store.claim_delivery(org, n, member)
+        payload = policy_card(member, org, n)
+    else:
+        payload = BUILDERS[now](member, org)
+    if reminder:
+        payload["blocks"].insert(0, _section("🔔 *Reminder from your AIDL admin.* Your next step is waiting below."))
+    return post(org, member, payload)
 
 
 def advance(org: Organization, member: AIDLUser, action_id: str, value: str, channel: str, ts: str) -> None:
     """A button on a flow card was pressed."""
-    from .licensing import acknowledge, issue_licence_if_ready
+    from .licence_renewal import is_renewing
 
     if action_id == "aidl_flow_avatar":  # an older card's "Use my Slack photo" — no longer offered
         update(org, channel, ts, avatar_card(member, org))
         return
-    if action_id == "aidl_flow_start":
-        from .policy_cards import deliver_to
-
-        update(org, channel, ts, welcome(member, org, done=True))
-        deliver_to(org, member)  # the policy cards (due ones now, later ones on their day)
-        post(org, member, BUILDERS[stage(member, org)](member, org))
+    if action_id in ("aidl_flow_start", "aidl_flow_later"):
+        _begin_pressed(org, member, value == "create" and action_id == "aidl_flow_start", channel, ts)
         return
-    if action_id == "aidl_flow_policy":
-        _repost_policy(org, member)
+    if action_id == "aidl_quick_check":
+        _quick_check(org, member, value, channel, ts)
         return
+    if action_id == "aidl_flow_policy":  # an older card's "Show them again"
+        if aup_store.pending_points(member, org):
+            resend_current(org, member)
+        return
+    before = licensing.licence_status(member, org)
+    renewing = is_renewing(member, org)
     if action_id == "aidl_flow_aup":
         item, _, ver = value.partition("|")
         n = int(item[4:]) if aup_store.is_point_item(item) else 0
@@ -501,30 +747,104 @@ def advance(org: Organization, member: AIDLUser, action_id: str, value: str, cha
         if not current:  # an older card that was replaced, or one not sent yet
             return
         if ver and ver != current:
-            update(org, channel, ts, card("This card was updated — the new version is below.", "*Policy card*",
-                                          COLOR["asphalt"], [_section("This card was updated. Agree to the new "
-                                                                      "version in the message below.")]))
+            _replaced(org, channel, ts, "Agree to")
             post(org, member, policy_card(member, org, n))
             return
-        acknowledge(member, item, current)
+        if not quick_checks.passed(member, org, item):  # a card sent before it had a question
+            update(org, channel, ts, policy_card(member, org, n))
+            return
+        licensing.acknowledge(member, item, current)
         update(org, channel, ts, policy_card(member, org, n, agreed=True))
-        if stage(member, org) != "licence":
-            return  # more cards to agree to, or the Traffic Light / Highway Code still ahead
     elif action_id == "aidl_flow_tl":
-        acknowledge(member, "traffic_light")
+        current = licensing.item_version(org, "traffic_light")
+        if (value if value[:1] == "v" else licensing.ACK_VERSION) != current:  # "next" = cards from before versions
+            _replaced(org, channel, ts, "Read")
+            post(org, member, traffic(member, org))
+            return
+        if not quick_checks.passed(member, org, "traffic_light"):
+            update(org, channel, ts, traffic(member, org))
+            return
+        licensing.acknowledge(member, "traffic_light", current)
         update(org, channel, ts, traffic(member, org, done=True))
     elif action_id == "aidl_flow_hc":
-        acknowledge(member, "highway_code")
+        licensing.acknowledge(member, "highway_code")
         update(org, channel, ts, highway(member, org, done=True))
     else:
         return
     nxt = stage(member, org)
+    if nxt == "policy":
+        # A policy card agreed to brings the next one; the road rules bring the first.
+        if action_id == "aidl_flow_aup":
+            send_policy(org, member)
+        else:
+            _start_policy(org, member)
+        return
     if nxt != "licence":
-        post(org, member, BUILDERS[nxt](member, org))
+        if action_id != "aidl_flow_aup":  # a policy card agreed to early: the road rules are in their messages above
+            post(org, member, BUILDERS[nxt](member, org))
         return
     if member.licence_issued:
-        return  # a card sent after the licence: agreeing to it is all there is
-    result = issue_licence_if_ready(member, org)
+        _finished_again(org, member, before, renewing)
+        return
+    if action_id == "aidl_flow_hc":
+        _start_policy(org, member)  # nothing to agree to yet: only the cards for a later day
+    _finish(org, member)
+
+
+def _begin_pressed(org: Organization, member: AIDLUser, create: bool, channel: str, ts: str) -> None:
+    """Welcome: "Create my licence" opens the avatar page (the first card follows once it is saved), "Read the rules
+    first" and the older "Let's go" bring the first card."""
+    had = stage(member, org)
+    begin(member, later=not create)
+    if channel and ts:
+        update(org, channel, ts, welcome(member, org, done=True))
+    now = stage(member, org)
+    if now == "avatar" or (had not in ("welcome", "avatar") and create):
+        return
+    if now == "policy":
+        _start_policy(org, member)
+    else:
+        post(org, member, BUILDERS[now](member, org))
+
+
+def _quick_check(org: Organization, member: AIDLUser, value: str, channel: str, ts: str) -> None:
+    """An answer was chosen ("<item>|<choice>"): the same message shows how it went."""
+    item, _, choice = value.partition("|")
+    if not choice.isdigit():
+        return
+    n = int(item[4:]) if aup_store.is_point_item(item) else 0
+    if item != "traffic_light" and n not in aup_store.required_points(org):
+        return
+    quick_checks.answer(member, org, item, int(choice))
+    done = item in licensing.acknowledged_items(member, org) if not n else n in aup_store.points_accepted(member, org)
+    update(org, channel, ts, policy_card(member, org, n, agreed=done) if n else traffic(member, org, done=done))
+
+
+def _replaced(org: Organization, channel: str, ts: str, verb: str) -> None:
+    update(org, channel, ts, card("This card was updated — the new version is below.", "*Updated card*",
+                                  COLOR["asphalt"], [_section(f"This card was updated. {verb} the new version in the "
+                                                              "message below.")]))
+
+
+def _finished_again(org: Organization, member: AIDLUser, before: str, renewing: bool) -> None:
+    """Every card is agreed to again after the licence: a renewal, or the end of a hold."""
+    from .admin_home import refresh
+
+    member.refresh_from_db()
+    if renewing:
+        post(org, member, licence(member, org))
+    elif before == "ON_HOLD" and licensing.licence_status(member, org) == "ACTIVE":
+        post(org, member, card("Your licence is valid again.", "*Licence*", COLOR["green"],
+                               [_section(f"✅ *Your licence is valid again, {_first(member)}.*")]))
+    else:
+        return
+    _redraw_home(org, member)
+    refresh(org)
+
+
+def _finish(org: Organization, member: AIDLUser) -> None:
+    """Every card is done: the licence."""
+    result = licensing.issue_licence_if_ready(member, org)
     member.refresh_from_db()
     if result == "issued":
         from .package_delivery import sync_package
@@ -572,9 +892,9 @@ def _tell_admin_no_seat(org: Organization, member: AIDLUser) -> None:
     if admin is None or not admin.microsoft_id.startswith("slack:"):
         return
     text = (f"⏳ *{member.full_name or member.email}* finished the policy cards, the Traffic Light Check and the Highway Code, "
-            f"but all {user_limit(org)} licenses on your plan are used. Their license is waiting for a free seat.")
+            f"but all {user_limit(org)} licences on your plan are used. Their licence is waiting for a free seat.")
     slack_client.send_dm(slack_client.bot_token(org), org, admin.microsoft_id.split(":")[-1],
-                         text="AIDL: no free license seats", blocks=[_section(text)])
+                         text="AIDL: no free licence seats", blocks=[_section(text)])
 
 
 def start_everyone(org: Organization) -> tuple[int, int]:
@@ -595,14 +915,15 @@ def start_everyone(org: Organization) -> tuple[int, int]:
 def remind_everyone(org: Organization) -> tuple[int, int]:
     """Post each unfinished employee's current card again — and ask licensed
     people who haven't created their avatar yet (their licence card follows
-    once they do)."""
-    from .licensing import learners
+    once they do), or who have new rules to read or a licence to renew."""
+    from .licence_renewal import is_renewing
+    from .licensing import is_held, learners
 
     pending = [m for m in learners(org).filter(microsoft_id__startswith=f"slack:{org.slack_team_id}:")
-               if not m.licence_issued or not m.avatar_data]
+               if not m.licence_issued or not m.avatar_data or is_held(m, org) or is_renewing(m, org)]
     sent = 0
     for m in pending:
-        r = resend_current(org, m)
+        r = resend_current(org, m, reminder=True)
         sent += 1 if r.get("ok") or r.get("fallback_ok") else 0
     return sent, len(pending)
 

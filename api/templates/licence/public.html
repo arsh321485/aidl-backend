@@ -35,7 +35,7 @@
   dl { display:grid; grid-template-columns:max-content 1fr; gap:8px 18px; margin:0; }
   dt { color:var(--muted); } dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
   .badge { display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid currentColor; font-size:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
-  .active { color:var(--ok); } .expired,.suspended { color:var(--warn); }
+  .active { color:var(--ok); } .expired,.suspended,.on_hold { color:var(--warn); }
   .note { color:var(--muted); font-size:.9rem; margin:16px 0 0; }
   a.btn { display:inline-block; margin-top:18px; padding:10px 18px; background:var(--yellow); color:#14140f; border-radius:8px; font-weight:700; text-decoration:none; }
 </style>
@@ -46,14 +46,15 @@
   <div class="card">
   {% if found %}
     <h1>{{ name }} has an AI Driving Licence</h1>
-    <p class="sub">Verified by AIDL.{% if status == "active" %} This licence is current in AIDL's records.{% else %} This licence is {{ status }}.{% endif %}</p>
+    <p class="sub">Verified by AIDL.{% if status == "active" %} This licence is current in AIDL's records.{% else %} This licence is {{ status_text }}.{% endif %}</p>
+    {% if status == "on_hold" %}<p class="sub">This person has new rules to read and agree to.</p>{% endif %}
     {% if image %}<img class="licence" src="{{ image }}" alt="AI Driving Licence {{ number }}" width="800" height="470">{% endif %}
     <dl>
       <dt>Licence no.</dt><dd>{{ number }}</dd>
       <dt>Issued through</dt><dd>{{ org }}</dd>
       <dt>Issued</dt><dd>{{ issued }}</dd>
       <dt>Valid until</dt><dd>{{ expires }}</dd>
-      <dt>Status</dt><dd><span class="badge {{ status }}">{{ status }}</span></dd>
+      <dt>Status</dt><dd><span class="badge {{ status }}">{{ status_text }}</span></dd>
     </dl>
     {% if not owner %}<p class="note">The holder's name is shortened on this page. The holder can share their own full link from their licence card.</p>{% endif %}
   {% else %}

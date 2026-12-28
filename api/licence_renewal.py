@@ -69,9 +69,16 @@ def is_renewal_started(member: AIDLUser) -> bool:
                 and member.licence_renewed_at != member.licence_expires_at)
 
 
+def is_renewing(member: AIDLUser, org: Organization | None) -> bool:
+    """The renewal is under way: the policy cards are to be agreed to again, whether or not the date has passed."""
+    return not member.aup_signed and needs_renewal(member, org)
+
+
 def start_renewal(member: AIDLUser, org: Organization) -> bool:
     """Clear policy-card acknowledgements so the employee goes through them
     again. Returns False if renewal isn't needed or already started."""
+    from . import quick_checks
+
     if not needs_renewal(member, org):
         return False
 
@@ -82,7 +89,8 @@ def start_renewal(member: AIDLUser, org: Organization) -> bool:
 
     member.aup_signed = False
     member.aup_signed_at = None
-    member.save(update_fields=["aup_signed", "aup_signed_at", "updated_at"])
+    quick_checks.forget_policy(member)
+    member.save(update_fields=["aup_signed", "aup_signed_at", "quick_checks", "updated_at"])
 
     _clear_delivery_claims(member, org)
     return True
@@ -272,6 +280,19 @@ def send_renewal_reminders(org: Organization) -> int:
     return sent
 
 
+def _send_first_card(org: Organization, member: AIDLUser) -> None:
+    """Slack: the first policy card to agree to again; each answer brings the next. The other platforms show the
+    cards on their own pages."""
+    from . import employee_flow
+
+    if not org.slack_bot_token or not _slack_id(member):
+        return
+    try:
+        employee_flow.send_policy(org, member)
+    except Exception:  # noqa: BLE001 — one person's Slack call must not stop the rest
+        logger.exception("renewal: sending the first card to %s", member.pk)
+
+
 def process_renewals(org: Organization) -> dict:
     """Daily job: start renewals for members in the window, send reminders,
     expire overdue ones. Returns counts for logging."""
@@ -282,6 +303,7 @@ def process_renewals(org: Organization) -> dict:
             continue
         if start_renewal(member, org):
             started += 1
+            _send_first_card(org, member)
     expired = expire_unrenewed(org)
     return {"started": started, "reminded": reminded, "expired": expired}
 

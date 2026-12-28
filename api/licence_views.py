@@ -2,6 +2,8 @@
 GET /api/cards/<kind>/<org id>.png?s=<signature>&v=<logo version>
 GET /api/aup/banner.png?l=&r=&o=&at=&n=&v=&s=<signature>  (AI policy builder strip, aup_banner.py)
 
+GET /api/licenses/provisional-<user id>.png?s=<signature>  (the provisional licence)
+
 The licence image Slack shows on the licence card (licence_image.py) and the
 Highway Code / Traffic Light Check card images (card_image.py). The
 signatures stop people fetching other licences or companies' cards by
@@ -27,6 +29,8 @@ def licence_png(request, number: str):
     if not hmac.compare_digest(request.GET.get("s", ""), licence_image.signature(number)):
         raise Http404
     member = AIDLUser.objects.filter(licence_number=number, licence_issued=True).first()
+    if member is None and number.startswith(licence_image.PROVISIONAL):
+        return _provisional_png(number.removeprefix(licence_image.PROVISIONAL))
     if member is None:  # revoked / reset: old Slack messages still show something sensible
         resp = HttpResponse(licence_image.render_void(number), content_type="image/png")
         resp["Cache-Control"] = "no-cache"
@@ -36,6 +40,17 @@ def licence_png(request, number: str):
     resp["Cache-Control"] = "public, max-age=3600"
     if request.GET.get("download"):
         resp["Content-Disposition"] = f'attachment; filename="{number}.png"'
+    return resp
+
+
+def _provisional_png(user_id: str) -> HttpResponse:
+    """The licence before it is valid (licence_image.provisional_url). It has no number yet."""
+    member = AIDLUser.objects.filter(pk=user_id, is_active=True).first()
+    if member is None:
+        raise Http404
+    resp = HttpResponse(licence_image.provisional_png(member, get_organization_for_user(member)),
+                        content_type="image/png")
+    resp["Cache-Control"] = "public, max-age=3600"
     return resp
 
 
@@ -63,7 +78,7 @@ def _facts(member: AIDLUser) -> dict:
     org = get_organization_for_user(member)
     day = lambda d: d.strftime("%d %b %Y") if d else "—"  # noqa: E731
     return {"org": (org.name if org else "") or member.organization_name, "issued": day(member.licence_issued_at),
-            "expires": day(member.licence_expires_at), "status": licence_status(member).lower(), "org_obj": org}
+            "expires": day(member.licence_expires_at), "status": licence_status(member, org).lower(), "org_obj": org}
 
 
 @require_GET
@@ -95,6 +110,7 @@ def licence_page(request, number: str):
     name = member.full_name if owner else short_name(member.full_name)
     ctx = {"found": True, "number": number, "name": name, "owner": owner, "org": facts["org"],
            "issued": facts["issued"], "expires": facts["expires"], "status": facts["status"],
+           "status_text": facts["status"].replace("_", " "),
            "home": settings.FRONTEND_URL.rstrip("/"),
            "page_url": request.build_absolute_uri(request.path) + (f"?s={request.GET['s']}" if owner else "")}
     if owner:
