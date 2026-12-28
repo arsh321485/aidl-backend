@@ -356,8 +356,11 @@ def teams_callback(request):
                                      "Please sign in with your work Microsoft account. Personal accounts can't use AIDL in Teams.")
     existing_org = Organization.objects.filter(ms_tenant_id=tenant_id, is_active=True).first() if tenant_id else None
     known = AIDLUser.objects.filter(microsoft_id=profile["microsoft_id"]).first()
-    joining = (existing_org is not None and (known is None or known.organization_id != str(existing_org.pk)
-                                             or known.role != AIDLUser.Role.ADMIN))
+    # A company whose people were all deleted (a reset) has nobody left to add anyone: the next person starts it again.
+    empty = existing_org is not None and not AIDLUser.objects.filter(organization_id=str(existing_org.pk)).exists()
+    joining = (existing_org is not None and not empty
+               and (known is None or known.organization_id != str(existing_org.pk)
+                    or known.role != AIDLUser.Role.ADMIN))
     if joining:  # the company already runs AIDL: a colleague joins it, they don't start another
         from .teams_portal import finish_login
 

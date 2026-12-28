@@ -5918,6 +5918,28 @@ class TeamsWithoutBotTests(TestCase):
         self.assertEqual(user.ms_refresh_token, "")  # only admins' logins are kept
         self.assertTrue(resp.cookies["aidl_teams"]["httponly"])
 
+    def test_after_a_reset_the_next_person_starts_the_company_again(self):
+        """The organization record is kept with nobody in it, and its old Team may be gone."""
+        AIDLUser.objects.filter(organization_id=str(self.org.pk)).delete()
+        self.org.owner_user_id = ""
+        self.org.save(update_fields=["owner_user_id"])
+        info = {"team_id": "team-new", "channel_id": "chan-new", "channel_name": "aidl dashboard", "teams_url": "https://t"}
+        with patch("api.auth_views.ensure_aidl_channel", return_value=info) as ensure, \
+                patch("api.microsoft_auth.in_team", return_value=False), \
+                patch("api.auth_views.tenant_display_name", return_value="Co"):
+            resp = self._callback({"microsoft_id": "aad-first", "email": "first@x.example", "full_name": "First"}, self.TENANT)
+            ensure.assert_called_once()
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn("access_token=", resp["Location"])
+            first = AIDLUser.objects.get(microsoft_id="aad-first")
+            self.assertEqual((first.role, first.organization_id), (AIDLUser.Role.ADMIN, str(self.org.pk)))
+            self.org.refresh_from_db()
+            self.assertEqual((self.org.owner_user_id, self.org.teams_team_id), (str(first.pk), "team-new"))
+            # and only the first: the next one from the same company is a colleague again
+            second = self._callback({"microsoft_id": "aad-second", "email": "s@x.example", "full_name": "S"}, self.TENANT)
+        self.assertEqual(second.status_code, 403)
+        self.assertFalse(AIDLUser.objects.filter(microsoft_id="aad-second").exists())
+
     def test_someone_outside_the_team_is_refused(self):
         with patch("api.microsoft_auth.in_team", return_value=False):
             resp = self._callback({"microsoft_id": "aad-x", "email": "x@x.example", "full_name": "X"}, self.TENANT,
