@@ -2030,7 +2030,7 @@ class PlanLimitTests(TestCase):
 
         ends = trial.ends_at(Organization.objects.get(pk=self.org.pk))
         self.assertTrue(all(r.post_at <= ends for r in rows.filter(status="scheduled")))
-        self.assertEqual(scheduled[0]["text"], "AIDL card: Traffic Light Check")  # sheet's posting order
+        self.assertEqual(scheduled[0]["text"], "AIDL card: Approved Apps Registry")  # card 001 comes last of the first 12
 
     def test_leaving_cancels_scheduled_cards_and_rejoin_resumes(self):
         from .models import PackageDelivery
@@ -3166,7 +3166,8 @@ class PlanUpgradeTests(TestCase):
         self.assertEqual(resp.json()["status"], "activated", resp.content)
         self.org.refresh_from_db()
         self.assertEqual((self.org.plan, self.org.seats_purchased), ("basic", 50))
-        self.assertEqual({c["code"] for c in package_cards(self.org)[12:]}, {"C10", "C13"})
+        self.assertEqual(len({c["code"] for c in package_cards(self.org)[36:]}), 15)  # no picking: every topic
+        self.assertNotIn("basic", json.loads(self.org.billing).get("topics", {}))
         bad = self.client.post("/api/billing/checkout/", {"plan": "enterprise",
                                                           "schedule": {"days": [0, 1], "hour": 10}}, format="json")
         self.assertIn("schedule", bad.json())
@@ -3232,7 +3233,7 @@ class StripeBillingTests(TestCase):
         data = post.call_args.kwargs["data"]
         self.assertEqual((data["mode"], data["line_items[0][price]"], data["line_items[0][quantity]"]),
                          ("subscription", "price_basic", "20"))
-        self.assertEqual((data["metadata[app]"], data["metadata[plan]"], data["metadata[topics]"]), ("aidl", "basic", "C10"))
+        self.assertEqual((data["metadata[app]"], data["metadata[plan]"], data["metadata[topics]"]), ("aidl", "basic", ""))  # no topic picking
         self.org.refresh_from_db()
         self.assertEqual(self.org.plan, "trial")                       # nothing changes until Stripe confirms
 

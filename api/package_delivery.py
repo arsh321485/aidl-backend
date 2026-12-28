@@ -3,7 +3,9 @@
 When a learner earns their licence, card 1 of their plan's package is sent
 to their DM straight away and the rest are scheduled with
 chat.scheduleMessage at the plan's cadence (plans.py: Trial and Basic Mon +
-Thu, Advanced 4 a week on the admin's days), in the learner's time zone.
+Thu, Advanced 4 a week on the admin's days), in the learner's time zone, at
+the time of their shift (programme.card_time). In a hospital each job has its
+own cards (plans.year).
 Slack posts them. On Trial nothing is sent or scheduled after the Trial ends
 (within_trial; trial.close_trial cancels what is left). Slack only accepts
 messages up to 120 days ahead, so later cards are saved and handed to Slack
@@ -18,7 +20,8 @@ sync_package() is the one entry point. Incremental (default): keeps what is
 sent or scheduled and adds the approved cards the learner hasn't got yet —
 on licence issue, after approvals, when a member is added back. full=True:
 cancels everything scheduled and schedules again from now — when the plan
-changes. pause_package() cancels the future cards when a member leaves the
+or someone's job changes. retime() moves the scheduled cards to the person's
+new card time. pause_package() cancels the future cards when a member leaves the
 channel.
 """
 
@@ -44,13 +47,13 @@ _MAX_AHEAD = timedelta(days=119)
 
 def post_times(start: datetime, count: int, schedule, tz_offset: int = 0) -> list[datetime]:
     """The next `count` delivery slots after `start` (UTC), local time.
-    `schedule` is plans.schedule_of(): {"days": (Mon=0 …), "hour"}; a plain
+    `schedule` is plans.schedule_of(): {"days": (Mon=0 …), "hour", "minute"?}; a plain
     number means that many cards a week."""
     if isinstance(schedule, int):
         schedule = {"days": _WEEKDAYS.get(schedule, _WEEKDAYS[2]), "hour": _POST_HOUR}
     hour = int(schedule.get("hour", _POST_HOUR))
     offset = timedelta(seconds=tz_offset)
-    local = (start + offset).replace(hour=hour, minute=0, second=0, microsecond=0)
+    local = (start + offset).replace(hour=hour, minute=int(schedule.get("minute", 0)), second=0, microsecond=0)
     times: list[datetime] = []
     while len(times) < count:
         utc = local - offset
@@ -151,10 +154,19 @@ def pause_package(org: Organization, member: AIDLUser) -> int:
     return len(rows)
 
 
+def remaining(org: Organization, member: AIDLUser, cards: list[dict], total: int, have: int) -> list[tuple[int, dict]]:
+    """[(position, card)] still to schedule. After a change of job someone already has cards of the old job, and
+    those count: they get as many cards in all as the plan gives."""
+    from .editions import role
+
+    todo = [(c["position"], c) for c in cards]
+    return todo if role(org, member) is None else todo[:max(total - have, 0)]
+
+
 def sync_package(org: Organization, member: AIDLUser, full: bool = False) -> dict:
     """Schedule the learner's approved cards. Returns {'sent_now': n,
     'scheduled': n} (or {'skipped': reason})."""
-    from .card_approval import deliverable, sequence
+    from .card_approval import APPROVED, sequence
     from .teams_channel import is_teams
     from .teams_channel import sync_package as sync_teams
 
@@ -180,8 +192,9 @@ def sync_package(org: Organization, member: AIDLUser, full: bool = False) -> dic
         _mark_sent(member)
     PackageDelivery.objects.filter(user_id=str(member.pk), status__in=[
         PackageDelivery.Status.CANCELLED, PackageDelivery.Status.FAILED]).delete()
-    total = len(sequence(org))
-    cards = deliverable(org)
+    seq = sequence(org, member=member)
+    total = len(seq)
+    cards = [c for c in seq if c["approval"] == APPROVED]
     approved = {c["no"] for c in cards}
     # a card that was skipped after it was scheduled
     for row in PackageDelivery.objects.filter(user_id=str(member.pk), status=PackageDelivery.Status.SCHEDULED):
@@ -192,7 +205,7 @@ def sync_package(org: Organization, member: AIDLUser, full: bool = False) -> dic
             row.delete()
     rows = list(PackageDelivery.objects.filter(user_id=str(member.pk)))
     sent = {r.card_no for r in rows}
-    todo = [(c["position"], c) for c in cards if c["no"] not in sent]
+    todo = remaining(org, member, [c for c in cards if c["no"] not in sent], total, len(rows))
     if not todo:
         return {"sent_now": 0, "scheduled": 0}
 
@@ -221,7 +234,7 @@ def sync_package(org: Organization, member: AIDLUser, full: bool = False) -> dic
 
     # Postponed cards follow the learner's last scheduled card.
     start = max([now] + [r.post_at for r in rows if r.status == PackageDelivery.Status.SCHEDULED])
-    slots = within_trial(org, post_times(start, len(todo), schedule_of(org), tz_offset))
+    slots = within_trial(org, post_times(start, len(todo), schedule_of(org, member), tz_offset))
     for (position, card), when in zip(todo, slots):
         row = PackageDelivery(**common, card_no=card["no"], post_order=position, post_at=when)
         if when - now <= _MAX_AHEAD:
@@ -248,9 +261,8 @@ def schedule_due(org: Organization) -> int:
     from .card_approval import sequence
 
     cancel_after_trial(org)
-    seq = sequence(org)
-    cards = {c["no"]: c for c in seq if c["approval"] == "approved"}
-    total = len(seq)
+    cards = {c["no"]: c for c in sequence(org) if c["approval"] == "approved"}
+    totals = _Totals(org)
     limit = timezone.now() + _MAX_AHEAD
     done = 0
     for row in PackageDelivery.objects.filter(organization_id=str(org.pk), status=PackageDelivery.Status.SCHEDULED,
@@ -262,7 +274,8 @@ def schedule_due(org: Organization) -> int:
             row.post_at = timezone.now() + timedelta(minutes=5)
         res = slack_client.slack_api("chat.scheduleMessage", token, json={
             "channel": row.slack_channel_id, "post_at": int(row.post_at.astimezone(dt_timezone.utc).timestamp()),
-            "text": f"AIDL card: {card['title']}", "blocks": card_blocks(org, card, row.post_order, total)})
+            "text": f"AIDL card: {card['title']}",
+            "blocks": card_blocks(org, card, row.post_order, totals.of(row.user_id))})
         if res.get("ok"):
             row.scheduled_message_id = res.get("scheduled_message_id", "")
             done += 1
@@ -271,6 +284,73 @@ def schedule_due(org: Organization) -> int:
             row.error = res.get("error", "") or "schedule failed"
         row.save()
     return done
+
+
+class _Totals:
+    """How many cards a person gets in all ("Card 3 of 104"), looked up once for each job."""
+
+    def __init__(self, org: Organization):
+        from .editions import is_hospital
+
+        self.org, self.known, self.jobs = org, {}, {}
+        if is_hospital(org):
+            self.jobs = {str(pk): job for pk, job in AIDLUser.objects.filter(organization_id=str(org.pk))
+                         .values_list("pk", "job")}
+
+    def of(self, user_id: str) -> int:
+        from .card_approval import sequence
+
+        job = self.jobs.get(user_id, "")
+        if job not in self.known:
+            self.known[job] = len(sequence(self.org, member=AIDLUser(job=job)))
+        return self.known[job]
+
+
+def retime(org: Organization, member: AIDLUser) -> int:
+    """Move the cards already scheduled to this person's card time, on the same days. A card whose new time has
+    passed today (or falls after the Trial) keeps its old one. Returns how many moved."""
+    from . import trial
+    from .card_approval import sequence
+    from .nuggets import _tz_offset
+    from .plans import card_by_no
+
+    rows = list(PackageDelivery.objects.filter(user_id=str(member.pk), status=PackageDelivery.Status.SCHEDULED,
+                                               post_at__gt=timezone.now()))
+    if not rows:
+        return 0
+    schedule, offset = schedule_of(org, member), timedelta(seconds=_tz_offset(org, member))
+    now, end = timezone.now(), trial.ends_at(org)
+    token, total = slack_client.bot_token(org), len(sequence(org, member=member))
+    moved = 0
+    for row in rows:
+        when = (row.post_at + offset).replace(hour=schedule["hour"], minute=schedule.get("minute", 0), second=0,
+                                              microsecond=0) - offset
+        if when == row.post_at or when <= now + timedelta(minutes=5) or (end is not None and when > end):
+            continue
+        if row.scheduled_message_id:
+            gone = slack_client.slack_api("chat.deleteScheduledMessage", token, json={
+                "channel": row.slack_channel_id, "scheduled_message_id": row.scheduled_message_id})
+            if not gone.get("ok"):
+                continue  # Slack is about to post it, or didn't answer: it stays as it was
+            row.scheduled_message_id = ""
+            card = card_by_no(row.card_no)
+            if card is not None and when - now <= _MAX_AHEAD:
+                res = slack_client.slack_api("chat.scheduleMessage", token, json={
+                    "channel": row.slack_channel_id, "post_at": int(when.astimezone(dt_timezone.utc).timestamp()),
+                    "text": f"AIDL card: {card['title']}", "blocks": card_blocks(org, card, row.post_order, total)})
+                row.scheduled_message_id = res.get("scheduled_message_id", "") if res.get("ok") else ""
+        row.post_at = when  # without a Slack id, the daily job (schedule_due) hands it over again
+        row.save(update_fields=["post_at", "scheduled_message_id"])
+        moved += 1
+    return moved
+
+
+def retime_shift(org: Organization, shift: str) -> int:
+    """After a shift's card time changed: everyone on it (no shift chosen = day shift)."""
+    from .licensing import learners
+
+    people = learners(org).filter(licence_issued=True, shift__in=[shift, ""] if shift == "d" else [shift])
+    return sum(retime(org, member) for member in people)
 
 
 def cancel_after_trial(org: Organization) -> int:

@@ -8,6 +8,8 @@ Two kinds of card:
 - From the AI policy: ready-made awareness cards (policy_awareness.py),
   "paw:<id>" — approved cards follow each licence.
 - Awareness: the plan's package (plans.package_cards), "pkg:<card no>".
+  In a hospital (editions.py) people get different cards by job: the list is
+  every card the team's jobs need, and one decision counts for all of them.
   Admins approve, skip (never sent) or swap (replaced by the next unused
   card from the same topic, which then needs approving) each card, a month
   or everything at once.
@@ -78,15 +80,16 @@ def onboarding(org: Organization) -> list[dict]:
 
 # ---------- awareness cards ----------
 
-def sequence(org: Organization, rows: dict | None = None) -> list[dict]:
+def sequence(org: Organization, rows: dict | None = None, member: AIDLUser | None = None) -> list[dict]:
     """The package in posting order with swaps applied; each card gets
     "position" and "approval" (approved / skipped / waiting) and, if it
-    replaced another, "swapped_from"."""
-    from .plans import card_by_no, package_cards
+    replaced another, "swapped_from". With `member`: only that person's cards
+    (they differ by job in a hospital)."""
+    from .plans import card_by_no, package_cards, year
 
     rows = _rows(org) if rows is None else rows
-    out = []
-    for position, card in enumerate(package_cards(org), 1):
+    out, listed = [], set()
+    for position, card in enumerate(package_cards(org) if member is None else year(org, member), 1):
         seen = set()
         swapped_from = ""
         row = rows.get(f"pkg:{card['no']}")
@@ -99,14 +102,17 @@ def sequence(org: Organization, rows: dict | None = None) -> list[dict]:
                 break
             card = nxt
             row = rows.get(f"pkg:{card['no']}")
+        if card["no"] in listed:  # swapped in for one card, and another job's own card as well
+            continue
+        listed.add(card["no"])
         out.append({**card, "position": position, "approval": row.status if row else WAITING,
                     "swapped_from": swapped_from, "by": row.decided_by_name if row else ""})
     return out
 
 
-def deliverable(org: Organization) -> list[dict]:
-    """Approved cards, in posting order."""
-    return [c for c in sequence(org) if c["approval"] == APPROVED]
+def deliverable(org: Organization, member: AIDLUser | None = None) -> list[dict]:
+    """Approved cards, in posting order (this person's own, with `member`)."""
+    return [c for c in sequence(org, member=member) if c["approval"] == APPROVED]
 
 
 def counts(org: Organization) -> dict:
@@ -232,15 +238,16 @@ def unskip(org: Organization, no: str, by: AIDLUser | None) -> None:
 def swap(org: Organization, no: str, by: AIDLUser | None) -> dict | None:
     """Replace a card with the next unused one from the same topic. Returns
     the new card (waiting for approval), or None if the topic has none left."""
-    from .plans import card_by_no, library
+    from .plans import card_by_no, library as all_cards
 
+    library = all_cards(org)
     card = card_by_no(no)
     if card is None:
         return None
     rows = _rows(org)
     used = {c["no"] for c in sequence(org, rows)} | {k[4:] for k in rows if k.startswith("pkg:")} | {no}
-    code = card.get("code") or next((c["code"] for c in library() if c["no"] == no), "")
-    new = next((c for c in library() if c.get("code") == code and c["no"] not in used), None)
+    code = card.get("code") or next((c["code"] for c in library if c["no"] == no), "")
+    new = next((c for c in library if c.get("code") == code and c["no"] not in used), None)
     if new is None:
         return None
     _decide(org, f"pkg:{no}", SKIPPED, by, replacement=new["no"])
