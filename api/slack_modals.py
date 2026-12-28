@@ -193,7 +193,7 @@ def _people_input(people: list[tuple[str, str]], selected: list[str], version: i
 
 def add_people_view(meta: dict, d: dict, people: list[tuple[str, str]] | None = None,
                     selected: list[str] | None = None, version: int = 0) -> dict:
-    """Setup step 3 — pick people; AIDL adds them to the AIDL channel and
+    """Your team: pick people; AIDL adds them to the AIDL channel and
     onboarding does the rest (no Add User form). `people` = the workspace
     members who can be added (not in the AIDL channel, no bots / guests)."""
     p = d.get("plan") or {}
@@ -263,11 +263,14 @@ def workspace_members(org: Organization) -> list[tuple[str, str]]:
 
 
 def submit_add_people(caller: AIDLUser, org: Organization, view: dict) -> dict:
+    from . import programme
     from .plans import usage
     from .slack_onboarding import onboard_member
+    from .slack_team import may_open
 
-    if not light_admin_context(caller)["can_team"]:
-        return errors(people="Only the admin who set up AIDL can add people.")
+    if not may_open(org, caller):
+        return errors(people="Only an admin who manages the team, or a department lead, can add people.")
+    dept = programme.leads(caller)  # a department lead adds people to their own department
     values = _values(view)
     block = next((b for b in values if b.startswith("people")), "people")
     field = values.get(block, {}).get("v", {}) or {}
@@ -280,6 +283,13 @@ def submit_add_people(caller: AIDLUser, org: Organization, view: dict) -> dict:
         picked = [uid for uid in dict.fromkeys(picked) if uid in allowed]
     if not picked:
         return errors(**{block: "Pick at least one person, or choose “Select all people”."})
+    if dept:
+        ids = [f"slack:{org.slack_team_id}:{uid}" for uid in picked]
+        other = AIDLUser.objects.filter(organization_id=str(org.pk), microsoft_id__in=ids).exclude(
+            department__in=["", dept]).first()
+        if other is not None:
+            return errors(**{block: f"{other.full_name or other.email} belongs to {other.department}. "
+                                    "Ask an admin to add them."})
     u = usage(org)
     if len(picked) > u["free"]:
         return errors(**{block: f"{len(picked)} selected, but only {u['free']} seat{'s' if u['free'] != 1 else ''} "
@@ -291,6 +301,9 @@ def submit_add_people(caller: AIDLUser, org: Organization, view: dict) -> dict:
         for uid in picked:
             slack_client.slack_api("conversations.invite", token, json={"channel": org.slack_channel_id, "users": uid})
             onboard_member(org, uid)  # also runs on the join event; the welcome is only sent once
+            if dept:
+                AIDLUser.objects.filter(organization_id=str(org.pk), role=AIDLUser.Role.LEARNER, department="",
+                                        microsoft_id=f"slack:{org.slack_team_id}:{uid}").update(department=dept)
 
     in_background(add_all)
     return {"notice": f"✓ Adding {len(picked)} {'person' if len(picked) == 1 else 'people'} to the AIDL channel — "
@@ -454,7 +467,8 @@ def add_app_view(kind: str, meta: dict) -> dict:
 
 def team_remove_view(org: Organization, notice: str = "") -> dict:
     """Remove people: each team member's name and a Remove button, nothing else. How far everyone has got
-    is in the Admin Center summary (step 6) and the Export coverage file."""
+    is in Progress and the Export coverage file. New Admin Centers use the Team popup (slack_team.py); this one
+    answers the buttons on messages sent before."""
     from .licensing import learners
 
     members = list(learners(org).order_by("full_name"))
@@ -474,7 +488,7 @@ def team_remove_view(org: Organization, notice: str = "") -> dict:
         }})
     if len(members) > 90:
         blocks.append({"type": "context", "elements": [_md(
-            f"…and {len(members) - 90} more. Take them out of the AIDL channel in Slack.")]})
+            f"…and {len(members) - 90} more. Open Your team in the Admin Center to find them.")]})
     if not members:
         blocks.append({"type": "section", "text": _md(
             "No one has joined yet — add people to the AIDL channel and AIDL onboards them automatically.")})
@@ -620,18 +634,30 @@ def submit_add_admin(caller: AIDLUser, org: Organization, team_id: str, view: di
     admin = _upsert_member(org, team_id, slack_user_id, profile)
     if admin is None:
         return errors(email="This person already belongs to another AIDL organization.")
-    from .admin_perms import FIELDS, PERMS, apply, grantable, labels, notify_master
-
-    perms = _value(values, "perms") or []
-    admin.role = AIDLUser.Role.ADMIN
-    apply(admin, [], [k for k, *_ in PERMS])        # a new admin starts with nothing…
-    apply(admin, perms, grantable(org, caller))   # …and gets what the caller may give
-    admin.save(update_fields=["role", *FIELDS, "updated_at"])
-    in_background(_onboard_admin, token, org, caller, admin, slack_user_id)
-    in_background(notify_master, org, caller,
-                  f"👥 *{caller.full_name or caller.email}* added *{admin.full_name or admin.email}* as an admin "
-                  f"({', '.join(labels(admin)) or 'no permissions'}).")
+    problem = make_admin(caller, org, admin, _value(values, "perms") or [])
+    if problem:
+        return errors(email=problem)
     return {"notice": f"✓ {d['admin_count'] + 1} of {d['admin_seat_limit']} admin seats used · invited {admin.email or admin.full_name}"}
+
+
+def make_admin(caller: AIDLUser, org: Organization, person: AIDLUser, perms: list[str]) -> str:
+    """Give someone the Admin Center. Returns "" or why it isn't possible."""
+    from .admin_perms import FIELDS, PERMS, apply, grantable, has, labels, notify_master
+
+    if not has(org, caller, "manage_admins"):
+        return "Only the master admin, or admins allowed to manage admins, can add admins."
+    d = light_admin_context(caller)
+    if d["admin_count"] >= d["admin_seat_limit"]:
+        return f"{d['admin_seat_limit']} of {d['admin_seat_limit']} admin seats used · no seats left"
+    person.role, person.leads_department = AIDLUser.Role.ADMIN, False
+    apply(person, [], [k for k, *_ in PERMS])        # a new admin starts with nothing…
+    apply(person, perms, grantable(org, caller))   # …and gets what the caller may give
+    person.save(update_fields=["role", "leads_department", *FIELDS, "updated_at"])
+    in_background(_onboard_admin, slack_client.bot_token(org), org, caller, person, person.microsoft_id.split(":")[-1])
+    in_background(notify_master, org, caller,
+                  f"👥 *{caller.full_name or caller.email}* added *{person.full_name or person.email}* as an admin "
+                  f"({', '.join(labels(person)) or 'no permissions'}).")
+    return ""
 
 
 def _onboard_admin(token: str, org: Organization, caller: AIDLUser, admin: AIDLUser, slack_user_id: str) -> None:

@@ -1,11 +1,11 @@
-"""Slack popup: Admin Center step 4 "Review & approve cards" (card_approval.py).
+"""Slack popup: "Approve cards" (card_approval.py), from the Admin Center and the Awareness cards popup.
 
     Onboarding cards   🚦 Traffic Light · 📖 Highway Code  [👁 Preview] [✅ Approve]
     From your AI policy  5 ready-made awareness cards  [👁 Preview] [✅ Approve]
     Awareness cards    counts · [✅ Approve all waiting]
       Month n of N     [← Month n-1] [Month n+1 →] [✅ Approve month n] [👤 Ask an admin]
         one line per card with a ⋯ menu: Preview · Approve · Skip · Swap · Ask an admin
-    Your AI policy     the policy cards sent / scheduled · [📌 Add a policy card]
+    Your AI policy     the policy cards sent / scheduled · [📌 Policy cards]
 
 "Ask another admin to approve" (card_approval.assign) hands a card or a
 month to another admin; they get a DM and see only those cards
@@ -151,15 +151,17 @@ def review_view(org, month: int = 1, notice: str = "") -> dict:
                 note = "not sent yet"
             blocks.append({"type": "context", "elements": [_md(f"📘 {note}")]})
 
+    from .aup_store import point_count
+
     policy = policy_summary(org)
     sent = sum(c["state"] == "sent" for c in policy)
     later = len(policy) - sent
-    line = (f"{sent} of 14 policy cards approved" + (f" · {later} scheduled" if later else "")) if policy else \
+    line = (f"{sent} of {point_count(org)} policy cards approved" + (f" · {later} scheduled" if later else "")) if policy else \
         "No policy cards yet — each topic of your AI policy is one short card your team agrees to."
     blocks += [
         {"type": "divider"},
         {"type": "section", "text": _md(f"*Your AI policy* — approved when you send each card.\n{line}")},
-        {"type": "actions", "block_id": "crv_policy", "elements": [_btn("📌 Add a policy card", "aidl_policy_open", "policy")]},
+        {"type": "actions", "block_id": "crv_policy", "elements": [_btn("📌 Policy cards", "aidl_policy_open", "policy")]},
     ]
     return {"type": "modal", "callback_id": CALLBACK, "title": _t("Approve cards"), "close": _t("Done"),
             "private_metadata": json.dumps({"month": month}), "blocks": blocks[:100]}
@@ -224,8 +226,8 @@ def assign_view(org, user, what: str, meta: dict | None = None) -> dict:
         label = f"*{(card_by_no(what) or {}).get('title', 'this card')}*"
     if not admins:
         return {"type": "modal", "callback_id": PREVIEW, "title": _t("Ask an admin"), "close": _t("Back"),
-                "blocks": [{"type": "section", "text": _md("There's no other admin yet. Add one in step 2 of the "
-                                                           "Admin Center, then ask them here.")}]}
+                "blocks": [{"type": "section", "text": _md("There's no other admin yet. Add one in *Your team*, "
+                                                           "then ask them here.")}]}
     options = [_opt(a.full_name or a.email, str(a.pk)) for a in admins[:100]]
     return {"type": "modal", "callback_id": ASSIGN, "title": _t("Ask an admin"), "submit": _t("Ask them"),
             "close": _t("Back"), "private_metadata": json.dumps({**(meta or {}), "what": what}), "blocks": [

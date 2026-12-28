@@ -1,12 +1,12 @@
 """Slack screens for an uploaded AUP (aup_upload.py).
 
     Admin Center step 1 → "Upload your own AUP" (Basic and Advanced) → popup with a
-    file field (callback aidl_aup_upload) → "AIDL is writing your 14 cards"
+    file field (callback aidl_aup_upload) → "AIDL is writing your cards"
     → when the model is done, that popup turns into the review (if it's still
     open) and the admin gets a DM with "Review cards" either way.
-    Review (callback aidl_aup_upload_review): the 14 cards with ⚠ for points
+    Review (callback aidl_aup_upload_review): the cards with ⚠ for points
     the policy doesn't cover and quotes AIDL couldn't find in the file, and
-    when they should go out → "Use these cards" approves them as the 14
+    when they should go out → "Use these cards" approves them as the
     policy cards (policy_cards.py) and sends them today or on that day.
 """
 
@@ -18,6 +18,7 @@ import logging
 from django.conf import settings
 
 from . import aup_upload, slack_client
+from .aup_store import point_count
 from .models import AIDLUser, AupUpload, Organization
 
 logger = logging.getLogger(__name__)
@@ -45,7 +46,7 @@ def _modal(callback: str, title: str, blocks: list, *, submit: str = "", close: 
 def upload_view(org: Organization, meta: dict, notice: str = "") -> dict:
     blocks = [
         {"type": "section", "text": _md(
-            f"Already have an AI policy? Upload it and AIDL turns it into the *14 policy cards* your team agrees to, "
+            f"Already have an AI policy? Upload it and AIDL turns it into the *{point_count(org)} policy cards* your team agrees to, "
             f"one at a time, with *{org.name}'s* logo on every card.")},
         {"type": "context", "elements": [_md(
             "AI writes the cards *only from your file* and quotes the sentence each card is based on. Nothing "
@@ -63,9 +64,9 @@ def upload_view(org: Organization, meta: dict, notice: str = "") -> dict:
     return _modal(UPLOAD, "Upload your AUP", blocks, submit="Write my cards", meta=meta)
 
 
-def working_view(file_name: str) -> dict:
+def working_view(org: Organization, file_name: str) -> dict:
     return _modal(REVIEW, "Your AUP cards", [
-        {"type": "section", "text": _md(f"⏳ *AIDL is writing your 14 cards* from _{file_name}_.")},
+        {"type": "section", "text": _md(f"⏳ *AIDL is writing your {point_count(org)} cards* from _{file_name}_.")},
         {"type": "context", "elements": [_md("This usually takes a few minutes. You can close this window — "
                                              "AIDL will message you when the cards are ready to review.")]},
     ])
@@ -89,7 +90,7 @@ def review_view(org: Organization, upload: AupUpload | None, notice: str = "") -
     if upload is None:
         return _modal(REVIEW, "Your AUP cards", [{"type": "section", "text": _md(notice or "No uploaded policy yet.")}])
     if upload.status == AupUpload.Status.PROCESSING:
-        return working_view(upload.file_name)
+        return working_view(org, upload.file_name)
     if upload.status == AupUpload.Status.FAILED:
         return _modal(REVIEW, "Your AUP cards", [
             {"type": "section", "text": _md(f"⚠  *AIDL couldn't write the cards* from _{upload.file_name}_.\n"
@@ -102,7 +103,7 @@ def review_view(org: Organization, upload: AupUpload | None, notice: str = "") -
     warn = aup_upload.warnings(cards)
     published = upload.status == AupUpload.Status.PUBLISHED
     blocks = [
-        {"type": "header", "text": _text("Your policy as 14 cards")},
+        {"type": "header", "text": _text(f"Your policy as {len(cards)} cards")},
         {"type": "context", "elements": [_md(f"From _{upload.file_name}_ · written by AI · "
                                              + ("in use as your AUP" if published else "not sent to anyone yet"))]},
     ]
@@ -159,7 +160,7 @@ def submit_upload(admin: AIDLUser, org: Organization, view: dict) -> dict:
     if aup_upload.busy(org):
         return {"response_action": "errors", "errors": {"file": "AIDL is still writing cards from your last file."}}
     in_background(_from_slack, org.pk, admin.pk, files[0], view.get("id", ""))
-    return {"response_action": "update", "view": working_view(name)}
+    return {"response_action": "update", "view": working_view(org, name)}
 
 
 def _from_slack(org_pk, admin_pk, file_obj: dict, view_id: str) -> None:
@@ -222,7 +223,7 @@ def submit_review(admin: AIDLUser, org: Organization, view: dict) -> dict:
     except aup_upload.UploadError as exc:
         return {"response_action": "update", "view": review_view(org, upload, notice=f"⚠ {exc.message}")}
     return {"view": sent_view(org, 1, meta, uploaded=True), "published": True,
-            "notice": f"✅ The 14 policy cards from _{upload.file_name}_ are approved."}
+            "notice": f"✅ The {point_count(org)} policy cards from _{upload.file_name}_ are approved."}
 
 
 def notify_done(upload: AupUpload) -> None:
@@ -237,7 +238,7 @@ def notify_done(upload: AupUpload) -> None:
 
     if admin is not None and is_teams(org):
         ready = upload.status == AupUpload.Status.READY
-        email(admin, "Your 14 AUP cards are ready to review" if ready else "AIDL couldn't write your AUP cards",
+        email(admin, f"Your {point_count(org)} AUP cards are ready to review" if ready else "AIDL couldn't write your AUP cards",
               f"From {upload.file_name}." + ("" if ready else f" {upload.error}"), "admin/policy/upload/")
         return
     if admin is None or not (admin.microsoft_id or "").startswith("slack:"):
@@ -245,7 +246,7 @@ def notify_done(upload: AupUpload) -> None:
     if upload.status == AupUpload.Status.READY:
         warn = aup_upload.warnings(aup_upload.cards_of(upload))
         extra = sum(map(len, warn.values()))
-        text = (f"✓ *Your 14 AUP cards are ready to review* — written from _{upload.file_name}_."
+        text = (f"✓ *Your {point_count(org)} AUP cards are ready to review* — written from _{upload.file_name}_."
                 + (f"\n⚠ {extra} card(s) need a closer look." if extra else ""))
         button = {"type": "button", "text": _text("Review cards"), "action_id": "aidl_aup_upload_review",
                   "value": str(upload.pk), "style": "primary"}

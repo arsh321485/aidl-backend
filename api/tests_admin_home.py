@@ -88,8 +88,9 @@ class AdminHomeTests(TestCase):
         self.assertIn("*Plan*\\nTrial", text)
         self.assertIn("0 of 5 seats", text)
         self.assertIn("0 of 5 steps", text)
-        self.assertIn("*Your next step*\\n*1. Your AI policy*", text)
-        self.assertIn("aidl_policy_open", self._action_ids(blocks))
+        self.assertIn("*Your next step*\\n*1. Traffic Light Check*", text)
+        self.assertIn("aidl_tl_open", self._action_ids(blocks))
+        self.assertIn("aidl_policy_open", self._action_ids(blocks))  # the steps can be done in any order
         self.assertIn("aidl_upgrade", self._action_ids(blocks))  # the master may change the plan
         for n, title in admin_home.STEP_TITLES.items():  # every step is listed
             self.assertIn(f"{n}. {title}", text)
@@ -116,8 +117,8 @@ class AdminHomeTests(TestCase):
         text = json.dumps(blocks)
         self.assertEqual(blocks[1]["text"]["text"], "Welcome, Sam")
         self.assertIn("an admin who can approve cards", text)
-        self.assertIn("Priya Shah", text)  # who can do step 1 instead
         ids = self._action_ids(blocks)
+        self.assertIn("aidl_tl_open", ids)  # the first two steps are theirs
         self.assertNotIn("aidl_policy_open", ids)
         self.assertNotIn("aidl_upgrade", ids)
 
@@ -212,9 +213,9 @@ class AdminHomeTests(TestCase):
         self._open_home()
         blocks = self._published()[-1]
         text = json.dumps(blocks, ensure_ascii=False)
-        self.assertIn("✅ 🚦 Traffic Light Check", text)
-        self.assertIn("⏳ 📖 The Highway Code", text)
-        self.assertIn("opens after approving the Traffic Light Check and the Highway Code", text)
+        self.assertIn("✅  *1. Traffic Light Check*", text)
+        self.assertIn("*Your next step*\\n*2. The Highway Code*", text)
+        self.assertIn("The programme starts once the first four steps are done.", text)
         self.assertNotIn("aidl_send_item", self._action_ids(blocks))
         card_approval.approve_onboarding(self.org, "highway_code", None)  # now Start is the next step
         self.calls.clear()

@@ -90,6 +90,13 @@ def _accept_aup(member: AIDLUser, org: Organization) -> None:
         acknowledge(member, aup_store.point_item(n), ver)
 
 
+def _pass_check(member: AIDLUser, org: Organization) -> None:
+    """The employee answered the Traffic Light Check's question right."""
+    from .quick_checks import answer
+
+    answer(member, org, "traffic_light", 1)
+
+
 def make_user(org: Organization, *, role=AIDLUser.Role.ADMIN, **kwargs) -> AIDLUser:
     defaults = dict(
         microsoft_id=uuid.uuid4().hex,
@@ -927,8 +934,8 @@ class SlackWorkspaceSetupTests(TestCase):
         post = next(body for m, body in calls if m == "chat.postMessage")
         text = json.dumps(post["blocks"], ensure_ascii=False)
         self.assertIn("AIDL Admin Center", text)
-        self.assertNotIn("🚦", text)
-        self.assertIn("aidl_policy_open", text)                    # step 1: Create AUP
+        self.assertIn("aidl_tl_open", text)                        # step 1: the Traffic Light Check
+        self.assertIn("aidl_policy_open", text)                    # the steps can be done in any order
         self.assertFalse(any(b.get("block_id") == "aidl_tabs" for b in post["blocks"]))
 
         org = Organization.objects.get(slack_team_id="T9")
@@ -1520,10 +1527,11 @@ class SlackHomeVisualTests(TestCase):
         self.assertFalse(any(b.get("block_id") == "aidl_tabs" for b in blocks))
         text = json.dumps(blocks, ensure_ascii=False)
         for label in ("Signed in as *Priya*", "Welcome, Priya.", "1 of 5 setup steps done",
-                      "✅  *1 · Your AI policy*\\n14 of 14 policy cards approved", "goes out when you start the programme",
-                      "From your AI policy: *0* of 6 awareness cards approved", "aidl_aup_view", "aidl_tab_ai-apps", "aidl_tab_it-apps",
-                      "*2 · Add admins (optional)*", "aidl_open_add-admin", "aidl_setup_skip",
-                      "3 · Add your team*  —  _after step 2_"):
+                      "*1 · Traffic Light Check*  ·  _Next_", "*2 · The Highway Code*  ·  _To do_",
+                      "✅  *3 · Your AI policy*  ·  _Done_\\n14 of 14 policy cards approved", "goes out when you start the programme",
+                      "From your AI policy: *0* of 6 approved", "aidl_aup_view", "aidl_tab_ai-apps", "aidl_tab_it-apps",
+                      "*4 · Your team*  ·  _To do_\\nNobody added yet", "aidl_open_add-admin",
+                      "*5 · Start the programme*  ·  _To do_"):
             self.assertIn(label, text)
 
     def test_send_reminders_dms_unsigned_members(self):
@@ -1646,6 +1654,11 @@ class SlackOnboardingTests(TestCase):
         user = AIDLUser.objects.get(microsoft_id="slack:T9:U7")
         self.assertFalse(user.licence_issued)                 # one of two done
         self._click("U7", "highway_code")                     # double click — no effect
+        self._click("U7", "traffic_light")                    # the card's question comes first
+        from .models import Acknowledgement
+
+        self.assertFalse(Acknowledgement.objects.filter(user_id=str(user.pk), item="traffic_light").exists())
+        _pass_check(user, self.org)
         self._click("U7", "traffic_light")
         user.refresh_from_db()
         self.assertFalse(user.licence_issued)                 # AUP points still missing
@@ -1667,6 +1680,7 @@ class SlackOnboardingTests(TestCase):
         self.org.seats_purchased = 0
         self.org.save()
         _accept_aup(AIDLUser.objects.get(microsoft_id="slack:T9:U7"), self.org)
+        _pass_check(AIDLUser.objects.get(microsoft_id="slack:T9:U7"), self.org)
         self._click("U7", "highway_code")
         self._click("U7", "traffic_light")
         self.assertFalse(AIDLUser.objects.get(microsoft_id="slack:T9:U7").licence_issued)
@@ -1967,6 +1981,7 @@ class PlanLimitTests(TestCase):
 
     def _licence(self, uid):
         _accept_aup(self._member(uid), self.org)
+        _pass_check(self._member(uid), self.org)
         self._click(uid, "highway_code")
         self._click(uid, "traffic_light")
         return self._member(uid)
@@ -2083,7 +2098,7 @@ class PlanLimitTests(TestCase):
         _answer_policy(self.org)
         update(self.org, admins_step="skipped")
         text = json.dumps(admin_card_blocks(build_admin_cards_context(self.admin), "home"), ensure_ascii=False)
-        self.assertIn("5 of 5 users on your Trial plan", text)   # step 3
+        self.assertIn("5 of 5 places used on the Trial plan", text)   # Your team
         self.assertIn("plan is full", text)
 
 
@@ -2235,26 +2250,29 @@ class SetupStepsTests(TestCase):
         return json.dumps(admin_card_blocks(build_admin_cards_context(self.owner), "home"), ensure_ascii=False)
 
     def test_steps_unlock_in_order(self):
+        """The first four can be done in any order; starting the programme waits for all of them."""
         from .admin_setup import update
 
-        self.assertIn("2 · Add admins (optional)*  —  _after step 1_", self._home())
-        _answer_policy(self.org)
-        self.assertIn("aidl_setup_skip", self._home())
-        self._press("aidl_setup_skip", "admins")
-        self.assertIn("*3 · Add your team*", self._home())
+        home = self._home()
+        self.assertIn("*1 · Traffic Light Check*  ·  _Next_", home)
+        self.assertIn("aidl_policy_open", home)                   # nothing but the last step is locked
+        self.assertIn("aidl_add_people", home)
+        self.assertIn("The programme starts once the first four steps are done.", home)
         self._event("U5")                                         # someone joins
         home = self._home()
-        self.assertIn("✅  *3 · Team*\\n1 member", home)
-        self.assertIn("aidl_team_manage", home)                   # Remove people, not a progress popup
+        self.assertIn("✅  *4 · Your team*  ·  _Done_\\n1 person added", home)
+        self.assertIn("aidl_team_open", home)
         self.assertNotIn("aidl_team_progress", home)
-        self.assertIn("*4 · Card approval*\\nNothing reaches your team", home)
-        self.assertEqual(home.count("aidl_send_item"), 0)         # can't start before the cards are approved
+        _answer_policy(self.org)
+        self.assertEqual(self._home().count("aidl_send_item"), 0)  # the first two cards still wait
         _approve_all(self.org)
         home = self._home()
-        self.assertIn("✅  *4 · Card approval*\\nOnboarding cards approved", home)
+        self.assertIn("4 of 5 setup steps done", home)
         self.assertEqual(home.count("aidl_send_item"), 1)         # Start the programme
         update(self.org, flow_started="2026-10-09")
-        self.assertIn("*6 · Licences & awareness cards*", self._home())
+        home = self._home()
+        self.assertIn("*Licences & awareness cards*", home)
+        self.assertIn("aidl_progress_open", home)
 
     def test_start_programme_sends_welcome_and_remind(self):
         from .admin_setup import started
@@ -2456,7 +2474,7 @@ class PopupTimingTests(TestCase):
                 self.client.post("/api/slack/interactions/", body, content_type="application/x-www-form-urlencoded",
                                  HTTP_X_SLACK_REQUEST_TIMESTAMP=ts, HTTP_X_SLACK_SIGNATURE=sig)
         self.assertEqual(order[0], "views.open:aidl_loading")     # before the slow Admin Center data
-        self.assertIn("views.update:aidl_company", order)        # first time: about your company
+        self.assertIn("views.update:aidl_policy_topics", order)  # straight to the policy cards
 
 
 @override_settings(POLICY_QUESTION_SET="classic")  # classic wording
@@ -2610,14 +2628,17 @@ class PolicyCardsSlackTests(TestCase):
         return json.dumps(admin_card_blocks(build_admin_cards_context(self.owner), "home"), ensure_ascii=False)
 
     @override_settings(REGULATORS_PREVIEW=True)
-    def test_first_time_asks_company_then_sends_regulator_card(self):
+    def test_regulators_ask_about_the_company_then_send_the_card(self):
         self._post({"type": "block_actions", "trigger_id": "TR", "channel": {"id": "C42"},
                     "actions": [{"action_id": "aidl_policy_open", "value": "policy"}]})
+        self.assertEqual(_shown_views(self.calls)[-1]["callback_id"], "aidl_policy_topics")  # nothing to answer first
+        self._post({"type": "block_actions", "trigger_id": "TR", "channel": {"id": "C42"},
+                    "actions": [{"action_id": "aidl_regulators_open", "value": "regulators"}]})
         company = _shown_views(self.calls)[-1]
         self.assertEqual(company["callback_id"], "aidl_company")
         resp = self._submit(company, {"countries": {"v": {"selected_options": [{"value": "India"}]}},
                                       "industry": {"v": {"selected_option": {"value": "Banking & financial services"}}}})
-        self.assertEqual(resp["view"]["callback_id"], "aidl_policy_topics")       # then the topics
+        self.assertEqual(resp["view"]["callback_id"], "aidl_regulators_view")     # then the regulators
         dm = json.dumps([b for m, b in self.calls if m == "chat.postMessage"], ensure_ascii=False)
         for name in ("Regulators for Acme", "Data Protection Board of India", "CERT-In", "Reserve Bank of India",
                      "https://www.rbi.org.in", "DRAFT"):
@@ -5039,7 +5060,7 @@ class AupUploadTests(TestCase):
         with patch("requests.get", return_value=download), \
                 patch("api.aup_upload.openai_ai.chat", side_effect=[_model_cards()]):
             resp = self._post({"type": "view_submission", "view": {**view, "state": state}}).json()
-        self.assertIn("writing your 14 cards", json.dumps(resp))
+        self.assertIn("writing your 13 cards", json.dumps(resp))
         up = AupUpload.objects.get(organization_id=str(self.org.pk))
         self.assertEqual(up.status, AupUpload.Status.READY)
         review = aup_upload_slack.review_view(self.org, up)
@@ -5049,7 +5070,7 @@ class AupUploadTests(TestCase):
         resp = self._post({"type": "view_submission", "view": {**review, "state": {"values": {}}}}).json()
         self.assertEqual(resp["response_action"], "update")
         self.assertEqual(resp["view"]["callback_id"], "aidl_policy_sent")
-        self.assertIn("All 14 policy cards from your file", json.dumps(resp["view"]))
+        self.assertIn("All 13 policy cards from your file", json.dumps(resp["view"]))
         up.refresh_from_db()
         self.assertEqual(up.status, AupUpload.Status.PUBLISHED)
 
