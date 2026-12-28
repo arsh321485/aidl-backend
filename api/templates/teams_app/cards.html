@@ -1,77 +1,66 @@
-{% extends "teams_app/base.html" %}
-{% block title %}Approve cards · AIDL{% endblock %}
-{% block body %}
-<section class="box">
-  <h1>📋 {% if full %}Approve cards{% else %}Cards you've been asked to approve{% endif %}</h1>
-  <p style="margin-top:6px"><b>Nothing reaches your team until it's approved.</b> Approved cards go out on schedule. A card that's still waiting is postponed and follows once you approve it.</p>
-  <a class="btn" href="{% url 'teams-app-admin' %}">← Admin Center</a>
-</section>
-
+{% extends "teams_app/screen.html" %}
+{% block title %}Awareness cards · AIDL{% endblock %}
+{% block style %}<style>
+.tpc { list-style:none; margin:10px 0 0; padding:0; border-bottom:2px solid var(--ink); } .tpc > li { border-top:2px solid var(--ink); } .tpc > .tg { background:var(--ink); color:#fff; padding:7px 10px; font-weight:700; margin-top:10px; }
+.th { display:grid; grid-template-columns:36px minmax(0,1.5fr) minmax(0,1fr) 8.5em; gap:12px; align-items:center; padding:7px 0; min-height:50px; color:inherit; text-decoration:none; font-weight:600; line-height:1.3; } .th:hover { background:#fff; } .th[aria-expanded=true] { background:var(--yellow); padding-inline:8px; }
+.th > .n { text-align:right; font-size:14px; } .bar { display:block; height:16px; background:var(--soft); } .bar i { display:block; height:100%; background:var(--yellow); border:2px solid var(--ink); } .th[aria-expanded=true] .bar i { background:var(--ink); }
+.lb { margin:12px 0 14px; padding-left:14px; border-left:8px solid var(--yellow); } .lb > .c { padding:10px 0; border-top:1px solid var(--line); } .lb > .c:first-of-type { border:0; }
+.c .spread { align-items:flex-start; } .tot { display:flex; justify-content:space-between; padding:9px 0; font-weight:700; }
+@media (max-width:640px) { .th { grid-template-columns:36px minmax(0,1fr) auto; } .th > .bar { display:none; } .lb { padding-left:8px; } }
+</style>{% endblock %}
+{% block panel %}
+<h1>{% if full %}Awareness cards{% else %}Cards you've been asked to approve{% endif %}</h1>
+<p>Nothing reaches your team until it's approved. A card that is still waiting is postponed and follows once you approve it.</p>
 {% if full %}
-<section class="box">
-  <h2>Onboarding cards</h2>
-  <p class="muted">Needed before the programme starts.</p>
-  <div class="list">
-  {% for r in onboarding %}
-    <div class="spread"><div>{% if r.status == "approved" %}✅{% else %}⏳{% endif %} <b>{{ r.label }}</b>{% if r.by %} <span class="muted">· approved by {{ r.by }}</span>{% endif %}
-      <details><summary>👁 Preview</summary><img class="card" loading="lazy" src="{{ r.image }}" alt="{{ r.label }}"></details></div>
-      {% if r.status != "approved" %}<form method="post" action="{% url 'teams-app-cards-action' %}">{% csrf_token %}<input type="hidden" name="action" value="approve_onboarding"><input type="hidden" name="value" value="{{ r.item }}"><button class="btn sm ok">✅ Approve</button></form>{% endif %}</div>
-  {% endfor %}
-  </div>
-</section>
+<p style="margin-top:8px"><b>{{ total }} cards</b>, {{ cadence }}. {% if waiting %}{{ waiting }} waiting for you{% else %}All approved{% endif %}{% if skipped %}, {{ skipped }} skipped{% endif %}.</p>
+{% if waiting %}<form method="post" action="{% url 'teams-app-cards-action' %}" class="row top" onsubmit="return confirm('All waiting cards will be sent to your team on schedule.')">{% csrf_token %}<input type="hidden" name="action" value="approve_all"><input type="hidden" name="job" value="{{ job }}"><button class="btn go">Approve all waiting cards</button></form>{% endif %}
+
+<h3 class="sect">Card times</h3>
+<p class="muted">Set each person's shift on the <a href="{% url 'teams-app-team' %}">Team</a> screen.</p>
+<form method="post" action="{% url 'teams-app-times' %}" class="cols" style="margin-top:10px">{% csrf_token %}
+  {% for s in shifts %}<div class="field"><label for="s-{{ s.key }}">{{ s.label }}</label><input id="s-{{ s.key }}" type="time" name="{{ s.key }}" value="{{ s.time }}" required></div>{% endfor %}
+  <div><button class="btn">Save times</button></div></form>
+
+{% if jobs %}<h3 class="sect">Show the cards for</h3>
+<p class="muted">Each job gets its own cards, in its own order.</p>
+<form method="get" class="cols" style="margin-top:10px"><div class="field"><label for="job" class="muted">Job</label><select id="job" name="job"><option value="">Everyone</option>{% for j in jobs %}<option{% if j == job %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div><div><button class="btn">Show</button></div></form>{% endif %}
+
+<h3 class="sect">Cards to be sent, by topic</h3>
+<p class="muted">Choose a topic to see its cards.</p>
 {% endif %}
+<ul class="tpc">
+  {% for t in topics %}
+  {% if t.heading %}<li class="tg">{{ t.heading }}</li>{% endif %}
+  <li id="t-{{ t.code }}">
+    <a class="th" aria-expanded="{% if t.open %}true{% else %}false{% endif %}" href="?{% if not t.open %}topic={{ t.code|urlencode }}&amp;{% endif %}job={{ job|urlencode }}#t-{{ t.code }}"><span class="sq" aria-hidden="true">{{ t.icon }}</span><span>{{ t.title }}</span><span class="bar" aria-hidden="true"><i style="width:{{ t.pct }}%"></i></span><span class="n">{{ t.n }} card{{ t.n|pluralize }}{% if t.waiting %}<br>{{ t.waiting }} waiting{% endif %}</span></a>
+    {% if t.open %}
+    <div class="lb">
+      {% if full and t.waiting %}<div class="row" style="padding-bottom:10px">
+        <form method="post" action="{% url 'teams-app-cards-action' %}">{% csrf_token %}<input type="hidden" name="topic" value="{{ t.code }}"><input type="hidden" name="job" value="{{ job }}"><button class="btn go sm" name="action" value="approve_topic">Approve these {{ t.waiting }}</button></form>
+        {% if admins %}<form method="post" action="{% url 'teams-app-cards-action' %}" class="row">{% csrf_token %}<input type="hidden" name="action" value="assign"><input type="hidden" name="value" value="topic"><input type="hidden" name="topic" value="{{ t.code }}"><input type="hidden" name="job" value="{{ job }}"><select name="to" style="width:auto;min-height:36px;padding:4px 8px" aria-label="Admin">{% for a in admins %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select><button class="btn sm">Ask this admin</button></form>{% endif %}
+      </div>{% endif %}
+      {% for c in t.cards %}
+      <div class="c"><div class="spread"><div style="min-width:0;flex:1 1 220px"><b>{{ c.title }}</b><br><small>{% if c.approval == "approved" %}Approved{% elif c.approval == "skipped" %}Skipped{% else %}Waiting for approval{% endif %}{% if c.swapped_from %}, swapped in{% endif %}{% if c.assignee %}, with {{ c.assignee }}{% endif %}{% if c.rate is not None %}, {{ c.rate }}% acknowledged{% endif %}</small></div>
+        <form method="post" action="{% url 'teams-app-cards-action' %}" class="row" style="flex:none">{% csrf_token %}<input type="hidden" name="value" value="{{ c.no }}"><input type="hidden" name="topic" value="{{ t.code }}"><input type="hidden" name="job" value="{{ job }}">
+          {% if c.approval != "approved" %}<button class="btn sm ok" name="action" value="approve" aria-label="Approve {{ c.title }}">Approve</button>{% endif %}
+          {% if c.approval != "skipped" %}<button class="btn sm" name="action" value="skip" aria-label="Skip {{ c.title }}">Skip</button>{% elif full %}<button class="btn sm" name="action" value="unskip">Undo skip</button>{% endif %}
+          {% if full %}<button class="btn sm" name="action" value="swap" aria-label="Swap {{ c.title }}">Swap</button>{% endif %}</form></div>
+        <details><summary>See the card</summary><img class="card" loading="lazy" style="max-width:560px" src="{{ c.image }}" alt="{{ c.title }}"></details></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </li>
+  {% empty %}<li style="padding:12px 0">No cards here.</li>{% endfor %}
+</ul>
+{% if full %}<div class="tot"><span>Total</span><span>{{ total }} cards</span></div>{% endif %}
 
 {% if paw %}
-<section class="box">
-  <h2>From your AI policy</h2>
-  <p class="muted">General rules as ready-made awareness cards. Approved ones follow each licence; employees press Got it.</p>
-  <div class="list">
-  {% for c in paw %}
-    <div class="spread"><div>{% if c.status == "approved" %}✅{% else %}⏳{% endif %} {{ c.icon }} <b>{{ c.title }}</b>{% if c.assignee %} <span class="muted">· 👤 {{ c.assignee }}</span>{% endif %}
-      <details><summary>👁 Preview</summary><img class="card" loading="lazy" src="{{ c.image }}" alt="{{ c.title }}"></details></div>
-      {% if c.status != "approved" %}<div class="row" style="flex:none"><form method="post" action="{% url 'teams-app-cards-action' %}">{% csrf_token %}<input type="hidden" name="action" value="approve_paw"><input type="hidden" name="value" value="{{ c.id }}"><button class="btn sm ok">✅ Approve</button></form></div>{% endif %}</div>
-  {% endfor %}
-  </div>
-</section>
-{% endif %}
-
-<section class="box">
-  <h2>Awareness cards</h2>
-  {% if full %}
-  <p class="muted">✅ {{ counts.approved }} approved · ⏳ {{ counts.waiting }} waiting · ⏭ {{ counts.skipped }} skipped · {{ counts.total }} in all</p>
-  {% if acks.topics_top %}<p class="muted">🏆 {% for t in acks.topics_top %}{{ t.0 }} {{ t.1 }}%{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-  <div class="row">
-    {% if counts.waiting %}<form method="post" action="{% url 'teams-app-cards-action' %}" onsubmit="return confirm('All {{ counts.waiting }} waiting cards will be sent to your team on schedule.')">{% csrf_token %}<input type="hidden" name="action" value="approve_all"><input type="hidden" name="month" value="{{ month }}"><button class="btn go">✅ Approve all {{ counts.waiting }} waiting</button></form>{% endif %}
-  </div>
-  <h3 style="margin-top:12px">Month {{ month }} of {{ months }}</h3>
-  <div class="row">
-    {% if prev %}<a class="btn sm" href="?month={{ prev }}">← Month {{ prev }}</a>{% endif %}
-    {% if next %}<a class="btn sm" href="?month={{ next }}">Month {{ next }} →</a>{% endif %}
-    {% if waiting_here %}<form method="post" action="{% url 'teams-app-cards-action' %}">{% csrf_token %}<input type="hidden" name="action" value="approve_month"><input type="hidden" name="month" value="{{ month }}"><button class="btn sm ok">✅ Approve month {{ month }}</button></form>
-    {% if admins %}<form method="post" action="{% url 'teams-app-cards-action' %}" class="row">{% csrf_token %}<input type="hidden" name="action" value="assign"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="value" value="month:{{ month }}"><select name="to" style="width:auto" aria-label="Admin">{% for a in admins %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select><button class="btn sm">👤 Ask this admin</button></form>{% endif %}{% endif %}
-  </div>
-  {% endif %}
-  <div class="list" style="margin-top:8px">
-  {% for c in cards %}
-    <div>
-      <div class="spread"><div>{% if c.approval == "approved" %}✅{% elif c.approval == "skipped" %}⏭{% else %}⏳{% endif %} <b>{{ c.position }}. {{ c.title }}</b><br>
-        <span class="muted">{{ c.category }} · {{ c.type }}{% if c.swapped_from %} · 🔄 replaces #{{ c.swapped_from }}{% endif %}{% if c.assignee %} · 👤 {{ c.assignee }}{% endif %}{% if c.rate != None %} · 📘 {{ c.rate }}% acknowledged{% endif %}</span></div>
-        <form method="post" action="{% url 'teams-app-cards-action' %}" class="row" style="flex:none">{% csrf_token %}<input type="hidden" name="value" value="{{ c.no }}"><input type="hidden" name="month" value="{{ month }}">
-          {% if c.approval != "approved" %}<button class="btn sm ok" name="action" value="approve">✅ Approve</button>{% endif %}
-          {% if c.approval != "skipped" %}<button class="btn sm" name="action" value="skip">⏭ Skip</button>{% elif full %}<button class="btn sm" name="action" value="unskip">↩️ Undo skip</button>{% endif %}
-          {% if full %}<button class="btn sm" name="action" value="swap">🔄 Swap</button>{% endif %}
-        </form></div>
-      <details><summary>👁 Preview</summary><img class="card" loading="lazy" src="{{ c.image }}" alt="{{ c.title }}"></details>
-    </div>
-  {% empty %}<div class="muted">No cards here.</div>{% endfor %}
-  </div>
-</section>
-
-{% if full and can.can_policy %}
-<section class="box">
-  <h2>Your AI policy</h2>
-  <p class="muted">{{ policy_sent }} of 14 policy cards approved{% if policy_later %} · {{ policy_later }} scheduled{% endif %}</p>
-  <a class="btn" href="{% url 'teams-app-policy' %}">📌 Add a policy card</a>
-</section>
+<h3 class="sect">From your AI policy</h3>
+<p class="muted">General rules as ready-made awareness cards. Approved ones follow each licence.</p>
+<ul class="ppl">
+  {% for c in paw %}<li><div class="who1"><b>{{ c.title }}</b><small>{% if c.status == "approved" %}Approved{% else %}Waiting for approval{% endif %}{% if c.assignee %}, with {{ c.assignee }}{% endif %}</small>
+    <details><summary>See the card</summary><img class="card" loading="lazy" style="max-width:560px" src="{{ c.image }}" alt="{{ c.title }}"></details></div>
+    {% if c.status != "approved" %}<form method="post" action="{% url 'teams-app-cards-action' %}">{% csrf_token %}<input type="hidden" name="action" value="approve_paw"><input type="hidden" name="value" value="{{ c.id }}"><button class="btn sm ok" aria-label="Approve {{ c.title }}">Approve</button></form>{% endif %}</li>{% endfor %}
+</ul>
 {% endif %}
 {% endblock %}

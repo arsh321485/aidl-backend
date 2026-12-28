@@ -1,0 +1,12 @@
+{% extends "teams_app/screen.html" %}
+{% block title %}Highway Code · AIDL{% endblock %}
+{% block panel %}
+<h1>The Highway Code</h1>
+<p>The second card everyone reads. Five rules for using AI well.</p>
+<div style="max-width:640px;margin-top:18px"><img class="card" src="{{ image }}" alt="The Highway Code"></div>
+<form method="post" class="row top">
+  {% csrf_token %}
+  {% if not approved %}<button class="btn go">Approve this card</button>
+  {% else %}{% if can.can_policy %}<a class="btn go" href="{% url 'teams-app-policy' %}">Next: AI policy</a>{% endif %}<span class="st ok">Approved</span>{% endif %}
+</form>
+{% endblock %}
