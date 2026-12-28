@@ -8,7 +8,7 @@
     "title": "What AI Actually Does",
     "category": "AI Fundamentals & Judgment",
     "type": "Micro-Lesson",
-    "hook": "A language model predicts likely text. It does not look anything up.",
+    "hook": "A language model predicts likely text. On its own, it does not look anything up.",
     "message": "That single fact explains most of the surprises: why it invents citations, why it sounds certain when wrong, and why it can be brilliant on common topics and useless on rare ones. It is pattern completion, not retrieval.",
     "action": "Do this: next time output surprises you, ask whether prediction explains it. It usually does.",
     "local_link": false
@@ -142,7 +142,7 @@
     "title": "What AI Actually Does",
     "category": "AI Fundamentals & Judgment",
     "type": "Micro-Lesson",
-    "hook": "A language model predicts likely text. It does not look anything up.",
+    "hook": "A language model predicts likely text. On its own, it does not look anything up.",
     "message": "That single fact explains most of the surprises: why it invents citations, why it sounds certain when wrong, and why it can be brilliant on common topics and useless on rare ones. It is pattern completion, not retrieval.",
     "action": "Do this: next time output surprises you, ask whether prediction explains it. It usually does.",
     "local_link": false
@@ -562,7 +562,7 @@
    "category": "AI Fundamentals & Judgment",
    "code": "C01",
    "rating": "Core",
-   "hook": "A language model predicts likely text. It does not look anything up.",
+   "hook": "A language model predicts likely text. On its own, it does not look anything up.",
    "message": "That single fact explains most of the surprises: why it invents citations, why it sounds certain when wrong, and why it can be brilliant on common topics and useless on rare ones. It is pattern completion, not retrieval.",
    "action": "Do this: next time output surprises you, ask whether prediction explains it. It usually does.",
    "local_link": false
