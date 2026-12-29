@@ -1,0 +1,73 @@
+{% extends "teams_app/base.html" %}{% load static %}
+{% comment %}
+Google Classroom pages: the shared base in the prototype's look (its fonts, striped cards, steps, progress
+road, stage tiles and stops). Only these pages load it, so Teams, Slack and Moodle keep their own look.
+{% endcomment %}
+{% block head %}
+<style>
+@font-face { font-family:"Bungee"; src:url("{% static 'aidl/fonts/bungee.woff2' %}") format("woff2"); font-display:swap; }
+@font-face { font-family:"Space Grotesk"; src:url("{% static 'aidl/fonts/space-grotesk.woff2' %}") format("woff2"); font-weight:300 700; font-display:swap; }
+:root { --cream:#F3EFE2; --card:#FBF5E3; --soft:#EFE6C8; --disp:"Bungee","Arial Black",sans-serif; --ui:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; }
+body { font-family:var(--ui); font-weight:500; }
+[hidden] { display:none !important; }
+:focus-visible { outline:3px solid #1264A3; outline-offset:2px; }
+header.top b { font:400 15px/1.2 var(--disp); }
+h1, .box h2 { font-family:var(--disp); font-weight:400; line-height:1.15; text-wrap:balance; overflow-wrap:anywhere; }
+h1 { font-size:clamp(21px,3.6vw,26px); }
+.box h2 { font-size:18px; margin-bottom:8px; }
+.box { background:var(--card); box-shadow:none; }
+.box.flat { border-width:3px; background:#fff; }
+.box:not(.flat) { position:relative; padding-top:30px; }
+.box:not(.flat)::before { content:""; position:absolute; inset:0 0 auto; height:12px; background:repeating-linear-gradient(120deg,var(--ink) 0 16px,var(--yellow) 16px 32px); }
+.box.done, .box.flat.done { background:#EAF8EF; }
+.btn { min-height:44px; display:inline-flex; align-items:center; gap:6px; font-size:15px; font-weight:700; }
+.btn.sm { min-height:36px; font-size:14px; }
+.btn.go, .btn.ok { box-shadow:none; }
+.btn:not(:disabled):hover { background:#FFFBE9; }
+.btn.go:not(:disabled):hover { background:#FFDB4D; }
+.btn.ok:not(:disabled):hover { background:#52D584; }
+.btn:disabled { background:#ECEAE4; border-color:#CFCBBD; color:#6A6754; cursor:not-allowed; }
+.list > * { border-top:2px solid var(--ink); }
+.pill { font-family:var(--ui); font-weight:700; background:#fff; vertical-align:middle; }
+th { font-weight:700; border-bottom:3px solid var(--ink); }
+/* setup steps */
+.gc-steps { list-style:none; margin:16px 0 0; padding:0; border-top:3px solid var(--ink); }
+.gc-steps li { display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:12px; align-items:center; padding:11px 0; border-bottom:2px solid var(--ink); }
+.gc-steps b, .gc-steps small { display:block; line-height:1.35; }
+.gc-steps small { font-size:14px; color:var(--muted); }
+.gc-dm { width:30px; height:30px; margin:7px; transform:rotate(45deg); background:#fff; border:3px solid var(--ink); display:grid; place-items:center; }
+.gc-dm span { transform:rotate(-45deg); font:400 14px/1 var(--disp); }
+.gc-dm.on { background:var(--green); } .gc-dm.nx { background:var(--yellow); }
+.gc-st { font-weight:700; font-size:14px; padding:3px 10px; border:2px solid var(--ink); background:#fff; white-space:nowrap; }
+.gc-st.ok { background:var(--green); } .gc-st.nx { background:var(--yellow); }
+/* the road: how many hold a licence */
+.gc-trip { position:relative; height:64px; margin:16px 0; background:#2B2A24; border:3px solid var(--ink); overflow:hidden; }
+.gc-trip::before { content:""; position:absolute; inset:auto 0 14px; height:5px; background:repeating-linear-gradient(90deg,#fff 0 30px,transparent 30px 52px); }
+.gc-trip::after { content:""; position:absolute; inset:0 0 0 auto; width:56px; background:repeating-conic-gradient(#fff 0 25%,var(--ink) 0 50%) 0 0/20px 20px; }
+.gc-trip i { position:absolute; bottom:8px; width:92px; z-index:1; } .gc-trip svg { display:block; width:100%; }
+.gc-trip b { position:absolute; right:68px; top:5px; font:400 22px/1 var(--disp); color:var(--yellow); }
+.gc-trip b.lf { right:auto; left:12px; }
+/* stage tiles */
+.gc-stg { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:8px; margin-top:14px; }
+.gc-stg button { display:flex; flex-direction:column; gap:5px; text-align:left; padding:12px; background:#fff; border:3px solid var(--ink); color:var(--ink); font:inherit; line-height:1.25; cursor:pointer; }
+.gc-stg button:hover { background:#FFFBE9; }
+.gc-stg strong { font:400 30px/1 var(--disp); } .gc-stg span { font-weight:700; font-size:15px; flex:1; }
+.gc-stg i { display:block; height:12px; background:var(--soft); border:2px solid var(--ink); }
+.gc-stg u { display:block; height:100%; background:var(--yellow); }
+.gc-stg .s-licensed u { background:var(--green); } .gc-stg .s-expired u { background:var(--red); } .gc-stg .s-on_hold u { background:#FF8A00; }
+.gc-stg [aria-pressed=true] { background:var(--ink); color:#fff; } .gc-stg [aria-pressed=true] i { background:#55523F; border-color:#fff; }
+/* the student's stops */
+.gc-stops { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border:3px solid var(--ink); background:#fff; }
+.gc-stops li { display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 6px; text-align:center; border-left:2px solid var(--ink); line-height:1.2; }
+.gc-stops li:first-child { border-left:0; }
+.gc-stops i { font-style:normal; width:38px; height:38px; display:grid; place-items:center; font:400 16px/1 var(--disp); background:var(--soft); border:2px solid var(--ink); }
+.gc-stops b { font-size:14px; } .gc-stops small { font-size:13px; color:var(--muted); }
+.gc-stops .open { background:#FFF6CC; } .gc-stops .open i { background:var(--yellow); } .gc-stops .ok i { background:var(--green); }
+@media (max-width:640px) {
+  .gc-steps li { grid-template-columns:44px minmax(0,1fr); } .gc-steps li > :last-child { grid-column:2; justify-self:start; }
+  .gc-stops { grid-template-columns:minmax(0,1fr); }
+  .gc-stops li { flex-direction:row; text-align:left; border-left:0; border-top:2px solid var(--ink); padding:8px 10px; }
+  .gc-stops li:first-child { border-top:0; } .gc-stops b { flex:1; }
+}
+</style>
+{% endblock %}

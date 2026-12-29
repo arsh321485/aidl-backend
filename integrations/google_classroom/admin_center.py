@@ -69,7 +69,18 @@ def home(org: Organization, user: AIDLUser) -> dict:
     from api.slack_cards import light_admin_context
 
     perms = light_admin_context(user)
+    step_list = [
+        {"title": "School details", "text": "Your school's name and about how many students.", "done": steps["details"]},
+        {"title": "Your AI policy", "text": "AIDL has written it. Check it and use it.", "done": steps["policy"]},
+        {"title": "Programme started", "text": "Starts by itself once your AI policy is in use.", "done": steps["started"]},
+        {"title": "Your students", "text": "Invite them to the AIDL class. They get their cards when they join.",
+         "done": members > 0},
+    ]
+    following = next((s for s in step_list if not s["done"]), None)
+    if following:
+        following["next"] = True
     return {
+        "step_list": step_list, "all_done": following is None, "licensed_pct": _pct(licensed, members),
         "policy_approved": len(pc.statuses(org)), "upload_allowed": aup_upload.can_upload(org),
         "company_set": bool(aup_store.company(org)), "logo_allowed": org.plan in ("basic", "enterprise"),
         "can_policy": perms["can_policy"], "can_apps": perms["can_apps"],
@@ -80,6 +91,22 @@ def home(org: Organization, user: AIDLUser) -> dict:
         "aidl_class": aidl_class_info(org),
         "limits": plan_limits.summary(org),
     }
+
+
+def _pct(part: int, whole: int) -> int:
+    return round(100 * part / whole) if whole else 0
+
+
+# The team page's tiles, in the order of a student's journey. A tile with nobody in it shows only for the first three.
+STAGES = (("not_started", "Not started"), ("in_progress", "On the way"), ("licensed", "Licensed"),
+          ("waiting_seat", "Waiting for a seat"), ("on_hold", "On hold"), ("renewing", "Renewing"),
+          ("expired", "Expired"))
+
+
+def _stage(row: dict) -> str:
+    if row.get("licence_state") in ("renewing", "expired"):
+        return row["licence_state"]
+    return "licensed" if row["status"] == "legacy" else row["status"]
 
 
 def aidl_class_info(org: Organization) -> dict:
@@ -109,6 +136,13 @@ def team(org: Organization) -> dict:
     # "licensed" = licences that are valid and need nothing: renewing and expired are counted apart
     data["licensed"] = max(0, data.get("licensed", 0) - data["renewing"] - data["expired"])
     data["rows"].sort(key=lambda r: {"expired": 0, "renewing": 1}.get(r.get("licence_state"), 2))
+    for row in data["rows"]:
+        row["stage"] = _stage(row)
+    total = len(data["rows"])
+    counts = {key: sum(1 for r in data["rows"] if r["stage"] == key) for key, _label in STAGES}
+    data["stages"] = [{"key": key, "label": label, "n": counts[key], "pct": _pct(counts[key], total)}
+                      for i, (key, label) in enumerate(STAGES) if counts[key] or i < 3]
+    data["licensed_pct"] = _pct(counts["licensed"], total)
     data["plan"] = usage(org)
     data["unlimited"] = plan_limits.summary(org)["students_limit"] is None  # Advanced
     return data

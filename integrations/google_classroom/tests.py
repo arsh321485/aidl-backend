@@ -1950,6 +1950,33 @@ class GoogleClassroomAdminCenter(GoogleClassroomLearners):
         Organization.objects.update(plan="enterprise")
         self.assertContains(self.client.get("/api/google-classroom/admin/team/"), "/ unlimited seats")
 
+    def test_pages_use_the_classroom_look_with_steps_road_and_stage_tiles(self):
+        self._school()
+        home = self.client.get("/api/google-classroom/admin/")
+        self.assertTemplateUsed(home, "google_classroom/base.html")
+        self.assertEqual([s["title"] for s in home.context["step_list"]],
+                         ["School details", "Your AI policy", "Programme started", "Your students"])
+        self.assertContains(home, 'aria-label="0% hold a licence"')
+        team = self.client.get("/api/google-classroom/admin/team/")
+        self.assertEqual({s["key"]: s["n"] for s in team.context["stages"]},
+                         {"not_started": len(team.context["rows"]), "in_progress": 0, "licensed": 0})
+        self.assertContains(team, '<tr data-stage="not_started">')
+
+    def test_the_students_stops_follow_their_stage(self):
+        from .views import _stops
+
+        def states(user, stage):
+            return [s["text"] for s in _stops(user, stage)]
+
+        user = AIDLUser()
+        self.assertEqual(states(user, "traffic_light"), ["Now", "Later", "Later", "Later", "Later"])
+        self.assertEqual(states(user, "policy"), ["Done", "Done", "Now", "Later", "Later"])
+        self.assertEqual(states(user, "licence"), ["Done", "Done", "Done", "Waiting", "Later"])  # no free seat
+        user.licence_issued = True
+        self.assertEqual(states(user, "licence"), ["Done", "Done", "Done", "Now", "Later"])
+        user.avatar_data = "x"
+        self.assertEqual(states(user, "licence"), ["Done"] * 5)
+
     def test_not_signed_in_goes_to_google(self):
         resp = self.client.get("/api/google-classroom/admin/team/")
         self.assertRedirects(resp, "/api/google-classroom/learn/", fetch_redirect_response=False)

@@ -1,10 +1,16 @@
-{% extends "teams_app/base.html" %}
+{% extends "google_classroom/base.html" %}
 {% block title %}My AI Driving Licence · AIDL{% endblock %}
 {% block body %}
 <style>
 .spin { width:34px; height:34px; border:4px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin 1s linear infinite; flex:none; }
 @keyframes spin { to { transform:rotate(360deg); } }
 </style>
+{% if stops %}
+<ol class="gc-stops" aria-label="Your drive to the licence">
+  {% for s in stops %}<li{% if s.state %} class="{{ s.state }}"{% endif %}><i aria-hidden="true">{{ s.n }}</i><b>{{ s.label }}</b><small>{{ s.text }}</small></li>
+  {% endfor %}
+</ol>
+{% endif %}
 {% if checking %}
 <section class="box flat" id="checking" role="status">
   <div class="row" style="flex-wrap:nowrap">

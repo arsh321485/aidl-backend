@@ -536,9 +536,30 @@ def learn(request):
     if checking:
         learners.sync_soon(org)
     return render(request, "google_classroom/learner.html", {
-        **ctx, "person": user, "org": org, "user": None, "course": "", "checking": checking,
+        **ctx, "stops": [] if checking else _stops(user, ctx["stage"], bool(ctx.get("waiting"))), "person": user, "org": org, "user": None, "course": "", "checking": checking,
         "since": opened, "class_link": (aidl_class.classwork_url(row) or row.link) if checking else "",
         "notice": request.GET.get("notice", "")[:300]})
+
+
+STOPS = (("traffic_light", "Traffic Light Check"), ("highway_code", "Highway Code"), ("policy", "AI policy"),
+         ("avatar", "Your avatar"), ("licence", "Your licence"))
+
+
+def _stops(user: AIDLUser, stage: str, waiting: bool = False) -> list[dict]:
+    """The strip on top of the student's page: each stop is done, open (the one to do now) or still to come.
+    Every card done (stage "licence"): the licence first needs a free seat, then the avatar that goes on it."""
+    keys = [key for key, _label in STOPS]
+    if stage == "licence":
+        done = set(keys[:3]) | ({"avatar"} if user.avatar_data else set())
+        if user.licence_issued and user.avatar_data:
+            done.add("licence")
+        waiting = waiting or not user.licence_issued
+    else:
+        done = set(keys[:keys.index(stage)]) if stage in keys[:3] else set()
+    now = next((key for key in keys if key not in done), "")
+    return [{"n": n, "label": label, "state": "ok" if key in done else "open" if key == now else "",
+             "text": "Done" if key in done else "Later" if key != now else "Waiting" if waiting else "Now"}
+            for n, (key, label) in enumerate(STOPS, 1)]
 
 
 @never_cache

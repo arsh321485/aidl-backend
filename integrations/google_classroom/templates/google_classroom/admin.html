@@ -1,4 +1,4 @@
-{% extends "teams_app/base.html" %}
+{% extends "google_classroom/base.html" %}
 {% block title %}Admin Center · AIDL{% endblock %}
 {% block body %}
 {% with tab="home" %}{% include "google_classroom/_nav.html" %}{% endwith %}
@@ -40,6 +40,18 @@
 </section>
 {% endif %}
 
+{% if not focus_step %}
+<section class="box flat">
+  <h2>{% if all_done %}Setup done{% else %}Set up your school{% endif %}</h2>
+  <ol class="gc-steps">
+    {% for s in step_list %}<li><span class="gc-dm{% if s.done %} on{% elif s.next %} nx{% endif %}" aria-hidden="true"><span>{{ forloop.counter }}</span></span>
+      <div><b>{{ s.title }}</b><small>{{ s.text }}</small></div>
+      <span class="gc-st{% if s.done %} ok{% elif s.next %} nx{% endif %}">{% if s.done %}Done{% elif s.next %}Next{% else %}To do{% endif %}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
 {% if not steps.policy %}
 <section class="box flat">
   <h2>👉 One step left: your AI policy</h2>
@@ -51,6 +63,7 @@
 {% if not focus_step %}
 <section class="box flat{% if steps.started %} done{% endif %}">
   <h2>{% if steps.started %}✅ Programme running{% else %}Programme{% endif %}</h2>
+  {% if members %}{% include "google_classroom/_trip.html" with pct=licensed_pct %}{% endif %}
   <p><b>{{ members }}</b> learner{{ members|pluralize }} in AIDL · <b>{{ licensed }}</b> licensed{% if renewing %} · <b>{{ renewing }}</b> renewing{% endif %}{% if expired %} · <b style="color:#C5221F">{{ expired }}</b> expired{% endif %}{% if renewing or expired %} · <a href="{% url 'google-classroom-admin-team' %}">see who</a>{% endif %}</p>
   <p class="muted">{% if steps.started %}Students get their cards as soon as they join the AIDL class. Teachers have nothing to do: just tell your students about AIDL.{% else %}It starts by itself once your AI policy is in use.{% endif %}</p>
 </section>
