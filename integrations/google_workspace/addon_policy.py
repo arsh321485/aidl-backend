@@ -92,7 +92,7 @@ def section(user: AIDLUser, org: Organization) -> list:
             ui._muted("Upgrade to give your team the full AI policy."),
             ui._muted(names),
             ui._muted("Paid plans also turn your own policy file into cards."),
-            ui._buttons(ui._button("⭐ See plans", url=ui._plans_link(user))),
+            ui._buttons(ui._button("⭐ See plans", "open", v="plan")),
         ]
     if aup_upload.can_upload(org) and not _has_policy_file(org):
         rows += [ui._divider(),

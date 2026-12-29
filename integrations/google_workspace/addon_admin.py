@@ -158,7 +158,9 @@ def _cards(user, org):
 
 
 def _plan(user, org):
-    return "Your plan", [ui._section(ui._plan_rows(user, org))]
+    from . import addon_plan
+
+    return "Your plan", addon_plan.view(user, org)
 
 
 def _people(team: list[dict], remind: bool) -> list[dict]:

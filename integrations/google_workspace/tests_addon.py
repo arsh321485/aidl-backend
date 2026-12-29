@@ -581,6 +581,32 @@ class GmailAddonTests(TestCase):
         self.assertEqual(resp, {"requesting_google_scopes": {
             "scopes": ["https://www.googleapis.com/auth/admin.directory.user.readonly"]}})  # Google asks to allow
 
+    @override_settings(PLAN_PRICES={"trial": "Free", "basic": "$6 per user / year", "enterprise": "$12 per user / year"})
+    def test_plan_card_shows_every_plan_its_price_and_the_cost(self, *_):
+        self._admin()
+        text = json.dumps(self._open("plan"), ensure_ascii=False)
+        for words in ("$6 per user / year", "$12 per user / year", "Choose Basic", "Choose Advanced", "Your plan",
+                      "2 of the 14 policy cards", "All 14 policy cards", "104 awareness cards a year, 2 a week",
+                      "208 awareness cards a year, 4 a week"):
+            self.assertIn(words, text)
+        text = json.dumps(self._do("plan_cost", form={"people": ["1,200"]})[0], ensure_ascii=False)
+        self.assertIn("Basic $7,200</b> or <b>Advanced $14,400</b> a year for 1,200 people", text)
+        self.assertIn("a year for 25 people", json.dumps(self._do("plan_cost", form={"people": ["abc"]})[0]))
+        card = self._do("plan_choose", plan="enterprise")[0]
+        self.assertEqual(card["header"]["title"], "Choose Advanced")
+        self.assertIn("For your team of 1, that is <b>$12 a year", json.dumps(card))
+        Organization.objects.update(plan="enterprise")  # no smaller plan from here
+        self.assertNotIn("Choose Basic", json.dumps(self._open("plan")))
+        self.assertEqual(self._do("plan_choose", plan="basic")[0]["header"]["title"], "Your plan")
+
+    @override_settings(PLAN_PRICES={"trial": "Free", "basic": "", "enterprise": ""})
+    def test_plan_card_without_prices_has_no_cost_calculator(self, *_):
+        self._admin()
+        text = json.dumps(self._open("plan"))
+        self.assertIn("Price on request", text)
+        self.assertNotIn("Work out the cost", text)
+        self.assertNotIn("that is", json.dumps(self._do("plan_choose", plan="basic")[0]))
+
     def test_plan_is_called_advanced_and_paid_plans_open_all_topics(self, *_):
         from . import addon_policy
 

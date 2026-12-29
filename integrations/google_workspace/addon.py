@@ -298,7 +298,7 @@ def plan_label(org: Organization) -> str:
 
 
 def _plan_rows(user: AIDLUser, org: Organization) -> list:
-    """The plan and its licence seats. Paying happens on AIDL's plans page (not possible inside Gmail)."""
+    """The plan and its licence seats (the rest of the "Your plan" card is in addon_plan)."""
     from api import trial
     from api.licensing import seats_left
     from api.plans import user_limit
@@ -314,8 +314,6 @@ def _plan_rows(user: AIDLUser, org: Organization) -> list:
         rows.append(_item(f"🪪 {used} of {limit} used", _bar(used, limit), AMBER if used >= limit else GREEN,
                           top="LICENCES"))
     rows = _listed(rows)
-    rows.append(_buttons(_button("⬆️ See plans & upgrade", url=_plans_link(user), filled=True)))
-    rows.append(_muted("Payment opens AIDL's secure plans page in a new tab."))
     return rows
 
 
@@ -690,7 +688,8 @@ def message(request):
 WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "weekly_skip", "weekly_unskip",
                 "weekly_approve_month", "weekly_approve_all"}
 ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_check", "policy_publish", "allow_message",
-              "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside", "open", "start", "invite", "remind"}
+              "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside", "open", "start", "invite", "remind",
+              "plan_choose", "plan_cost"}
 
 
 def _view(event: dict, user: AIDLUser, org: Organization, name: str, notice: str = "") -> JsonResponse:
@@ -713,6 +712,17 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         if p.get("back"):  # e.g. from a policy topic: its card again, not one more on top
             return _view(event, user, org, name)
         return _navigate({"pushCard": addon_admin.view(name, user, org)})
+    if do == "plan_choose":
+        from . import addon_plan
+
+        card = addon_plan.choose_card(user, org, p.get("plan", ""))
+        return _navigate({"pushCard": card}) if card else _view(event, user, org, "plan")
+    if do == "plan_cost":
+        from . import addon_plan
+
+        back = _section([_buttons(_button("← Back", "home"))])
+        return _navigate({"updateCard": _card("Your plan", f"{org.name} · Admin",
+                                              addon_plan.view(user, org, p.get("people", "")) + [back])})
     if do == "start":
         notice = ops.setup(user, org, {"action": "start"})
         org.refresh_from_db()
