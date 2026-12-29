@@ -45,7 +45,7 @@ from api.models import AIDLUser
 from api.org_service import get_organization_for_user
 from integrations.moodle import flow
 
-from . import accounts, google_auth, links, mail, ops, progress, session
+from . import accounts, addon_licence, google_auth, links, mail, ops, progress, session
 from .google_auth import GoogleError
 
 logger = logging.getLogger(__name__)
@@ -241,6 +241,10 @@ def home(request):
     if "blocked" in learner:
         return _message(request, *learner["blocked"], org=org)
     learner["renewal"] = ops.renewal(user, org, learner)
+    if addon_licence.is_provisional(user) and learner.get("stage") == "traffic_light" and not learner.get("welcome"):
+        from .addon import _licence_picture
+
+        learner["provisional"] = _licence_picture(user, org, provisional=True)
     return render(request, "google_workspace/learner.html", {**ctx, **_cards_here(learner)})
 
 

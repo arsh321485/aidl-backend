@@ -73,6 +73,8 @@ def _member_row(user: AIDLUser, org: Organization, started: bool, sent: dict) ->
 
         left = len(aup_store.pending_points(user, org))
         label += f" · {left} point{'' if left == 1 else 's'} left"
+    if user.avatar_data:
+        label += " · provisional licence"
     member = sent.get(str(user.pk))
     reminded = _recent(member.reminded_at) if member else False
     return {**row, "status": label, "tone": tone, "order": 0, "step": step,

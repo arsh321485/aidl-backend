@@ -320,12 +320,13 @@ class GoogleWorkspaceTests(TestCase):
         self.assertIn("already in another company", notice)
         self.assertEqual(self._subjects("zoe@other.com"), ["AIDL Admin Center · other.com"])  # no invite
 
-    def test_one_step_at_a_time_policy_before_the_traffic_light(self, *_):
+    def test_one_step_at_a_time_the_policy_comes_last(self, *_):
         from .ops import one_step
 
-        both = {"policy": [{"n": 1}], "traffic": "t.png", "waiting": False}
-        self.assertEqual(one_step(dict(both)), {"policy": [{"n": 1}]})  # the policy cards first
-        self.assertEqual(one_step({"policy": [], "traffic": "t.png"})["traffic"], "t.png")  # then the next card
+        for stage in ("traffic_light", "highway_code"):
+            ctx = one_step({"stage": stage, "policy": [{"n": 1}], "traffic": "t.png"})
+            self.assertEqual((ctx["policy"], ctx["traffic"]), ([], "t.png"))
+        self.assertEqual(one_step({"stage": "policy", "policy": [{"n": 1}]})["policy"], [{"n": 1}])
 
     def test_learners_cant_invite(self, *_):
         self._callback(person())
@@ -346,15 +347,15 @@ class GoogleWorkspaceTests(TestCase):
 
         resp = self.client.post("/api/google-workspace/action/", {"action": "start"}, follow=True)
         self.assertContains(resp, "Your next step is in your Gmail")
-        cards = self.client.get("/api/google-workspace/").context["policy"]
-        if cards:  # the company's AI policy cards come first, when it has some
-            self.assertEqual(self._subjects("ben@acme.com")[-1], "📜 Your AI policy cards")
-        for c in cards:
-            self.client.post("/api/google-workspace/action/", {"action": "agree", "n": c["n"], "version": c["version"]})
         self.assertEqual(self._subjects("ben@acme.com")[-1], "🚦 Your Traffic Light Check")
         self.client.post("/api/google-workspace/action/", {"action": "traffic_light"})
         self.assertEqual(self._subjects("ben@acme.com")[-1], "📖 Your Highway Code")
         self.client.post("/api/google-workspace/action/", {"action": "highway_code"})
+        cards = self.client.get("/api/google-workspace/").context["policy"]
+        if cards:  # the company's AI policy cards come last, when it has some
+            self.assertEqual(self._subjects("ben@acme.com")[-1], "📜 Your AI policy cards")
+        for c in cards:
+            self.client.post("/api/google-workspace/action/", {"action": "agree", "n": c["n"], "version": c["version"]})
         self.assertEqual(self._subjects("ben@acme.com")[-1], "🎨 One last step: your licence avatar")
 
         ben.refresh_from_db()

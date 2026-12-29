@@ -89,7 +89,12 @@ class GmailAddonTests(TestCase):
                                 content_type="application/json")
         self.assertEqual(resp.status_code, 200, resp.content)
         action = resp.json()["renderActions"]["action"]
-        return action["navigations"][0]["updateCard"], action.get("notification", {}).get("text", "")
+        shown = action["navigations"][-1]  # what is on screen after the click
+        return shown.get("updateCard") or shown["pushCard"], action.get("notification", {}).get("text", "")
+
+    def _open(self, name, **kw):
+        """A card the Admin Center's first card opens: policy, team, start, progress, cards, plan."""
+        return self._do("open", v=name, **kw)[0]
 
     def _card(self, resp):
         self.assertEqual(resp.status_code, 200, resp.content)
@@ -102,6 +107,14 @@ class GmailAddonTests(TestCase):
 
         sign_in(GoogleProfile(sub="1", email="asha@acme.com", email_verified=True, hd="acme.com",
                               first_name="Asha", last_name="Rao", full_name="Asha Rao", picture=""))
+
+    def _got_it(self, card):
+        return next(b for b in _buttons_of(card) if b["text"].startswith("Got it. Next"))
+
+    def _state(self, card):
+        """The avatar choices the picker card carries in its buttons."""
+        grid = next(w["grid"] for s in card["sections"] for w in s["widgets"] if "grid" in w)
+        return next(p["value"] for p in grid["onClick"]["action"]["parameters"] if p["key"] == "a")
 
     # ---------- who may call ----------
 
@@ -140,9 +153,10 @@ class GmailAddonTests(TestCase):
         self.assertIn(ACTION, text)  # buttons call back into AIDL
         self.assertIn("Your AI policy", text)
         self.assertIn("Your plan", text)
-        self.assertIn("See plans", text)
+        self.assertIn("See plans", json.dumps(self._open("plan")))
+
         def plans_url():
-            card = self._card(self._home())
+            card = self._open("plan")
             return next(b for s in card["sections"] for w in s["widgets"]
                         for b in w.get("buttonList", {}).get("buttons", [])
                         if "See plans" in b["text"])["onClick"]["openLink"]["url"]
@@ -159,7 +173,7 @@ class GmailAddonTests(TestCase):
         for item in ("traffic_light", "highway_code"):
             self._do("approve", item=item)
         card, notice = self._do("start")
-        self.assertIn("Started", json.dumps(card))
+        self.assertIn("Running", json.dumps(card))
         self.assertIn("🚀 AIDL is running at acme.com", [m.subject for m in outbox.outbox])
 
         card, notice = self._do("invite", form={"emails": "ben@acme.com, spy@other.com"})
@@ -182,7 +196,8 @@ class GmailAddonTests(TestCase):
         action = resp.json()["renderActions"]["action"]
         self.assertIn("Invited 1 person", action["notification"]["text"])
         self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back to the Admin Center
-        self.assertIn("outside the company", json.dumps(action["navigations"][1]["updateCard"], ensure_ascii=False))
+        self.assertIn("2 people added", json.dumps(action["navigations"][1]["updateCard"]))
+        self.assertIn("outside the company", json.dumps(action["navigations"][2]["pushCard"], ensure_ascii=False))
 
     def test_a_colleague_without_a_name_in_gmails_token_gets_it_from_google(self, *_):
         """Gmail's token carries no name without the userinfo.profile scope; the licence needs one."""
@@ -204,7 +219,7 @@ class GmailAddonTests(TestCase):
         self._admin()
         card = self._card(self._home())
         text = json.dumps(card, ensure_ascii=False)
-        self.assertIn("See card", text)
+        self.assertIn('"card_preview"', text)
         self.assertNotIn('"value": "approve"', text)  # no approving a card unseen
 
         def post(do, email="asha@acme.com", sub="1", **params):
@@ -220,8 +235,15 @@ class GmailAddonTests(TestCase):
         self.assertTrue(any("image" in w for s in preview["sections"] for w in s["widgets"]))  # the card itself
         self.assertIn('"card_approve"', text)
         self.assertIn('"home"', text)  # ← Back
-        self.assertIn("Open full size", text)  # the panel is narrow: the card opens big in its own window
-        self.assertIn("/api/cards/traffic_light/", text)
+        for words in ("Red: stop", "Amber: caution", "Green: go", "Passwords, PINs and sign-in codes"):
+            self.assertIn(words, text)
+        pictures = [w["image"]["imageUrl"] for s in preview["sections"] for w in s["widgets"] if "image" in w]
+        self.assertEqual(len(set(pictures)), 3)  # one signal for each light
+        self.assertTrue(all(p.startswith("data:image/png;base64,") for p in pictures))
+
+        highway = json.dumps(post("card_preview", item="highway_code"), ensure_ascii=False)
+        self.assertIn("Open full size", highway)  # the panel is narrow: the card opens big in its own window
+        self.assertIn("/api/cards/highway_code/", highway)
 
         action = post("card_approve", item="traffic_light")
         self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back on the Admin Center
@@ -250,8 +272,8 @@ class GmailAddonTests(TestCase):
         card = self._card(self._home(**ben))  # joins the company as a learner
         self.assertIn("welcome", card["header"]["title"])
         self.assertEqual(AIDLUser.objects.get(email="ben@acme.com").role, "learner")
-        self.assertIn("Let's go", json.dumps(card))
-        self.assertNotIn("Create my avatar", json.dumps(card))  # the avatar comes after the last card
+        self.assertEqual([b["text"] for b in _buttons_of(card)], ["Create my licence", "Read the rules first"])
+        # Ben reads the rules first: his avatar then comes after the last card
 
         card, _ = self._do("start_learning", **ben)
         for _ in range(20):  # the company's policy cards (if any), then the two starter cards
@@ -262,7 +284,9 @@ class GmailAddonTests(TestCase):
                 p = {x["key"]: x["value"] for x in params if x["key"] != "do"}
                 card, _ = self._do("agree", **ben, **p)
             elif '"traffic_light"' in text:
-                card, _ = self._do("traffic_light", **ben)
+                self.assertTrue(self._got_it(card)["disabled"])  # the quick check comes first
+                card, _ = self._do("traffic_answer", form={"light_answer": "1"}, **ben)
+                card, _ = self._do("traffic_light", answer="1", **ben)
             elif '"highway_code"' in text:
                 card, _ = self._do("highway_code", **ben)
             else:
@@ -272,15 +296,19 @@ class GmailAddonTests(TestCase):
         self.assertIn("One last step", json.dumps(card))  # the avatar, then the licence
         self.assertIn("We also email your licence to you", json.dumps(card))
         self.assertIn("Create my avatar", json.dumps(card))
-        self.assertIn("Refresh to get my licence", json.dumps(card))
-        avatar_button = next(b for s in card["sections"] for w in s["widgets"]
-                             for b in w.get("buttonList", {}).get("buttons", []) if "Create my avatar" in b["text"])
+        with mock.patch("integrations.google_workspace.addon_avatar.available", return_value=False):
+            card, _ = self._do("refresh", **ben)  # a server that can't draw avatars: the website's page instead
+        avatar_button = next(b for b in _buttons_of(card) if "Create my avatar" in b["text"])
         # Continue closes the avatar window and the panel redraws itself with the licence
         self.assertEqual(avatar_button["onClick"]["openLink"]["onClose"], "RELOAD")
         self.assertEqual(avatar_button["onClick"]["openLink"]["openAs"], "OVERLAY")
-        user.avatar_data = "iVBORw0KGgo="
-        user.save(update_fields=["avatar_data"])
-        card, _ = self._do("refresh", **ben)
+
+        card, _ = self._do("avatar_open", **ben)
+        self.assertEqual(card["header"]["title"], "Pick your licence avatar")
+        card, notice = self._do("avatar_save", a=self._state(card), **ben)  # back on the first card
+        self.assertIn("on your licence", notice)
+        user.refresh_from_db()
+        self.assertTrue(user.avatar_data)
         self.assertIn("Your licence", json.dumps(card))
         self.assertNotIn("Create my avatar", json.dumps(card))  # made once: never offered again
         self.assertIn(user.licence_number, json.dumps(card))
@@ -338,7 +366,7 @@ class GmailAddonTests(TestCase):
         real = __import__("integrations.moodle.flow", fromlist=["learner_context"]).learner_context
 
         def context(user, org):
-            return {**real(user, org), "welcome": False, "policy": cards}
+            return {**real(user, org), "welcome": False, "stage": "policy", "policy": cards}
 
         with mock.patch("integrations.moodle.flow.learner_context", side_effect=context):
             card, _ = self._do("refresh", **ben)
@@ -388,7 +416,7 @@ class GmailAddonTests(TestCase):
         real = __import__("integrations.moodle.flow", fromlist=["learner_context"]).learner_context
 
         def context(u, o):
-            return {**real(u, o), "welcome": False, "policy": cards}
+            return {**real(u, o), "welcome": False, "stage": "policy", "policy": cards}
 
         with mock.patch("integrations.moodle.flow.learner_context", side_effect=context):
             text = json.dumps(self._do("refresh", **ben)[0], ensure_ascii=False)
@@ -459,7 +487,8 @@ class GmailAddonTests(TestCase):
 
         self._admin()
         org = Organization.objects.get()  # on the Trial: 2 topics (no Data Classification)
-        text = json.dumps(self._card(self._home()), ensure_ascii=False)
+        self.assertIn("0 of 2 cards approved on the Trial", json.dumps(self._card(self._home())))
+        text = json.dumps(self._open("policy"), ensure_ascii=False)
         self.assertIn("Not added yet", text)
         self.assertIn("0 of 2</b> topics in your policy", text)
         self.assertIn("Unlock with a paid plan</b> · 12 more topics", text)  # locked ones in one short block
@@ -533,7 +562,7 @@ class GmailAddonTests(TestCase):
         self._admin()
         self._home(email="ben@acme.com", sub="2")  # Ben is already in AIDL
         users = {"users": [{"primaryEmail": e} for e in ("ben@acme.com", "carla@acme.com", "dev@acme.com")]}
-        self.assertTrue(any(b["text"].startswith("✉️ Invite everyone") for b in _buttons_of(self._card(self._home()))))
+        self.assertTrue(any(b["text"].startswith("✉️ Invite everyone") for b in _buttons_of(self._open("team"))))
         outbox.outbox.clear()
         with mock.patch("integrations.google_workspace.google_api.requests.get", return_value=_resp(200, users)):
             nav = self._raw("dir_invite_all")["renderActions"]["action"]
@@ -560,7 +589,8 @@ class GmailAddonTests(TestCase):
         self._admin()
         Organization.objects.update(plan="enterprise")
         org = Organization.objects.get()
-        text = json.dumps(self._card(self._home()), ensure_ascii=False)
+        self.assertIn("Advanced plan", json.dumps(self._card(self._home())))
+        text = json.dumps(self._open("plan"), ensure_ascii=False)
         self.assertIn("⭐ Advanced", text)
         self.assertNotIn("Enterprise", text)
         self.assertFalse([n for n in addon_policy.pc.TOPICS if addon_policy.is_locked(org, n)])
@@ -699,6 +729,235 @@ class GmailAddonTests(TestCase):
             "http://backend.test/api/google-workspace/addon/about/",
             json.dumps(event("http://backend.test/api/google-workspace/addon/about/")),
             content_type="application/json"))))
+
+    # ---------- the first card, the quick check and the avatar picker ----------
+
+    def _licensed_ben(self):
+        self._admin()
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        self._do("start")
+        ben = dict(email="ben@acme.com", sub="2")
+        self._home(**ben)
+        AIDLUser.objects.filter(email="ben@acme.com").update(licence_issued=True, licence_number="AIDL-0000-0002")
+        return ben
+
+    def test_the_first_card_lists_the_steps_and_opens_each_one(self, *_):
+        self._admin()
+        card = self._card(self._home())
+        text = json.dumps(card, ensure_ascii=False)
+        self.assertIn("Hi Asha</b>, let's get acme.com on the road", text)
+        self.assertNotIn("licensed", text)  # nobody added yet: no counts
+        self.assertNotIn("Latest", text)
+        steps = next(s for s in card["sections"] if s.get("header") == "Get your team started")
+        rows = [w["decoratedText"] for w in steps["widgets"] if "decoratedText" in w]
+        self.assertEqual([(r["topLabel"], r["button"]["text"]) for r in rows],
+                         [(f"STEP {i}", "Open") for i in range(1, 6)])
+        self.assertLess(sum(len(s["widgets"]) for s in card["sections"]), 30)
+
+        for name in ("policy", "team", "start", "progress", "cards", "plan"):
+            nav = self._raw("open", v=name)["renderActions"]["action"]["navigations"]
+            self.assertEqual(list(nav[0]), ["pushCard"], name)
+        self.assertEqual(self._raw("open", v="nope")["renderActions"]["action"]["navigations"][0], {"popToRoot": True})
+        start = next(b for b in _buttons_of(self._open("start")) if b["text"] == "Start the programme")
+        self.assertTrue(start["disabled"])  # both starter cards first
+
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        self._do("invite", form={"emails": "ben@acme.com"})
+        card, _ = self._do("start")
+        text = json.dumps(card, ensure_ascii=False)
+        self.assertIn("here's how acme.com is doing", text)
+        self.assertIn("0 of 1</b> licensed", text)
+        self.assertIn("✅ Approved by Asha Rao", text)
+        self.assertIn("1 person added", text)
+        latest = next(s for s in card["sections"] if s.get("header") == "Latest")
+        self.assertEqual(len(latest["widgets"]), 3)
+        self.assertIn("The programme started", json.dumps(latest))
+
+    def test_got_it_waits_for_the_right_answer(self, *_):
+        self._admin()
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        self._do("start")
+        ben = dict(email="ben@acme.com", sub="2")
+        self._home(**ben)
+        card, _ = self._do("start_learning", **ben)
+        self.assertTrue(self._got_it(card)["disabled"])
+        card, _ = self._do("traffic_answer", form={"light_answer": "0"}, **ben)
+        self.assertIn("Not quite", json.dumps(card))
+        self.assertTrue(self._got_it(card)["disabled"])
+
+        from api.licensing import acknowledged_items
+
+        user = AIDLUser.objects.get(email="ben@acme.com")
+        for answer in ({}, {"answer": "0"}):  # a card from before the quick check, or a made-up click
+            _card, notice = self._do("traffic_light", **answer, **ben)
+            self.assertIn("quick check", notice)
+        self.assertNotIn("traffic_light", acknowledged_items(user))
+
+        card, _ = self._do("traffic_answer", form={"light_answer": "1"}, **ben)
+        button = self._got_it(card)
+        self.assertNotIn("disabled", button)
+        params = {p["key"]: p["value"] for p in button["onClick"]["action"]["parameters"]}
+        card, _ = self._do(params.pop("do"), **params, **ben)
+        self.assertIn("traffic_light", acknowledged_items(user))
+        self.assertIn("Highway Code", json.dumps(card))
+
+    def test_the_avatar_picker(self, *_):
+        from . import addon_avatar
+
+        ben = self._licensed_ben()
+        presets = addon_avatar.parts()["presets"]
+        self.assertEqual(len(presets), 37)
+
+        def grids(card):
+            return [w["grid"] for s in card["sections"] for w in s["widgets"] if "grid" in w]
+
+        def selects(card):
+            return {w["selectionInput"]["name"]: [i["value"] for i in w["selectionInput"]["items"] if i["selected"]]
+                    for s in card["sections"] for w in s["widgets"] if "selectionInput" in w}
+
+        def big(card):
+            return next(w["image"]["imageUrl"] for s in card["sections"] for w in s["widgets"] if "image" in w)
+
+        nav = self._raw("avatar_open", **ben)["renderActions"]["action"]["navigations"]
+        card = nav[0]["pushCard"]
+        self.assertEqual([i["title"] for i in grids(card)[0]["items"]], ["✅ Chosen"] + ["Choose"] * 5)
+        self.assertIn("Show 31 more", json.dumps(card))
+        self.assertTrue(all(g["columnCount"] == 2 for g in grids(card)))
+
+        more, _ = self._do("avatar_more", a=self._state(card), **ben)
+        self.assertEqual(len(grids(more)[0]["items"]), 37)
+        self.assertIn("Show less", json.dumps(more))
+
+        boy = next(i for i, p in enumerate(presets) if p["gender"] == "boy")
+        picked, _ = self._do("avatar_pick", a=self._state(card), grid_item_identifier=str(boy), **ben)
+        self.assertEqual(json.loads(self._state(picked)), presets[boy])
+        self.assertNotEqual(big(picked), big(card))
+        self.assertIn("av_facialHair", selects(picked))
+        self.assertNotIn("av_faceShape", selects(picked))
+
+        skin = addon_avatar.parts()["skin"][-1]["value"]
+        card, _ = self._do("avatar_skin", a=self._state(picked), grid_item_identifier=skin,
+                           form={"av_eyewear": "round"}, **ben)  # a drop-down changed before the tap counts too
+        c = json.loads(self._state(card))
+        self.assertEqual((c["skin"], c["eyewear"]), (skin, "round"))
+        self.assertEqual(selects(card)["av_eyewear"], ["round"])
+        self.assertNotIn("Chosen", json.dumps(card))  # it isn't one of the ready-made ones any more
+
+        card, _ = self._do("avatar_change", a=self._state(card), form={"av_outfit": '"/><script>'}, **ben)
+        self.assertNotIn("script", self._state(card))  # only known parts
+        bad = json.dumps({**c, "skin": '"/><image href="http://x"/>', "bg": 5})
+        card, _ = self._do("avatar_skin", a=bad, grid_item_identifier="url(#x)", **ben)
+        self.assertEqual(json.loads(self._state(card))["skin"], presets[0]["skin"])
+
+        self.assertFalse(AIDLUser.objects.get(email="ben@acme.com").avatar_data)  # nothing saved yet
+        nav = self._raw("avatar_save", a=json.dumps(c), **ben)["renderActions"]["action"]["navigations"]
+        self.assertEqual(nav[0], {"popToRoot": True})
+        self.assertIn("updateCard", nav[1])  # the first card, up to date
+        user = AIDLUser.objects.get(email="ben@acme.com")
+        self.assertEqual(json.loads(user.avatar_config), c)
+
+    def test_the_avatar_can_be_changed_once(self, *_):
+        from . import addon_avatar
+
+        ben = self._licensed_ben()
+        first, second, third = (json.dumps(p) for p in addon_avatar.parts()["presets"][:3])
+
+        def saved():
+            user = AIDLUser.objects.get(email="ben@acme.com")
+            return json.loads(user.avatar_config), user.avatar_changed_at is not None
+
+        self._do("avatar_save", a=first, **ben)
+        self._do("avatar_save", a=first, **ben)  # a double click doesn't use up the change
+        self.assertEqual(saved(), (json.loads(first), False))
+        self.assertIn("your one change", json.dumps(self._do("avatar_open", **ben)[0]))
+        self._do("avatar_save", a=second, **ben)
+        self.assertEqual(saved(), (json.loads(second), True))
+        _card, notice = self._do("avatar_save", a=third, **ben)
+        self.assertIn("already changed your avatar", notice)
+        self.assertEqual(saved(), (json.loads(second), True))
+
+    def _started_with_policy(self):
+        """The programme runs, with two policy cards to agree to; Ben has just joined."""
+        from api import aup_store
+
+        self._admin()
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        self._do("start")
+        patch = mock.patch.object(aup_store, "required_points", return_value={5: "v5", 7: "v7"})
+        patch.start()
+        self.addCleanup(patch.stop)
+        ben = dict(email="ben@acme.com", sub="2")
+        return ben, self._card(self._home(**ben))
+
+    def test_avatar_first_then_the_cards_then_a_valid_licence(self, *_):
+        ben, card = self._started_with_policy()
+        self.assertIn("2 policy cards", json.dumps(card))
+        self.assertEqual(_buttons_of(card)[0]["text"], "Create my licence")
+        me = lambda: AIDLUser.objects.get(email="ben@acme.com")  # noqa: E731
+        headers = lambda c: [s.get("header", "") for s in c["sections"]]  # noqa: E731
+
+        picker, _ = self._do("avatar_open", **ben)
+        self.assertIn("You get a provisional licence", json.dumps(picker))
+        self.assertIsNone(me().slack_onboarded_at)  # looking at avatars doesn't start anything
+        card, notice = self._do("avatar_save", a=self._state(picker), **ben)
+        self.assertIn("provisional licence is ready", notice)
+        self.assertIsNotNone(me().slack_onboarded_at)
+
+        # the provisional licence and the first card; nothing is issued and no seat is used
+        self.assertEqual(headers(card), ["🪪 Your provisional licence", "🧭 Your journey", "🚦 Traffic Light Check"])
+        self.assertIn("data:image/jpeg;base64,", json.dumps(card))
+        self.assertIn("1 of 5 done", json.dumps(card))
+        self.assertFalse(me().licence_issued)
+        self.assertEqual(me().licence_number, "")
+        progress = json.dumps(self._open("progress"), ensure_ascii=False)
+        self.assertIn("On the Traffic Light Check · provisional licence", progress)
+        self.assertIn("0 of 1</b> licensed", progress)
+
+        card, _ = self._do("traffic_light", answer="1", **ben)
+        self.assertEqual(headers(card), ["🧭 Your journey", "📖 The Highway Code"])
+        self.assertIn("Got it. Next: Your AI policy", json.dumps(card))
+        card, _ = self._do("highway_code", **ben)
+        self.assertEqual(json.dumps(card).count('"value": "agree"'), 2)  # the policy comes last
+        self.assertFalse(me().licence_issued)
+        card, _ = self._do("agree", n="5", version="v5", **ben)
+        self.assertFalse(me().licence_issued)
+        card, _ = self._do("agree", n="7", version="v7", **ben)
+        self.assertTrue(me().licence_issued)  # valid straight away: the avatar is already there
+        self.assertIn("🪪 Your licence", headers(card))
+        self.assertNotIn("One last step", json.dumps(card))
+
+        subjects = [m.subject for m in outbox.outbox if m.to == ["ben@acme.com"]]
+        self.assertEqual(subjects, ["👋 Welcome to your AI Driving Licence", "🚦 Your Traffic Light Check",
+                                    "📖 Your Highway Code", "📜 Your AI policy cards", "🪪 Your AI Driving Licence"])
+
+    def test_someone_halfway_through_the_old_order_carries_on(self, *_):
+        from api.aup_store import point_item
+        from api.licensing import acknowledge
+
+        ben, _card = self._started_with_policy()
+        self._do("start_learning", **ben)
+        user = AIDLUser.objects.get(email="ben@acme.com")
+        for n in (5, 7):  # the policy came first before
+            acknowledge(user, point_item(n), f"v{n}")
+        card, _ = self._do("refresh", **ben)
+        self.assertIn("Traffic Light Check", card["sections"][-1]["header"])
+        self._do("traffic_light", answer="1", **ben)
+        card, _ = self._do("highway_code", **ben)
+        self.assertTrue(AIDLUser.objects.get(email="ben@acme.com").licence_issued)
+        self.assertIn("One last step", json.dumps(card))  # no avatar yet: it still comes last for Ben
+
+    def test_admins_and_waiting_teams_cant_save_an_avatar_in_the_panel(self, *_):
+        self._admin()
+        ben = dict(email="ben@acme.com", sub="2")
+        self._home(**ben)
+        for who in (ben, {}):  # not started yet; the admin
+            _card, notice = self._do("avatar_save", a="{}", **who)
+            self.assertIn("once it has started", notice)
+        self.assertFalse(AIDLUser.objects.exclude(avatar_data="").exists())
 
     def test_learners_cant_use_admin_buttons(self, *_):
         self._admin()

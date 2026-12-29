@@ -5,7 +5,7 @@ Google POSTs a JSON event to these endpoints and shows the card we answer with:
     POST /api/google-workspace/addon/action/  a card button (parameter "do" says which)
 
 Admins get the Admin Center (approve the starter cards, start, the team with
-reminders, invites); employees get their cards (policy, Traffic Light Check,
+reminders, invites: addon_admin.py); employees get their cards (policy, Traffic Light Check,
 Highway Code, awareness) and their licence, all as native Google cards. The
 buttons do exactly what the AIDL web page's buttons do (ops.py).
 
@@ -36,8 +36,6 @@ from .addon_auth import AddonAuthError, AddonUser, endpoint, verify
 from .google_auth import GoogleError, GoogleProfile
 
 logger = logging.getLogger(__name__)
-
-TEAM_ROWS = 40  # people listed in the side panel (the CSV has everyone)
 
 
 # ---------- card pieces (Google Workspace card JSON) ----------
@@ -161,7 +159,7 @@ def _card(title: str, subtitle: str, sections: list[dict], notice: str = "") -> 
 LICENCE_WIDTH = 640  # the side panel is ~300px wide; this stays sharp and keeps the card small
 
 
-def _licence_picture(user: AIDLUser, org: Organization) -> str:
+def _licence_picture(user: AIDLUser, org: Organization, provisional: bool = False) -> str:
     """The licence as a data: image inside the card, so Gmail shows it without fetching a URL
     (a fetch can fail, e.g. behind a free ngrok tunnel). "" = use the picture's URL instead."""
     import base64
@@ -171,8 +169,11 @@ def _licence_picture(user: AIDLUser, org: Organization) -> str:
 
     from api import licence_image
 
+    from . import addon_licence
+
     try:
-        img = Image.open(io.BytesIO(licence_image.png_for(user, org))).convert("RGB")
+        png = addon_licence.provisional_png(user, org) if provisional else licence_image.png_for(user, org)
+        img = Image.open(io.BytesIO(png)).convert("RGB")
         if img.width > LICENCE_WIDTH:
             img = img.resize((LICENCE_WIDTH, round(img.height * LICENCE_WIDTH / img.width)), Image.LANCZOS)
         out = io.BytesIO()
@@ -254,9 +255,6 @@ def setup_card(domain: str) -> dict:
         _button("Set up AIDL with Google", url=login, filled=True), _refresh())
 
 
-TEAM_ICONS = {"ok": "✅", "go": "🚗", "bad": "⛔"}  # progress.py tones; "" = waiting
-
-
 def _bar(done: int, total: int, width: int = 10) -> str:
     """A text progress bar (cards can't draw one)."""
     if total <= 0:
@@ -265,109 +263,10 @@ def _bar(done: int, total: int, width: int = 10) -> str:
     return "🟩" * full + "⬜" * (width - full)
 
 
-def admin_card(user: AIDLUser, org: Organization, notice: str = "", extra: list | None = None) -> dict:
-    """`extra`: sections shown first (e.g. "Use this file as our AI policy" on an email with one attached)."""
-    from . import addon_policy, addon_weekly
-
-    extra = extra or []
-    t = flow.teacher_context(org)
-    team = progress.rows(org)
-    s = progress.summary(team)
-
-    # ---- at a glance ----
-    people = s["licensed"] + s["renewing"] + s["expired"] + s["in_progress"] + s["invited"]
-    renewal_line = "   ".join(x for x in (
-        f'<font color="{AMBER}">🔄 <b>{s["renewing"]}</b> renewing</font>' if s["renewing"] else "",
-        f'<font color="{RED}">⛔ <b>{s["expired"]}</b> expired</font>' if s["expired"] else "") if x)
-    glance = [_text(f"👋 <b>Hi {_esc(_first_name(user))}</b>, here's how {_esc(org.name)} is doing.")]
-    if t["started"]:
-        glance += [_text(f"{_bar(s['licensed'], people)}<br><b>{s['licensed']} of {people}</b> licensed"
-                         if people else "No one has joined yet. Invite your team below."),
-                   _info(f'<font color="{GREEN}">✅ <b>{s["licensed"]}</b> licensed</font>   '
-                         f'<font color="{BLUE}">🚗 <b>{s["in_progress"]}</b> in progress</font>   '
-                         f'<font color="{MUTED}">✉️ <b>{s["invited"]}</b> invited</font>', top="Your team")]
-        if renewal_line:  # licences in their 3-month renewal, or not renewed in time
-            glance.append(_text(renewal_line))
-    else:
-        steps_done = sum(c["status"] == "approved" for c in t["onboarding"])
-        glance += [_text(f"{_bar(steps_done, len(t['onboarding']) + 1)}<br><b>Setup: {steps_done} of "
-                         f"{len(t['onboarding']) + 1} done</b>"),
-                   _muted("Approve the starter cards, then start the programme. Your team can join after that.")]
-
-    # ---- setup ----
-    setup = []
-    for i, c in enumerate(t["onboarding"], 1):
-        done = c["status"] == "approved"
-        setup.append(_item(_esc(c["label"]),
-                           f"✅ Approved{' by ' + _esc(c['by']) if c.get('by') else ''}" if done
-                           else "⏳ Waiting for your approval", GREEN if done else AMBER,
-                           _button("View" if done else "👀 See card", "card_preview", item=c["item"],
-                                   filled=not done), top=f"STEP {i}"))
-    n = len(t["onboarding"]) + 1
-    if t["started"]:
-        setup.append(_item("🚀 Start the programme", "✅ Started", GREEN, top=f"STEP {n}"))
-    else:
-        setup.append(_item("🚀 Start the programme", "▶ Ready to start" if t["ready"] else "Approve both cards first",
-                           BLUE if t["ready"] else MUTED,
-                           _button("Start", "start", filled=True, disabled=not t["ready"]), top=f"STEP {n}"))
-    setup = _listed(setup)
-
-    # ---- team ----
-    members = []
-    for r in team[:TEAM_ROWS]:
-        invited = r["key"].startswith("i:")
-        icon = "✉️" if invited else TEAM_ICONS.get(r["tone"], "⏳")
-        color = MUTED if invited else {"ok": GREEN, "go": BLUE, "bad": RED}.get(r["tone"], AMBER)
-        members.append(_item(f"{icon} {_esc(r['name'])}", _esc(r["status"]), color,
-                             _button("Remind", "remind", who=r["key"]) if r["can_remind"] else None,
-                             top=_esc(r["email"]) if r["name"] != r["email"] else ""))
-    members = _listed(members)
-    if len(team) > TEAM_ROWS:
-        members.append(_muted(f"…and {len(team) - TEAM_ROWS} more."))
-    if not team:
-        members.append(_muted("Nobody yet. Invite your colleagues below and they'll show up here."))
-    if s["remindable"]:
-        members.append(_buttons(_button(f"🔔 Remind everyone ({s['remindable']})", "remind", who="all")))
-
-    # ---- invite ----
-    domain = user.email.rsplit("@", 1)[-1] if "@" in user.email else ""
-    invite = [
-        _text("✉️ <b>By email</b>"),
-        _muted(f"Colleagues' work emails (only @{_esc(domain)}). Each one gets an email to join with Google."),
-        {"textInput": {"name": "emails", "label": "Work emails", "type": "MULTIPLE_LINE",
-                       "hintText": f"ben@{domain}, carla@{domain}"}},
-        _buttons(_button("✉️ Send invites", "invite", filled=True)),
-        _divider(),
-        _text("👥 <b>From your Google directory</b>"),
-        _muted("Pick people from your company's directory, or invite everyone in one go."),
-        _buttons(_button("✉️ Invite everyone at the company", "dir_invite_all", filled=True)),
-        _buttons(_button("👥 Choose people", "dir_open")),
-        _divider(),
-        # Outside people are the exception, so the form lives one click away (outside_card), not here.
-        _row(f'<font color="{MUTED}">Need someone without an @{_esc(domain)} address?</font>',
-             button=_button("Add from outside", "outside_open")),
-    ]
-
-    policy = _section(addon_policy.section(user, org), "📜 Your AI policy")
-    weekly_section = _section(addon_weekly.section(org), "🃏 Weekly cards")
-    policy.update({"collapsible": True, "uncollapsibleWidgetsCount": 2})  # progress + help; topics on demand
-
-    return _card("AIDL Admin Center", f"{org.name} · Admin", extra + [
-        _section(glance),
-        _section(setup, "✅ Get your team started"),
-        policy,
-        weekly_section,
-        _section(members, f"👥 Your team · {len(team)}"),
-        _section(invite, "➕ Invite your team"),
-        _section(_plan_rows(user, org), "💳 Your plan"),
-        _section([_buttons(_refresh())]),
-    ], notice)
-
-
 # What each starter card is for, shown above it before the admin approves it.
 STARTER_INTRO = {
-    "traffic_light": "What's safe to paste into an AI tool, and what isn't. Everyone reads this card before their licence.",
-    "highway_code": "5 everyday rules for using AI at work. The last card before each person's licence.",
+    "traffic_light": "The first card everyone reads. It shows what is safe to paste into AI.",
+    "highway_code": "5 everyday rules for using AI at work. Everyone reads it after the Traffic Light Check.",
 }
 
 
@@ -376,14 +275,24 @@ def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict
     from api import card_approval
 
     label = card_approval.ONBOARDING_LABEL.get(item, item)
-    approved = card_approval.is_approved(org, item)
-    status = _text("✅ <b>Approved.</b> Your team gets this card." if approved else
+    row = next((c for c in card_approval.onboarding(org) if c["item"] == item), {})
+    approved = row.get("status") == card_approval.APPROVED
+    status = _text(f"✅ <b>Approved{' by ' + _esc(row['by']) if row.get('by') else ''}.</b> Your team gets this card."
+                   if approved else
                    "⏳ <b>Waiting for your approval.</b> Your team gets this card once you approve it.")
+    if item == "traffic_light":
+        from . import addon_traffic
+
+        card = [*addon_traffic.lights(), _divider(),
+                _muted(f"Your team also answers one quick check: “{addon_traffic.QUESTION}”")]
+        following = _button("Next: The Highway Code", "card_preview", item="highway_code", filled=True)
+    else:
+        card, following = _picture(item, org, label), None
     return _card(label, "Preview · as your team will see it", [
-        _section([_muted(STARTER_INTRO.get(item, "")),
-                  *_picture(item, org, label)]),
+        _section([_text(STARTER_INTRO.get(item, ""))]),
+        _section(card, "What your team will read"),
         _section([status, _buttons(
-            None if approved else _button("✅ Approve", "card_approve", item=item, filled=True),
+            following if approved else _button("Approve this card", "card_approve", item=item, filled=True),
             _button("← Back", "home"))]),
     ], notice)
 
@@ -483,20 +392,20 @@ def _info(text: str, top: str = "", bottom: str = "") -> dict:
     return {"decoratedText": row}
 
 
-def _journey(user: AIDLUser, org: Organization, c: dict) -> list[dict]:
-    """The learner's steps, each done / now / still to come, for the "Your journey" section."""
+def _journey(user: AIDLUser, org: Organization, c: dict) -> list[tuple]:
+    """The learner's steps, each done / now / still to come, for the "Your journey" section. The avatar is
+    first; for someone who chose "Read the rules first" it comes after the cards."""
     from api import aup_store
     from api.licensing import acknowledged_items
 
     acked = acknowledged_items(user)
-    steps = []
+    avatar = [("🎨", "Your avatar" if user.licence_issued else "Your provisional licence", bool(user.avatar_data))]
+    steps = [("🚦", "Traffic Light Check", "traffic_light" in acked),
+             ("📖", "The Highway Code", "highway_code" in acked)]
     if aup_store.required_points(org):
-        steps.append(("📜", f"{_esc(org.name)} AI policy", not c.get("policy")))
-    steps += [("🚦", "Traffic Light Check", "traffic_light" in acked),
-              ("📖", "The Highway Code", "highway_code" in acked),
-              ("🎨", "Your avatar", bool(user.avatar_data)),
-              ("🪪", "Your AI Driving Licence", bool(c.get("licence")))]
-    return steps
+        steps.append(("📜", f"{_esc(org.name)} AI policy", aup_store.all_points_accepted(user, org)))
+    steps = avatar + steps if user.avatar_data else steps + avatar
+    return steps + [("🪪", "Your AI Driving Licence", bool(c.get("licence")))]
 
 
 def _journey_section(steps: list) -> dict:
@@ -515,8 +424,11 @@ def _journey_section(steps: list) -> dict:
                      *_listed(items)], "🧭 Your journey")
 
 
-def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
-    from api import admin_setup
+def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: str = "") -> dict:
+    """`answer`: what the learner picked in the Traffic Light Check's quick check."""
+    from api import admin_setup, aup_store
+
+    from . import addon_avatar, addon_licence, addon_traffic
 
     subtitle = org.name
     if not admin_setup.started(org):
@@ -527,24 +439,27 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
         return message_card(*c["blocked"], _refresh(), subtitle=subtitle)
 
     if c.get("welcome"):
-        route = []
-        if c.get("policy_count"):
-            route.append(("📜", f"{_esc(org.name)} AI policy", f"{c['policy_count']} short cards to read and agree to"))
-        route += [("🚦", "Traffic Light Check", "What's safe to paste into AI, and what isn't"),
-                  ("📖", "The Highway Code", "5 everyday rules for using AI at work"),
-                  ("🪪", "Your AI Driving Licence", "Pick an avatar and your licence is ready")]
-        rows = _listed([_item(f"{icon} {title}", text, MUTED, top=f"STEP {i}")
-                        for i, (icon, title, text) in enumerate(route, 1)])
-        # Only "Let's go" here: the avatar is offered once every card is done (the "One last
-        # step" section below), and never again once it's made.
+        n = c.get("policy_count") or 0
+        policy_text = f" and {n} policy card{'' if n == 1 else 's'}" if n else ""
+        rows = _listed([_item(f"{icon} {title}", text, MUTED, top=f"STEP {i}") for i, (icon, title, text) in enumerate((
+            ("🎨", "Create your licence", "Pick an avatar and get a provisional licence"),
+            ("🚦", "Learn the rules", f"Read the Traffic Light Check, the Highway Code{policy_text}"),
+            ("🪪", "Your licence becomes valid", "As soon as you've finished every card"),
+        ), 1)])
+        if user.avatar_data:  # made on the website's page
+            buttons = [_button("Let's go →", "start_learning", filled=True)]
+        else:
+            buttons = [_button("Create my licence", "avatar_open", filled=True) if addon_avatar.available() else
+                       _button("Create my licence", url=_avatar_link(user), filled=True, reload=True),
+                       _button("Read the rules first", "start_learning")]
         return _card(f"👋 Hi {_esc(c['first'])}, welcome", subtitle, [
             _section([
                 _text("<b>Use AI safely and confidently at work.</b>"),
-                _muted("Short cards, one at a time. When you finish, your AI Driving Licence shows up right here."),
+                _muted(f"{_esc(org.name)} uses AI every day. AIDL helps you use it safely, one short card at a time."),
                 _item("⏱ About 10 minutes", "You can stop and come back any time", BLUE),
             ]),
             _section(rows, "Your route"),
-            _section([_buttons(_button("Let's go →", "start_learning", filled=True))]),
+            _section([_buttons(*buttons)]),
         ], notice)
 
     sections = []
@@ -579,10 +494,18 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
             _buttons(_button("📩 Email it to me again", "email_licence", filled=True),
                      _button("Share on LinkedIn", url=lic["share"], icon="linkedin")),
             _buttons(_button("🎁 Your rewards", url=lic["rewards"])) if lic.get("rewards") else None,
-            _buttons(_button("🎨 Change avatar (once)", url=_avatar_link(user), reload=True))
+            _buttons(_button("🎨 Change avatar (once)", "avatar_open") if addon_avatar.available() else
+                     _button("🎨 Change avatar (once)", url=_avatar_link(user), reload=True))
             if c.get("can_change_avatar") else None,
         ], "🪪 Your licence"))
     else:
+        if addon_licence.is_provisional(user) and c.get("stage") == "traffic_light":  # just made
+            picture = _licence_picture(user, org, provisional=True)
+            sections.append(_section([
+                _image(picture, f"Provisional AI Driving Licence for {user.full_name}, not valid yet") if picture else None,
+                _text(f"<b>This is your provisional licence, {_esc(c['first'])}.</b> The L means you are still "
+                      "learning. It becomes valid once you've finished every card."),
+            ], "🪪 Your provisional licence"))
         sections.append(_journey_section(steps))
 
     policy = c.get("policy") or []
@@ -611,23 +534,29 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "") -> dict:
     elif c.get("traffic"):
         sections.append(_section([
             _text(f'<font color="{BLUE}">👉 Your next step</font>'),
-            _muted("What's safe to paste into an AI tool, and what isn't. Read the card, then press the button."),
-            *_picture("traffic_light", org, "Traffic Light Check", c["traffic"]),
-            _buttons(_button("Got it. Next: The Highway Code →", "traffic_light", filled=True))],
+            *addon_traffic.lights(), *addon_traffic.quick_check(answer)],
             "🚦 Traffic Light Check"))
     elif c.get("highway"):
         sections.append(_section([
             _text(f'<font color="{BLUE}">👉 Your next step</font>'),
-            _muted("5 everyday rules for using AI at work. The last card before your licence."),
+            _muted("5 everyday rules for using AI at work."),
             *_picture("highway_code", org, "The Highway Code", c["highway"]),
-            _buttons(_button("Got it. Get my licence →", "highway_code", filled=True))],
+            _buttons(_button("Got it. Get my licence →" if aup_store.all_points_accepted(user, org) else
+                             "Got it. Next: Your AI policy →", "highway_code", filled=True))],
             "📖 The Highway Code"))
     elif c.get("stage") == "licence" and not user.licence_issued:
         sections.append(_section([
             _item("⏳ Almost there", f"All licence seats on {_esc(org.name)}'s plan are in use, so your licence "
                   "is issued as soon as one is free.", AMBER),
             _buttons(_refresh())]))
-    elif c.get("stage") == "licence" and not user.avatar_data:
+    elif c.get("stage") == "licence" and not user.avatar_data and addon_avatar.available():
+        sections.append(_section([
+            _item(f"🏁 You've earned your licence, {_esc(c['first'])}!",
+                  "👉 Pick the avatar that goes on it", BLUE),
+            _buttons(_button("🎨 Create my avatar", "avatar_open", filled=True)),
+            _muted("📩 We also email your licence to you to download."),
+        ], "🎨 One last step"))
+    elif c.get("stage") == "licence" and not user.avatar_data:  # this server can't draw avatars: the website does
         sections.append(_section([
             _item(f"🏁 You've earned your licence, {_esc(c['first'])}!",
                   "👉 Pick the avatar that goes on it", BLUE),
@@ -661,10 +590,10 @@ def home_card(user: AIDLUser, org: Organization, notice: str = "", event: dict |
     """`event`: the side-panel request; on an open email (event["gmail"]) an admin on a paid plan is
     offered its policy attachment first."""
     if user.role == AIDLUser.Role.ADMIN:
-        from . import addon_policy
+        from . import addon_admin, addon_policy
 
         offer = addon_policy.upload_offer(event, user, org) if (event or {}).get("gmail") else []
-        return admin_card(user, org, notice, extra=offer)
+        return addon_admin.home_card(user, org, notice, extra=offer)
     mail.send_next(user, org)  # e.g. back from making their avatar: the licence email
     return learner_card(user, org, notice)
 
@@ -820,20 +749,43 @@ def message(request):
 WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "weekly_skip", "weekly_unskip",
                 "weekly_approve_month", "weekly_approve_all"}
 ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_check", "policy_publish", "allow_message",
-              "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside"}
+              "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside", "open", "start", "invite", "remind"}
+
+
+def _view(event: dict, user: AIDLUser, org: Organization, name: str, notice: str = "") -> JsonResponse:
+    """After a button on one of the Admin Center's cards: that card again on top of an up-to-date first card."""
+    from . import addon_admin
+
+    return _navigate({"popToRoot": True}, {"updateCard": home_card(user, org, event=event)},
+                     {"pushCard": addon_admin.view(name, user, org, notice)}, notice=notice)
 
 
 def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: dict) -> JsonResponse:
     """The admin's policy and directory buttons (cards that open on top of the Admin Center)."""
-    from . import addon_directory, addon_policy
+    from . import addon_admin, addon_directory, addon_policy
 
     root = {"popToRoot": True}
+    if do == "open":
+        name = p.get("v", "")
+        if name not in addon_admin.VIEWS:
+            return _navigate(root, {"updateCard": home_card(user, org, event=event)})
+        if p.get("back"):  # e.g. from a policy topic: its card again, not one more on top
+            return _view(event, user, org, name)
+        return _navigate({"pushCard": addon_admin.view(name, user, org)})
+    if do == "start":
+        notice = ops.setup(user, org, {"action": "start"})
+        org.refresh_from_db()
+        return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
+    if do == "invite":
+        return _view(event, user, org, "team", ops.invite(user, org, p.get("emails", "")))
+    if do == "remind":
+        return _view(event, user, org, "progress", ops.remind(user, org, p.get("who", "")))
     if do in WEEKLY_ADMIN:
         from . import addon_weekly
 
         steps, notice = addon_weekly.admin_action(user, org, do, p)
-        if steps is None:  # from the Admin Center itself
-            return _update(home_card(user, org, notice, event), notice)
+        if steps is None:  # from the "Weekly cards" card
+            return _view(event, user, org, "cards", notice)
         return _navigate(*steps, notice=notice)
     if do in ("card_preview", "card_approve"):
         item = p.get("item", "")
@@ -849,7 +801,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         notice = ops.invite(user, org, p.get("outside_emails", ""), outside=True)
         if notice.startswith("✉️ Invited 0"):  # nothing sent: stay here so the admin can fix the addresses
             return _navigate({"updateCard": outside_card(user, org, notice)}, notice=notice)
-        return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
+        return _view(event, user, org, "team", notice)
     if do == "policy_open" or do == "policy_preview":
         n = int(p.get("n") or 0)
         if n not in addon_policy.pc.TOPICS or addon_policy.is_locked(org, n):
@@ -868,7 +820,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         if problem:
             return _navigate({"updateCard": addon_policy.topic_card(org, n, a, problem)}, notice=problem)
         done = f"✅ “{addon_policy.pc.short(org, n)}” is in your policy."
-        return _navigate(root, {"updateCard": home_card(user, org, done, event)}, notice=done)
+        return _view(event, user, org, "policy", done)
     if do in ("allow_message", "policy_upload") and addon_policy.missing_message_scope(event):
         # Google's granular consent: Google shows its own "Allow" screen, then repeats this action.
         return JsonResponse({"requesting_google_scopes": {"scopes": [addon_policy.MESSAGE_SCOPE]}})
@@ -902,14 +854,13 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         card = addon_directory.card(event, user, org, p.get("select", "all"))
         return _navigate({"updateCard": card} if p.get("select") else {"pushCard": card})
     if do == "dir_invite_all":
-        notice = addon_directory.invite_everyone(event, user, org)
-        return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
+        return _view(event, user, org, "team", addon_directory.invite_everyone(event, user, org))
     # dir_invite
     chosen = _form(event).get("people") or []
     notice = ops.invite(user, org, ",".join(chosen)) if chosen else "Tick at least one person first."
     if not chosen:
         return _navigate({"updateCard": addon_directory.card(event, user, org, "none", notice)}, notice=notice)
-    return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
+    return _view(event, user, org, "team", notice)
 
 
 @csrf_exempt
@@ -918,6 +869,8 @@ def action(request):
     event, who, error = _verified(request, reverse("google-workspace-addon-action"))
     if error:
         return error
+    from . import addon_avatar, addon_traffic
+
     user, org, card = _person(who, event)
     if card:
         return _update(card)
@@ -930,12 +883,17 @@ def action(request):
         return _admin_action(event, user, org, do, p)
     if do == "home":
         return _navigate({"popToRoot": True}, {"updateCard": home_card(user, org, event=event)})
-    if do in ("approve", "start"):
+    if do in addon_avatar.ACTIONS:
+        avatar, notice, done = addon_avatar.handle(user, org, do, event)
+        if done:  # back to the first card: the licence with its avatar
+            return _navigate({"popToRoot": True}, {"updateCard": home_card(user, org, event=event)}, notice=notice)
+        return _navigate({"pushCard" if do == "avatar_open" else "updateCard": avatar})
+    if do == "traffic_answer" and user.role != AIDLUser.Role.ADMIN:
+        return _update(learner_card(user, org, answer=p.get("light_answer", "")))
+    if do == "approve":
         notice = ops.setup(user, org, {"action": do, "item": p.get("item", "")})
-    elif do == "invite":
-        notice = ops.invite(user, org, p.get("emails", ""))
-    elif do == "remind":
-        notice = ops.remind(user, org, p.get("who", ""))
+    elif do == "traffic_light" and not addon_traffic.passed(p.get("answer", "")):
+        notice = "Answer the quick check first."
     elif do == "agree_all":
         notice = ops.agree_all(user, org, p.get("cards", ""))
     elif do == "weekly_ack":

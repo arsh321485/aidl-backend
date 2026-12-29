@@ -15,12 +15,11 @@ MAX_INVITES = 200
 
 
 def one_step(ctx: dict) -> dict:
-    """Show one step at a time: while policy cards wait to be agreed to, hide the Traffic Light
-    Check / Highway Code (flow.learner_context gives both at once). Once the last policy card is
-    agreed to, the next card shows up. Used by the web page and the Gmail side panel."""
-    if ctx.get("policy"):
-        for key in ("traffic", "highway", "waiting"):
-            ctx.pop(key, None)
+    """Show one step at a time: Traffic Light Check, Highway Code, then the policy cards (the order of
+    api.employee_flow.stage; flow.learner_context gives the policy cards from the start). Used by the web
+    page and the Gmail side panel."""
+    if ctx.get("stage") in flow.ONBOARDING and ctx.get("policy"):
+        ctx["policy"] = []
     return ctx
 
 

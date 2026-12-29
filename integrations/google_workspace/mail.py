@@ -5,8 +5,8 @@ already signed in (links.py), and the next email follows.
     admin_center()   the admin, right after sign-up: the setup steps
     started()        the admin, when the programme starts: invite the team
     invite()         a colleague the admin invited: join with Google
-    learner_step()   an employee: Welcome, the AI policy, Traffic Light Check,
-                     Highway Code, avatar, licence (one email per step)
+    learner_step()   an employee: Welcome (with the avatar), Traffic Light Check, Highway
+                     Code, the AI policy, licence (one email per step)
 
 Sent with Django's email settings (SendGrid / SMTP, api/sendgrid_backend.py).
 Without them (local), emails are printed in the server console instead.
@@ -231,7 +231,7 @@ STEPS = {
     "traffic_light": ("🚦 Your Traffic Light Check",
                       "Which AI uses are green, amber or red at {org}? One card and a quick check.",
                       "Open the Traffic Light Check"),
-    "highway_code": ("📖 Your Highway Code", "The last card before your licence: AIDL's Highway Code for AI.",
+    "highway_code": ("📖 Your Highway Code", "Five everyday rules for using AI at work: AIDL's Highway Code for AI.",
                      "Open the Highway Code"),
     "avatar": ("🎨 One last step: your licence avatar",
                "You've finished every card. Pick your avatar and your licence is ready: it shows up in AIDL "
@@ -243,7 +243,7 @@ STEPS = {
 
 def step_of(user: AIDLUser, org: Organization) -> str:
     """Which email the employee needs now (a STEPS key), or "" for none (waiting for the admin)."""
-    from api import admin_setup, aup_store, card_approval
+    from api import admin_setup, card_approval
     from api.employee_flow import stage
 
     if user.role == AIDLUser.Role.ADMIN or not admin_setup.started(org):
@@ -252,9 +252,7 @@ def step_of(user: AIDLUser, org: Organization) -> str:
         return "welcome"
     if user.licence_issued:
         return "licence" if user.avatar_data else "avatar"
-    if aup_store.pending_points(user, org):  # the page shows the policy cards first
-        return "policy"
-    now = stage(user, org)
+    now = stage(user, org)  # Traffic Light Check, Highway Code, then the policy cards
     if now in ("traffic_light", "highway_code") and not card_approval.is_approved(org, now):
         return ""
     if now == "licence":

@@ -27,6 +27,7 @@ class WeeklyCardTests(TestCase):
     _do = base.GmailAddonTests._do
     _card = base.GmailAddonTests._card
     _admin = base.GmailAddonTests._admin
+    _open = base.GmailAddonTests._open
 
     def _post(self, do, email="asha@acme.com", sub="1", **params):
         resp = self.client.post("/api/google-workspace/addon/action/",
@@ -64,7 +65,7 @@ class WeeklyCardTests(TestCase):
         org = self._org()
         total = len(card_approval.sequence(org))
         self.assertEqual(total, 104)  # Basic: 2 a week for a year
-        text = json.dumps(self._card(self._home()), ensure_ascii=False)
+        text = json.dumps(self._open("cards"), ensure_ascii=False)
         self.assertIn("🃏 Weekly cards", text)
         self.assertIn(f"0 of {total}</b> cards approved", text)
         self.assertIn("weekly_approve_all", text)

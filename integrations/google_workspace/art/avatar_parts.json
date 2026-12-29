@@ -1,0 +1,1134 @@
+{
+ "skin": [
+  {
+   "key": "porcelain",
+   "value": "#ffe0c2",
+   "label": "Porcelain"
+  },
+  {
+   "key": "fair",
+   "value": "#f5cba0",
+   "label": "Fair"
+  },
+  {
+   "key": "tan",
+   "value": "#e0a978",
+   "label": "Tan"
+  },
+  {
+   "key": "olive",
+   "value": "#c68863",
+   "label": "Olive"
+  },
+  {
+   "key": "brown",
+   "value": "#9c6845",
+   "label": "Brown"
+  },
+  {
+   "key": "deep",
+   "value": "#6b4226",
+   "label": "Deep"
+  }
+ ],
+ "outfitColor": [
+  {
+   "key": "red",
+   "value": "#e23a2e",
+   "label": "Red"
+  },
+  {
+   "key": "blue",
+   "value": "#2f6fed",
+   "label": "Blue"
+  },
+  {
+   "key": "green",
+   "value": "#2ec866",
+   "label": "Green"
+  },
+  {
+   "key": "yellow",
+   "value": "#ffcc00",
+   "label": "Yellow"
+  },
+  {
+   "key": "purple",
+   "value": "#8a5cf6",
+   "label": "Purple"
+  },
+  {
+   "key": "teal",
+   "value": "#2ab7ac",
+   "label": "Teal"
+  },
+  {
+   "key": "navy",
+   "value": "#1f2b47",
+   "label": "Navy"
+  },
+  {
+   "key": "black",
+   "value": "#14140f",
+   "label": "Black"
+  },
+  {
+   "key": "pink",
+   "value": "#f06292",
+   "label": "Pink"
+  },
+  {
+   "key": "gray",
+   "value": "#7c8798",
+   "label": "Gray"
+  },
+  {
+   "key": "white",
+   "value": "#f4f3ee",
+   "label": "White"
+  },
+  {
+   "key": "sand",
+   "value": "#c9b48a",
+   "label": "Sand"
+  },
+  {
+   "key": "brown",
+   "value": "#5a3a26",
+   "label": "Brown"
+  }
+ ],
+ "hairStyle": [
+  {
+   "key": "crew-cut",
+   "label": "Crew Cut",
+   "gender": "boy"
+  },
+  {
+   "key": "side-part",
+   "label": "Side Part",
+   "gender": "boy"
+  },
+  {
+   "key": "spiky",
+   "label": "Spiky",
+   "gender": "boy"
+  },
+  {
+   "key": "quiff",
+   "label": "Quiff",
+   "gender": "boy"
+  },
+  {
+   "key": "man-bun",
+   "label": "Man Bun",
+   "gender": "boy"
+  },
+  {
+   "key": "afro",
+   "label": "Afro",
+   "gender": "unisex"
+  },
+  {
+   "key": "curly",
+   "label": "Curly",
+   "gender": "unisex"
+  },
+  {
+   "key": "pixie",
+   "label": "Pixie",
+   "gender": "girl"
+  },
+  {
+   "key": "bob",
+   "label": "Bob",
+   "gender": "girl"
+  },
+  {
+   "key": "long-straight",
+   "label": "Long Straight",
+   "gender": "girl"
+  },
+  {
+   "key": "long-wavy",
+   "label": "Long Wavy",
+   "gender": "girl"
+  },
+  {
+   "key": "curly-long",
+   "label": "Long Curly",
+   "gender": "girl"
+  },
+  {
+   "key": "ponytail",
+   "label": "Ponytail",
+   "gender": "girl"
+  },
+  {
+   "key": "bun",
+   "label": "Bun",
+   "gender": "girl"
+  },
+  {
+   "key": "twin-buns",
+   "label": "Twin Buns",
+   "gender": "girl"
+  },
+  {
+   "key": "braids",
+   "label": "Braids",
+   "gender": "girl"
+  },
+  {
+   "key": "hijab",
+   "label": "Hijab",
+   "gender": "girl"
+  },
+  {
+   "key": "hijab-wrap",
+   "label": "Hijab Wrap",
+   "gender": "girl"
+  },
+  {
+   "key": "niqab",
+   "label": "Niqab",
+   "gender": "girl"
+  },
+  {
+   "key": "ghutra",
+   "label": "Ghutra",
+   "gender": "boy"
+  },
+  {
+   "key": "shemagh",
+   "label": "Shemagh",
+   "gender": "boy"
+  },
+  {
+   "key": "kufi",
+   "label": "Kufi",
+   "gender": "boy"
+  },
+  {
+   "key": "hijab-levant",
+   "label": "Levant Hijab",
+   "gender": "girl"
+  },
+  {
+   "key": "headscarf-tied",
+   "label": "Tied Headscarf",
+   "gender": "girl"
+  },
+  {
+   "key": "keffiyeh",
+   "label": "Keffiyeh",
+   "gender": "boy"
+  },
+  {
+   "key": "tarboush",
+   "label": "Tarboush",
+   "gender": "boy"
+  },
+  {
+   "key": "chechia",
+   "label": "Chechia",
+   "gender": "boy"
+  },
+  {
+   "key": "tagelmust",
+   "label": "Tagelmust",
+   "gender": "boy"
+  }
+ ],
+ "outfit": [
+  {
+   "key": "tshirt",
+   "label": "T-Shirt",
+   "gender": "unisex"
+  },
+  {
+   "key": "shirt",
+   "label": "Shirt",
+   "gender": "unisex"
+  },
+  {
+   "key": "shirt-tie",
+   "label": "Shirt & Tie",
+   "gender": "unisex"
+  },
+  {
+   "key": "blazer",
+   "label": "Blazer",
+   "gender": "unisex"
+  },
+  {
+   "key": "hoodie",
+   "label": "Hoodie",
+   "gender": "unisex"
+  },
+  {
+   "key": "turtleneck",
+   "label": "Turtleneck",
+   "gender": "unisex"
+  },
+  {
+   "key": "jacket",
+   "label": "Jacket",
+   "gender": "unisex"
+  },
+  {
+   "key": "dress",
+   "label": "Dress",
+   "gender": "girl"
+  },
+  {
+   "key": "abaya",
+   "label": "Abaya",
+   "gender": "girl"
+  },
+  {
+   "key": "thobe",
+   "label": "Thobe",
+   "gender": "boy"
+  },
+  {
+   "key": "bisht",
+   "label": "Bisht",
+   "gender": "boy"
+  },
+  {
+   "key": "keffiyeh-scarf",
+   "label": "Keffiyeh Scarf",
+   "gender": "unisex"
+  },
+  {
+   "key": "djellaba",
+   "label": "Djellaba",
+   "gender": "unisex"
+  },
+  {
+   "key": "galabeya",
+   "label": "Galabeya",
+   "gender": "boy"
+  },
+  {
+   "key": "kaftan",
+   "label": "Kaftan",
+   "gender": "girl"
+  },
+  {
+   "key": "amazigh-dress",
+   "label": "Amazigh Dress",
+   "gender": "girl"
+  }
+ ],
+ "eyewear": [
+  {
+   "key": "none",
+   "label": "None"
+  },
+  {
+   "key": "round",
+   "label": "Round Glasses"
+  },
+  {
+   "key": "square",
+   "label": "Square Glasses"
+  },
+  {
+   "key": "sunglasses",
+   "label": "Sunglasses"
+  },
+  {
+   "key": "aviators",
+   "label": "Aviators"
+  }
+ ],
+ "facialHair": [
+  {
+   "key": "none",
+   "label": "Clean Shaven"
+  },
+  {
+   "key": "mustache",
+   "label": "Mustache"
+  },
+  {
+   "key": "short-beard",
+   "label": "Short Beard"
+  },
+  {
+   "key": "full-beard",
+   "label": "Full Beard"
+  }
+ ],
+ "faceShape": [
+  {
+   "key": "oval",
+   "label": "Oval"
+  },
+  {
+   "key": "round",
+   "label": "Round"
+  },
+  {
+   "key": "square",
+   "label": "Square"
+  },
+  {
+   "key": "heart",
+   "label": "Heart"
+  }
+ ],
+ "eyes": [
+  {
+   "key": "round",
+   "label": "Round"
+  },
+  {
+   "key": "almond",
+   "label": "Almond"
+  },
+  {
+   "key": "happy",
+   "label": "Happy"
+  }
+ ],
+ "colours": [
+  "#ffe0c2",
+  "#f5cba0",
+  "#e0a978",
+  "#c68863",
+  "#9c6845",
+  "#6b4226",
+  "#1b1410",
+  "#3b2417",
+  "#6b4423",
+  "#8a3b24",
+  "#d9a441",
+  "#e8dcc8",
+  "#b8452f",
+  "#9a958d",
+  "#4a6fa5",
+  "#e0789e",
+  "#5b3a24",
+  "#8a6b3d",
+  "#4a7c59",
+  "#7c8798",
+  "#e23a2e",
+  "#2f6fed",
+  "#2ec866",
+  "#ffcc00",
+  "#8a5cf6",
+  "#2ab7ac",
+  "#1f2b47",
+  "#14140f",
+  "#f06292",
+  "#f4f3ee",
+  "#c9b48a",
+  "#5a3a26",
+  "#bfe3f0",
+  "#c9ead9",
+  "#f7ddc9",
+  "#dcd3f0",
+  "#fbe7ab",
+  "#f6d3d9",
+  "#e7ddc9",
+  "#cfd6de"
+ ],
+ "presets": [
+  {
+   "gender": "girl",
+   "faceShape": "oval",
+   "skin": "#f5cba0",
+   "hairStyle": "long-wavy",
+   "hairColor": "#6b4423",
+   "eyes": "happy",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "tshirt",
+   "outfitColor": "#f06292",
+   "facialHair": "none",
+   "bg": "#f7ddc9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "round",
+   "skin": "#ffe0c2",
+   "hairStyle": "bob",
+   "hairColor": "#d9a441",
+   "eyes": "round",
+   "eyeColor": "#4a6fa5",
+   "eyewear": "round",
+   "outfit": "dress",
+   "outfitColor": "#8a5cf6",
+   "facialHair": "none",
+   "bg": "#dcd3f0"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "heart",
+   "skin": "#9c6845",
+   "hairStyle": "hijab",
+   "hairColor": "#b8452f",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "blazer",
+   "outfitColor": "#1f2b47",
+   "facialHair": "none",
+   "bg": "#bfe3f0"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "oval",
+   "skin": "#e0a978",
+   "hairStyle": "braids",
+   "hairColor": "#1b1410",
+   "eyes": "happy",
+   "eyeColor": "#8a6b3d",
+   "eyewear": "none",
+   "outfit": "hoodie",
+   "outfitColor": "#2ec866",
+   "facialHair": "none",
+   "bg": "#fbe7ab"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "square",
+   "skin": "#c68863",
+   "hairStyle": "afro",
+   "hairColor": "#1b1410",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "sunglasses",
+   "outfit": "jacket",
+   "outfitColor": "#f06292",
+   "facialHair": "none",
+   "bg": "#f6d3d9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "oval",
+   "skin": "#6b4226",
+   "hairStyle": "ponytail",
+   "hairColor": "#9a958d",
+   "eyes": "almond",
+   "eyeColor": "#7c8798",
+   "eyewear": "none",
+   "outfit": "turtleneck",
+   "outfitColor": "#1f2b47",
+   "facialHair": "none",
+   "bg": "#e7ddc9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "heart",
+   "skin": "#f5cba0",
+   "hairStyle": "twin-buns",
+   "hairColor": "#e0789e",
+   "eyes": "happy",
+   "eyeColor": "#4a7c59",
+   "eyewear": "none",
+   "outfit": "dress",
+   "outfitColor": "#7c8798",
+   "facialHair": "none",
+   "bg": "#c9ead9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "round",
+   "skin": "#ffe0c2",
+   "hairStyle": "pixie",
+   "hairColor": "#4a6fa5",
+   "eyes": "round",
+   "eyeColor": "#4a6fa5",
+   "eyewear": "none",
+   "outfit": "tshirt",
+   "outfitColor": "#ffcc00",
+   "facialHair": "none",
+   "bg": "#cfd6de"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "square",
+   "skin": "#e0a978",
+   "hairStyle": "side-part",
+   "hairColor": "#3b2417",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "shirt-tie",
+   "outfitColor": "#1f2b47",
+   "facialHair": "none",
+   "bg": "#bfe3f0"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#c68863",
+   "hairStyle": "crew-cut",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#8a6b3d",
+   "eyewear": "none",
+   "outfit": "tshirt",
+   "outfitColor": "#2f6fed",
+   "facialHair": "short-beard",
+   "bg": "#fbe7ab"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "square",
+   "skin": "#6b4226",
+   "hairStyle": "crew-cut",
+   "hairColor": "#1b1410",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "square",
+   "outfit": "blazer",
+   "outfitColor": "#14140f",
+   "facialHair": "full-beard",
+   "bg": "#f6d3d9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "round",
+   "skin": "#ffe0c2",
+   "hairStyle": "quiff",
+   "hairColor": "#6b4423",
+   "eyes": "happy",
+   "eyeColor": "#4a6fa5",
+   "eyewear": "none",
+   "outfit": "shirt",
+   "outfitColor": "#e23a2e",
+   "facialHair": "none",
+   "bg": "#f7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#f5cba0",
+   "hairStyle": "spiky",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "sunglasses",
+   "outfit": "jacket",
+   "outfitColor": "#f06292",
+   "facialHair": "none",
+   "bg": "#e7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "heart",
+   "skin": "#9c6845",
+   "hairStyle": "curly",
+   "hairColor": "#1b1410",
+   "eyes": "round",
+   "eyeColor": "#8a6b3d",
+   "eyewear": "none",
+   "outfit": "turtleneck",
+   "outfitColor": "#1f2b47",
+   "facialHair": "short-beard",
+   "bg": "#dcd3f0"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "square",
+   "skin": "#e0a978",
+   "hairStyle": "man-bun",
+   "hairColor": "#8a3b24",
+   "eyes": "happy",
+   "eyeColor": "#4a7c59",
+   "eyewear": "aviators",
+   "outfit": "jacket",
+   "outfitColor": "#14140f",
+   "facialHair": "mustache",
+   "bg": "#cfd6de"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#c68863",
+   "hairStyle": "crew-cut",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "shirt-tie",
+   "outfitColor": "#7c8798",
+   "facialHair": "full-beard",
+   "bg": "#c9ead9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#c68863",
+   "hairStyle": "ghutra",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "thobe",
+   "outfitColor": "#f4f3ee",
+   "facialHair": "short-beard",
+   "bg": "#e7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#f5cba0",
+   "hairStyle": "curly",
+   "hairColor": "#3b2417",
+   "eyes": "almond",
+   "eyeColor": "#8a6b3d",
+   "eyewear": "round",
+   "outfit": "blazer",
+   "outfitColor": "#1f2b47",
+   "facialHair": "short-beard",
+   "bg": "#bfe3f0"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#9c6845",
+   "hairStyle": "crew-cut",
+   "hairColor": "#1b1410",
+   "eyes": "happy",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "galabeya",
+   "outfitColor": "#c9b48a",
+   "facialHair": "mustache",
+   "bg": "#fbe7ab"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "square",
+   "skin": "#e0a978",
+   "hairStyle": "shemagh",
+   "hairColor": "#1b1410",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "shirt-tie",
+   "outfitColor": "#14140f",
+   "facialHair": "full-beard",
+   "bg": "#bfe3f0"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "heart",
+   "skin": "#e0a978",
+   "hairStyle": "long-wavy",
+   "hairColor": "#3b2417",
+   "eyes": "almond",
+   "eyeColor": "#4a7c59",
+   "eyewear": "none",
+   "outfit": "blazer",
+   "outfitColor": "#7c8798",
+   "facialHair": "none",
+   "bg": "#f6d3d9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "round",
+   "skin": "#c68863",
+   "hairStyle": "hijab",
+   "hairColor": "#f06292",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "round",
+   "outfit": "blazer",
+   "outfitColor": "#14140f",
+   "facialHair": "none",
+   "bg": "#f7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#9c6845",
+   "hairStyle": "ghutra",
+   "hairColor": "#3b2417",
+   "eyes": "happy",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "bisht",
+   "outfitColor": "#14140f",
+   "facialHair": "full-beard",
+   "bg": "#fbe7ab"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "square",
+   "skin": "#c68863",
+   "hairStyle": "keffiyeh",
+   "hairColor": "#1b1410",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "jacket",
+   "outfitColor": "#5a3a26",
+   "facialHair": "full-beard",
+   "bg": "#e7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "square",
+   "skin": "#e0a978",
+   "hairStyle": "crew-cut",
+   "hairColor": "#3b2417",
+   "eyes": "almond",
+   "eyeColor": "#8a6b3d",
+   "eyewear": "none",
+   "outfit": "djellaba",
+   "outfitColor": "#5a3a26",
+   "facialHair": "short-beard",
+   "bg": "#e7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "round",
+   "skin": "#c68863",
+   "hairStyle": "kufi",
+   "hairColor": "#1b1410",
+   "eyes": "round",
+   "eyeColor": "#8a6b3d",
+   "eyewear": "square",
+   "outfit": "thobe",
+   "outfitColor": "#f4f3ee",
+   "facialHair": "full-beard",
+   "bg": "#c9ead9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "oval",
+   "skin": "#f5cba0",
+   "hairStyle": "hijab-levant",
+   "hairColor": "#8a5cf6",
+   "eyes": "happy",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "turtleneck",
+   "outfitColor": "#1f2b47",
+   "facialHair": "none",
+   "bg": "#dcd3f0"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "oval",
+   "skin": "#c68863",
+   "hairStyle": "curly-long",
+   "hairColor": "#1b1410",
+   "eyes": "happy",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "kaftan",
+   "outfitColor": "#2ab7ac",
+   "facialHair": "none",
+   "bg": "#f7ddc9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "oval",
+   "skin": "#e0a978",
+   "hairStyle": "hijab-wrap",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "abaya",
+   "outfitColor": "#14140f",
+   "facialHair": "none",
+   "bg": "#f7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "round",
+   "skin": "#e0a978",
+   "hairStyle": "side-part",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "square",
+   "outfit": "keffiyeh-scarf",
+   "outfitColor": "#7c8798",
+   "facialHair": "mustache",
+   "bg": "#c9ead9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "heart",
+   "skin": "#e0a978",
+   "hairStyle": "headscarf-tied",
+   "hairColor": "#ffcc00",
+   "eyes": "almond",
+   "eyeColor": "#4a7c59",
+   "eyewear": "none",
+   "outfit": "amazigh-dress",
+   "outfitColor": "#e23a2e",
+   "facialHair": "none",
+   "bg": "#c9ead9"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "heart",
+   "skin": "#c68863",
+   "hairStyle": "hijab-wrap",
+   "hairColor": "#2ab7ac",
+   "eyes": "happy",
+   "eyeColor": "#8a6b3d",
+   "eyewear": "none",
+   "outfit": "abaya",
+   "outfitColor": "#1f2b47",
+   "facialHair": "none",
+   "bg": "#c9ead9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "oval",
+   "skin": "#6b4226",
+   "hairStyle": "tagelmust",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "galabeya",
+   "outfitColor": "#f4f3ee",
+   "facialHair": "none",
+   "bg": "#fbe7ab"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "oval",
+   "skin": "#c68863",
+   "hairStyle": "niqab",
+   "hairColor": "#1b1410",
+   "eyes": "almond",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "abaya",
+   "outfitColor": "#14140f",
+   "facialHair": "none",
+   "bg": "#e7ddc9"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "round",
+   "skin": "#f5cba0",
+   "hairStyle": "chechia",
+   "hairColor": "#9a958d",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "shirt",
+   "outfitColor": "#2f6fed",
+   "facialHair": "mustache",
+   "bg": "#cfd6de"
+  },
+  {
+   "gender": "girl",
+   "faceShape": "round",
+   "skin": "#f5cba0",
+   "hairStyle": "hijab-wrap",
+   "hairColor": "#e0789e",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "round",
+   "outfit": "blazer",
+   "outfitColor": "#7c8798",
+   "facialHair": "none",
+   "bg": "#dcd3f0"
+  },
+  {
+   "gender": "boy",
+   "faceShape": "square",
+   "skin": "#c68863",
+   "hairStyle": "tarboush",
+   "hairColor": "#1b1410",
+   "eyes": "round",
+   "eyeColor": "#5b3a24",
+   "eyewear": "none",
+   "outfit": "shirt-tie",
+   "outfitColor": "#f4f3ee",
+   "facialHair": "mustache",
+   "bg": "#f6d3d9"
+  }
+ ],
+ "pieces": {
+  "head": {
+   "boy": {
+    "oval": "<rect x=\"82\" y=\"128\" width=\"36\" height=\"44\" rx=\"6\" fill=\"@skin@\"></rect><path d=\"M100,38 C130,38 148,60 148,94 C148,124 136,148 100,154 C64,148 52,124 52,94 C52,60 70,38 100,38 Z\" fill=\"@skin@\"></path>",
+    "round": "<rect x=\"82\" y=\"128\" width=\"36\" height=\"44\" rx=\"6\" fill=\"@skin@\"></rect><path d=\"M100,40 C134,40 150,64 150,94 C150,120 134,144 100,144 C66,144 50,120 50,94 C50,64 66,40 100,40 Z\" fill=\"@skin@\"></path>",
+    "square": "<rect x=\"82\" y=\"128\" width=\"36\" height=\"44\" rx=\"6\" fill=\"@skin@\"></rect><path d=\"M100,40 C128,40 146,58 148,86 L148,116 Q148,140 124,146 L76,146 Q52,140 52,116 L52,86 C54,58 72,40 100,40 Z\" fill=\"@skin@\"></path>",
+    "heart": "<rect x=\"82\" y=\"128\" width=\"36\" height=\"44\" rx=\"6\" fill=\"@skin@\"></rect><path d=\"M100,38 C132,38 150,58 148,84 C146,108 136,126 116,140 Q100,152 84,140 C64,126 54,108 52,84 C50,58 68,38 100,38 Z\" fill=\"@skin@\"></path>"
+   },
+   "girl": {
+    "oval": "<rect x=\"88\" y=\"138\" width=\"24\" height=\"40\" rx=\"8\" fill=\"@skin@\"></rect><path d=\"M100,38 C130,38 148,60 148,94 C148,124 136,148 100,154 C64,148 52,124 52,94 C52,60 70,38 100,38 Z\" fill=\"@skin@\"></path>",
+    "round": "<rect x=\"88\" y=\"138\" width=\"24\" height=\"40\" rx=\"8\" fill=\"@skin@\"></rect><path d=\"M100,40 C134,40 150,64 150,94 C150,120 134,144 100,144 C66,144 50,120 50,94 C50,64 66,40 100,40 Z\" fill=\"@skin@\"></path>",
+    "square": "<rect x=\"88\" y=\"138\" width=\"24\" height=\"40\" rx=\"8\" fill=\"@skin@\"></rect><path d=\"M100,40 C128,40 146,58 148,86 L148,116 Q148,140 124,146 L76,146 Q52,140 52,116 L52,86 C54,58 72,40 100,40 Z\" fill=\"@skin@\"></path>",
+    "heart": "<rect x=\"88\" y=\"138\" width=\"24\" height=\"40\" rx=\"8\" fill=\"@skin@\"></rect><path d=\"M100,38 C132,38 150,58 148,84 C146,108 136,126 116,140 Q100,152 84,140 C64,126 54,108 52,84 C50,58 68,38 100,38 Z\" fill=\"@skin@\"></path>"
+   }
+  },
+  "ears": {
+   "boy": "<ellipse cx=\"53\" cy=\"96\" rx=\"6\" ry=\"9\" fill=\"@skin@\"></ellipse><ellipse cx=\"147\" cy=\"96\" rx=\"6\" ry=\"9\" fill=\"@skin@\"></ellipse><ellipse cx=\"68\" cy=\"112\" rx=\"10\" ry=\"6\" fill=\"#ff8fa3\" opacity=\"0.14\"></ellipse><ellipse cx=\"132\" cy=\"112\" rx=\"10\" ry=\"6\" fill=\"#ff8fa3\" opacity=\"0.14\"></ellipse>",
+   "girl": "<ellipse cx=\"55\" cy=\"96\" rx=\"6\" ry=\"9\" fill=\"@skin@\"></ellipse><ellipse cx=\"145\" cy=\"96\" rx=\"6\" ry=\"9\" fill=\"@skin@\"></ellipse><ellipse cx=\"68\" cy=\"112\" rx=\"10\" ry=\"6\" fill=\"#ff8fa3\" opacity=\"0.28\"></ellipse><ellipse cx=\"132\" cy=\"112\" rx=\"10\" ry=\"6\" fill=\"#ff8fa3\" opacity=\"0.28\"></ellipse>"
+  },
+  "nose": "<path d=\"M97,98 Q94,110 100,114\" fill=\"none\" stroke=\"rgba(0,0,0,0.25)\" stroke-width=\"2.5\" stroke-linecap=\"round\"></path>",
+  "mouth": {
+   "boy": "<path d=\"M84,124 Q100,132 116,124\" fill=\"none\" stroke=\"#8a5a4a\" stroke-width=\"3\" stroke-linecap=\"round\"></path>",
+   "girl": "<path d=\"M80,124 Q100,120 120,124 Q113,135 100,136 Q87,135 80,124 Z\" fill=\"#c26b74\"></path><path d=\"M84,124 Q100,129 116,124\" fill=\"none\" stroke=\"#a1505c\" stroke-width=\"1.4\"></path>"
+  },
+  "eyes": {
+   "boy": {
+    "round": "<path d=\"M68,78 q11,-6 22,-1\" stroke=\"#3a2c22\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M110,77 q11,-5 22,1\" stroke=\"#3a2c22\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"78\" cy=\"93\" rx=\"7.4\" ry=\"7.2\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"78\" cy=\"93\" r=\"4.2\" fill=\"@eye@\"></circle><circle cx=\"78\" cy=\"93\" r=\"2\" fill=\"#1b1410\"></circle><circle cx=\"76.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M70.6,88.68 Q78,83.64 85.4,88.68\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><ellipse cx=\"122\" cy=\"93\" rx=\"7.4\" ry=\"7.2\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"122\" cy=\"93\" r=\"4.2\" fill=\"@eye@\"></circle><circle cx=\"122\" cy=\"93\" r=\"2\" fill=\"#1b1410\"></circle><circle cx=\"120.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M114.6,88.68 Q122,83.64 129.4,88.68\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path>",
+    "almond": "<path d=\"M68,78 q11,-6 22,-1\" stroke=\"#3a2c22\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M110,77 q11,-5 22,1\" stroke=\"#3a2c22\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"78\" cy=\"93\" rx=\"7.4\" ry=\"5.4\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"78\" cy=\"93\" r=\"4.2\" fill=\"@eye@\"></circle><circle cx=\"78\" cy=\"93\" r=\"2\" fill=\"#1b1410\"></circle><circle cx=\"76.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M70.6,89.76 Q78,85.98 85.4,89.76\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><ellipse cx=\"122\" cy=\"93\" rx=\"7.4\" ry=\"5.4\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"122\" cy=\"93\" r=\"4.2\" fill=\"@eye@\"></circle><circle cx=\"122\" cy=\"93\" r=\"2\" fill=\"#1b1410\"></circle><circle cx=\"120.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M114.6,89.76 Q122,85.98 129.4,89.76\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path>",
+    "happy": "<path d=\"M68,78 q11,-6 22,-1\" stroke=\"#3a2c22\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M110,77 q11,-5 22,1\" stroke=\"#3a2c22\" stroke-width=\"4.4\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M70,94 q8,-10 16,0\" stroke=\"#1b1410\" stroke-width=\"3.2\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M114,94 q8,-10 16,0\" stroke=\"#1b1410\" stroke-width=\"3.2\" fill=\"none\" stroke-linecap=\"round\"></path>"
+   },
+   "girl": {
+    "round": "<path d=\"M69,74 q11,-10 22,-2\" stroke=\"#3a2c22\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M109,72 q11,-8 22,2\" stroke=\"#3a2c22\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"78\" cy=\"93\" rx=\"9\" ry=\"9.6\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"78\" cy=\"93\" r=\"5.2\" fill=\"@eye@\"></circle><circle cx=\"78\" cy=\"93\" r=\"2.3\" fill=\"#1b1410\"></circle><circle cx=\"76.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M69,87.24 Q78,80.52 87,87.24\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M69.9,89 l-5,-5\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M71.9,91 l-5,-3\" stroke=\"#1b1410\" stroke-width=\"1.2\" stroke-linecap=\"round\"></path><ellipse cx=\"122\" cy=\"93\" rx=\"9\" ry=\"9.6\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"122\" cy=\"93\" r=\"5.2\" fill=\"@eye@\"></circle><circle cx=\"122\" cy=\"93\" r=\"2.3\" fill=\"#1b1410\"></circle><circle cx=\"120.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M113,87.24 Q122,80.52 131,87.24\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M130.1,89 l5,-5\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M128.1,91 l5,-3\" stroke=\"#1b1410\" stroke-width=\"1.2\" stroke-linecap=\"round\"></path>",
+    "almond": "<path d=\"M69,74 q11,-10 22,-2\" stroke=\"#3a2c22\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M109,72 q11,-8 22,2\" stroke=\"#3a2c22\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"78\" cy=\"93\" rx=\"9\" ry=\"6.4\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"78\" cy=\"93\" r=\"5.2\" fill=\"@eye@\"></circle><circle cx=\"78\" cy=\"93\" r=\"2.3\" fill=\"#1b1410\"></circle><circle cx=\"76.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M69,89.16 Q78,84.68 87,89.16\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M69.9,89 l-5,-5\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M71.9,91 l-5,-3\" stroke=\"#1b1410\" stroke-width=\"1.2\" stroke-linecap=\"round\"></path><ellipse cx=\"122\" cy=\"93\" rx=\"9\" ry=\"6.4\" fill=\"#fff\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1\"></ellipse><circle cx=\"122\" cy=\"93\" r=\"5.2\" fill=\"@eye@\"></circle><circle cx=\"122\" cy=\"93\" r=\"2.3\" fill=\"#1b1410\"></circle><circle cx=\"120.2\" cy=\"91\" r=\"1.3\" fill=\"#fff\"></circle><path d=\"M113,89.16 Q122,84.68 131,89.16\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M130.1,89 l5,-5\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M128.1,91 l5,-3\" stroke=\"#1b1410\" stroke-width=\"1.2\" stroke-linecap=\"round\"></path>",
+    "happy": "<path d=\"M69,74 q11,-10 22,-2\" stroke=\"#3a2c22\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M109,72 q11,-8 22,2\" stroke=\"#3a2c22\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M70,94 q8,-10 16,0\" stroke=\"#1b1410\" stroke-width=\"3.2\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M114,94 q8,-10 16,0\" stroke=\"#1b1410\" stroke-width=\"3.2\" fill=\"none\" stroke-linecap=\"round\"></path>"
+   }
+  },
+  "hairBack": {
+   "crew-cut": "",
+   "side-part": "",
+   "spiky": "",
+   "quiff": "",
+   "man-bun": "<ellipse cx=\"100\" cy=\"62\" rx=\"44\" ry=\"27\" fill=\"@hair@\"></ellipse><circle cx=\"100\" cy=\"38\" r=\"13\" fill=\"@hair@\"></circle><path d=\"M92.2,38 Q100,28.9 107.8,38\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.4\" fill=\"none\"></path><path d=\"M93.5,43.2 Q100,35.4 106.5,43.2\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path>",
+   "afro": "<circle cx=\"100\" cy=\"88\" r=\"55\" fill=\"@hair@\"></circle><circle cx=\"52\" cy=\"62\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"68\" cy=\"38\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"100\" cy=\"32\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"132\" cy=\"38\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"148\" cy=\"62\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"152\" cy=\"90\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"148\" cy=\"118\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"132\" cy=\"140\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"100\" cy=\"148\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"68\" cy=\"140\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"52\" cy=\"118\" r=\"13\" fill=\"@hair@\"></circle><circle cx=\"48\" cy=\"90\" r=\"13\" fill=\"@hair@\"></circle>",
+   "curly": "",
+   "pixie": "",
+   "bob": "",
+   "long-straight": "<path d=\"M55,70 Q47,130 52,180 Q54,198 64,200 L82,200 Q74,150 72,96 Q73,80 66,72 Z\" fill=\"@hair@\"></path><path d=\"M145,70 Q153,130 148,180 Q146,198 136,200 L118,200 Q126,150 128,96 Q127,80 134,72 Z\" fill=\"@hair@\"></path><ellipse cx=\"100\" cy=\"62\" rx=\"47\" ry=\"29\" fill=\"@hair@\"></ellipse><path d=\"M100,26 L100,42\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M66,92 Q62,140 68,190\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134,92 Q138,140 132,190\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M78,58 Q100,48 122,58\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "long-wavy": "<path d=\"M53,72 Q44,110 58,146 Q45,158 58,196 Q64,205 75,200 L86,198 Q75,160 79,120 Q81,96 70,80 Z\" fill=\"@hair@\"></path><path d=\"M147,72 Q156,110 142,146 Q155,158 142,196 Q136,205 125,200 L114,198 Q125,160 121,120 Q119,96 130,80 Z\" fill=\"@hair@\"></path><ellipse cx=\"100\" cy=\"62\" rx=\"47\" ry=\"29\" fill=\"@hair@\"></ellipse><path d=\"M100,26 L100,42\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path><path d=\"M61,100 Q53,130 63,155 Q55,168 64,192\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M139,100 Q147,130 137,155 Q145,168 136,192\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M78,58 Q100,48 122,58\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "curly-long": "<ellipse cx=\"100\" cy=\"60\" rx=\"48\" ry=\"30\" fill=\"@hair@\"></ellipse><circle cx=\"54\" cy=\"88\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M48.4,81 Q54,74 59.6,81\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"44\" cy=\"106\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M38.4,99 Q44,92 49.6,99\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"54\" cy=\"124\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M48.4,117 Q54,110 59.6,117\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"44\" cy=\"142\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M38.4,135 Q44,128 49.6,135\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"54\" cy=\"160\" r=\"11\" fill=\"@hair@\"></circle><path d=\"M49.6,154.5 Q54,149 58.4,154.5\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"44\" cy=\"178\" r=\"11\" fill=\"@hair@\"></circle><path d=\"M39.6,172.5 Q44,167 48.4,172.5\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"146\" cy=\"88\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M140.4,81 Q146,74 151.6,81\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"156\" cy=\"106\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M150.4,99 Q156,92 161.6,99\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"146\" cy=\"124\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M140.4,117 Q146,110 151.6,117\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"156\" cy=\"142\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M150.4,135 Q156,128 161.6,135\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"146\" cy=\"160\" r=\"11\" fill=\"@hair@\"></circle><path d=\"M141.6,154.5 Q146,149 150.4,154.5\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"156\" cy=\"178\" r=\"11\" fill=\"@hair@\"></circle><path d=\"M151.6,172.5 Q156,167 160.4,172.5\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "ponytail": "<ellipse cx=\"100\" cy=\"60\" rx=\"46\" ry=\"28\" fill=\"@hair@\"></ellipse><path d=\"M136,52 Q168,64 160,120 Q156,150 138,144 Q152,104 132,66 Z\" fill=\"@hair@\"></path><rect x=\"128\" y=\"55\" width=\"16\" height=\"11\" rx=\"5\" fill=\"rgba(0,0,0,0.16)\"></rect><path d=\"M141,72 Q151,102 143,138\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "bun": "<ellipse cx=\"100\" cy=\"62\" rx=\"44\" ry=\"27\" fill=\"@hair@\"></ellipse><circle cx=\"100\" cy=\"42\" r=\"17\" fill=\"@hair@\"></circle><path d=\"M89.8,42 Q100,30.1 110.2,42\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.4\" fill=\"none\"></path><path d=\"M91.5,48.8 Q100,38.6 108.5,48.8\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path>",
+   "twin-buns": "<ellipse cx=\"100\" cy=\"64\" rx=\"44\" ry=\"26\" fill=\"@hair@\"></ellipse><circle cx=\"58\" cy=\"46\" r=\"14\" fill=\"@hair@\"></circle><circle cx=\"142\" cy=\"46\" r=\"14\" fill=\"@hair@\"></circle><path d=\"M50,46 Q58,35 66,46\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.3\" fill=\"none\"></path><path d=\"M134,46 Q142,35 150,46\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.3\" fill=\"none\"></path>",
+   "braids": "<ellipse cx=\"100\" cy=\"62\" rx=\"44\" ry=\"27\" fill=\"@hair@\"></ellipse><rect x=\"48\" y=\"68\" width=\"16\" height=\"116\" rx=\"8\" fill=\"@hair@\"></rect><path d=\"M49,76 Q56,80 63,76\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M49,89 Q56,85 63,89\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M49,102 Q56,106 63,102\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M49,115 Q56,111 63,115\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M49,128 Q56,132 63,128\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M49,141 Q56,137 63,141\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M49,154 Q56,158 63,154\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M49,167 Q56,163 63,167\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><rect x=\"136\" y=\"68\" width=\"16\" height=\"116\" rx=\"8\" fill=\"@hair@\"></rect><path d=\"M137,76 Q144,80 151,76\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M137,89 Q144,85 151,89\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M137,102 Q144,106 151,102\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M137,115 Q144,111 151,115\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M137,128 Q144,132 151,128\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M137,141 Q144,137 151,141\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M137,154 Q144,158 151,154\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path><path d=\"M137,167 Q144,163 151,167\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.2\" fill=\"none\"></path>",
+   "hijab": "<path d=\"M40,110 Q34,190 54,210 L146,210 Q166,190 160,110 Q160,54 100,44 Q40,54 40,110 Z\" fill=\"@hair@\"></path><path d=\"M100,44 Q40,54 40,110 L46,112 Q48,64 100,56 Q152,64 154,112 L160,110 Q160,54 100,44 Z\" fill=\"rgba(0,0,0,0.12)\"></path>",
+   "hijab-wrap": "<path d=\"M42,104 Q38,40 100,30 Q162,40 158,104 L160,170 L40,170 Z\" fill=\"@hair@\"></path>",
+   "niqab": "<path d=\"M42,104 Q38,40 100,30 Q162,40 158,104 L160,170 L40,170 Z\" fill=\"@hair@\"></path>",
+   "ghutra": "<path d=\"M44,74 Q40,128 40,160 L160,160 Q160,128 156,74 Q150,26 100,22 Q50,26 44,74 Z\" fill=\"#f6f5f0\"></path>",
+   "shemagh": "<path d=\"M44,74 Q40,128 40,160 L160,160 Q160,128 156,74 Q150,26 100,22 Q50,26 44,74 Z\" fill=\"url(#hair)\"></path>",
+   "kufi": "",
+   "hijab-levant": "<path d=\"M42,104 Q38,40 100,30 Q162,40 158,104 L160,170 L40,170 Z\" fill=\"@hair@\"></path>",
+   "headscarf-tied": "<ellipse cx=\"100\" cy=\"70\" rx=\"50\" ry=\"40\" fill=\"#241812\"></ellipse>",
+   "keffiyeh": "<path d=\"M44,74 Q40,128 40,160 L160,160 Q160,128 156,74 Q150,26 100,22 Q50,26 44,74 Z\" fill=\"url(#hair)\"></path>",
+   "tarboush": "",
+   "chechia": "",
+   "tagelmust": "<path d=\"M42,100 Q36,16 100,10 Q164,16 158,100 L160,168 L40,168 Z\" fill=\"#26357a\"></path>"
+  },
+  "hairFront": {
+   "crew-cut": "<path d=\"M53,72 Q49,28 100,25 Q151,28 147,72 L147,56 Q100,32 53,56 Z\" fill=\"@hair@\"></path><path d=\"M62,50 Q100,34 138,50\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "side-part": "<path d=\"M53,74 Q49,28 100,25 Q151,28 147,74 L147,56 Q100,32 53,56 Z\" fill=\"@hair@\"></path><path d=\"M88,26 Q84,38 90,46\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M96,30 Q118,32 136,48\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M62,42 Q78,34 88,30\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "spiky": "<path d=\"M54,74 L60,42 L72,62 L80,32 L92,60 L100,28 L108,60 L120,32 L128,62 L140,42 L146,74 L146,82 Q100,54 54,82 Z\" fill=\"@hair@\"></path><path d=\"M80,40 L82,56\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.6\"></path><path d=\"M120,40 L118,56\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.6\"></path>",
+   "quiff": "<path d=\"M54,78 Q50,32 100,28 Q150,32 146,78 L146,58 Q100,36 54,58 Z\" fill=\"@hair@\"></path><path d=\"M66,44 Q80,4 128,16 Q112,24 102,42 Q88,34 74,38 Q68,40 66,44 Z\" fill=\"@hair@\"></path><path d=\"M80,22 Q100,10 118,18\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "man-bun": "<path d=\"M54,80 Q50,38 100,34 Q150,38 146,80 L146,64 Q100,40 54,64 Z\" fill=\"@hair@\"></path>",
+   "afro": "",
+   "curly": "<path d=\"M50,82 Q46,30 100,26 Q154,30 150,82 L150,66 Q100,40 50,66 Z\" fill=\"@hair@\"></path><circle cx=\"58\" cy=\"52\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"74\" cy=\"36\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"92\" cy=\"28\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"108\" cy=\"28\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"126\" cy=\"36\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"142\" cy=\"52\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"66\" cy=\"66\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"100\" cy=\"24\" r=\"9\" fill=\"@hair@\"></circle><circle cx=\"134\" cy=\"66\" r=\"9\" fill=\"@hair@\"></circle>",
+   "pixie": "<path d=\"M54,76 Q50,32 100,28 Q148,32 148,68 Q132,50 120,58 Q110,34 88,40 Q66,46 54,76 Z\" fill=\"@hair@\"></path><path d=\"M92,32 Q80,46 78,58\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "bob": "<path d=\"M52,78 Q48,28 100,25 Q152,28 148,78 L148,124 Q142,92 136,82 L64,82 Q58,92 52,124 Z\" fill=\"@hair@\"></path><path d=\"M64,70 Q100,58 136,70\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M70,48 Q100,36 130,48\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "long-straight": "<path d=\"M56,66 Q60,78 68,84\" stroke=\"@hair@\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M144,66 Q140,78 132,84\" stroke=\"@hair@\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "long-wavy": "<path d=\"M56,66 Q60,78 68,84\" stroke=\"@hair@\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M144,66 Q140,78 132,84\" stroke=\"@hair@\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"></path>",
+   "curly-long": "<path d=\"M52,74 Q48,30 100,26 Q152,30 148,74 L148,58 Q100,34 52,58 Z\" fill=\"@hair@\"></path>",
+   "ponytail": "",
+   "bun": "",
+   "twin-buns": "<path d=\"M54,72 Q50,32 100,28 Q150,32 146,72 L146,58 Q100,36 54,58 Z\" fill=\"@hair@\"></path>",
+   "braids": "<path d=\"M54,78 Q50,32 100,28 Q150,32 146,78 L146,60 Q100,34 54,60 Z\" fill=\"@hair@\"></path><path d=\"M100,28 L100,40\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"1.3\"></path>",
+   "hijab": "",
+   "hijab-wrap": "<path d=\"M40,110 Q38,34 100,30 Q162,34 160,110 L160,172 L40,172 Z M100,50 C128,50 142,70 142,98 C142,126 128,146 100,150 C72,146 58,126 58,98 C58,70 72,50 100,50 Z\" fill=\"@hair@\" fill-rule=\"evenodd\"></path><path d=\"M58,98 C58,70 72,50 100,50 C128,50 142,70 142,98\" fill=\"none\" stroke=\"rgba(0,0,0,0.14)\" stroke-width=\"3\"></path><path d=\"M100,30 Q62,36 50,78\" fill=\"none\" stroke=\"rgba(255,255,255,0.16)\" stroke-width=\"3\" stroke-linecap=\"round\"></path>",
+   "niqab": "<path d=\"M40,110 Q38,34 100,30 Q162,34 160,110 L160,172 L40,172 Z M100,50 C128,50 142,70 142,98 C142,126 128,146 100,150 C72,146 58,126 58,98 C58,70 72,50 100,50 Z\" fill=\"@hair@\" fill-rule=\"evenodd\"></path><path d=\"M58,98 C58,70 72,50 100,50 C128,50 142,70 142,98\" fill=\"none\" stroke=\"rgba(0,0,0,0.14)\" stroke-width=\"3\"></path><path d=\"M100,30 Q62,36 50,78\" fill=\"none\" stroke=\"rgba(255,255,255,0.16)\" stroke-width=\"3\" stroke-linecap=\"round\"></path><path d=\"M56,104 Q100,110 144,104 L146,156 Q100,168 54,156 Z\" fill=\"@hair@\"></path><path d=\"M58,104 Q100,110 142,104\" fill=\"none\" stroke=\"rgba(255,255,255,0.18)\" stroke-width=\"1.6\"></path>",
+   "ghutra": "<path d=\"M42,112 Q38,26 100,22 Q162,26 158,112 L158,156 L144,156 L142,98 Q140,62 100,60 Q60,62 58,98 L56,156 L42,156 Z\" fill=\"#f6f5f0\"></path><path d=\"M58,98 Q60,62 100,60 Q140,62 142,98\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"3\"></path><path d=\"M50,110 Q48,130 50,150\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M150,110 Q152,130 150,150\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M46,56 Q100,30 154,56\" fill=\"none\" stroke=\"#17140f\" stroke-width=\"6\" stroke-linecap=\"round\"></path><path d=\"M48,64 Q100,40 152,64\" fill=\"none\" stroke=\"#17140f\" stroke-width=\"5\" stroke-linecap=\"round\"></path>",
+   "shemagh": "<path d=\"M42,112 Q38,26 100,22 Q162,26 158,112 L158,156 L144,156 L142,98 Q140,62 100,60 Q60,62 58,98 L56,156 L42,156 Z\" fill=\"url(#hair)\"></path><path d=\"M58,98 Q60,62 100,60 Q140,62 142,98\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"3\"></path><path d=\"M50,110 Q48,130 50,150\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M150,110 Q152,130 150,150\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M46,56 Q100,30 154,56\" fill=\"none\" stroke=\"#17140f\" stroke-width=\"6\" stroke-linecap=\"round\"></path><path d=\"M48,64 Q100,40 152,64\" fill=\"none\" stroke=\"#17140f\" stroke-width=\"5\" stroke-linecap=\"round\"></path>",
+   "kufi": "<path d=\"M53,74 Q49,40 62,40 L62,58 Q56,62 53,74 Z\" fill=\"@hair@\"></path><path d=\"M147,74 Q151,40 138,40 L138,58 Q144,62 147,74 Z\" fill=\"@hair@\"></path><path d=\"M54,62 Q52,24 100,22 Q148,24 146,62 Q100,48 54,62 Z\" fill=\"#f6f5f0\"></path><path d=\"M54,62 Q100,48 146,62\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"3\"></path><path d=\"M66,44 Q100,32 134,44\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"1.4\" stroke-dasharray=\"3 3\"></path><path d=\"M62,54 Q100,40 138,54\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"1.4\" stroke-dasharray=\"3 3\"></path>",
+   "hijab-levant": "<path d=\"M40,110 Q38,34 100,30 Q162,34 160,110 L160,172 L40,172 Z M100,52 C128,52 142,72 142,100 C142,128 128,148 100,152 C72,148 58,128 58,100 C58,72 72,52 100,52 Z\" fill=\"@hair@\" fill-rule=\"evenodd\"></path><path d=\"M58,96 Q58,56 100,52 Q142,56 142,96 L137,96 Q136,63 100,60 Q64,63 63,96 Z\" fill=\"#efe6d8\"></path><path d=\"M60,104 C60,74 74,52 100,50 C126,52 140,74 140,104\" fill=\"none\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"2.4\"></path><path d=\"M48,70 Q60,40 96,34\" fill=\"none\" stroke=\"rgba(255,255,255,0.2)\" stroke-width=\"3\" stroke-linecap=\"round\"></path><path d=\"M152,60 Q160,90 154,128\" fill=\"none\" stroke=\"rgba(0,0,0,0.14)\" stroke-width=\"2.4\" stroke-linecap=\"round\"></path><circle cx=\"146\" cy=\"116\" r=\"2.6\" fill=\"#e9d9a6\"></circle>",
+   "headscarf-tied": "<path d=\"M56,80 Q54,58 70,52 Q100,44 130,52 Q146,58 144,80 Q132,62 100,60 Q68,62 56,80 Z\" fill=\"#241812\"></path><path d=\"M48,74 Q44,22 100,18 Q156,22 152,74 Q144,54 100,48 Q56,54 48,74 Z\" fill=\"@hair@\"></path><path d=\"M52,66 Q62,46 100,42 Q138,46 148,66\" fill=\"none\" stroke=\"rgba(0,0,0,0.25)\" stroke-width=\"2.2\" stroke-dasharray=\"4 3\"></path><path d=\"M70,34 Q100,22 130,34\" fill=\"none\" stroke=\"rgba(255,255,255,0.28)\" stroke-width=\"2.4\" stroke-linecap=\"round\"></path><circle cx=\"152\" cy=\"70\" r=\"8\" fill=\"@hair@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\"></circle><path d=\"M152,74 Q166,90 170,108 L160,106 Q156,90 148,78 Z\" fill=\"@hair@\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1.2\"></path><path d=\"M156,72 Q172,80 182,92 L172,96 Q164,84 152,78 Z\" fill=\"@hair@\" stroke=\"rgba(0,0,0,0.15)\" stroke-width=\"1.2\"></path>",
+   "keffiyeh": "<path d=\"M42,112 Q38,26 100,22 Q162,26 158,112 L158,156 L144,156 L142,98 Q140,62 100,60 Q60,62 58,98 L56,156 L42,156 Z\" fill=\"url(#hair)\"></path><path d=\"M58,98 Q60,62 100,60 Q140,62 142,98\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"3\"></path><path d=\"M50,110 Q48,130 50,150\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M150,110 Q152,130 150,150\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M46,56 Q100,30 154,56\" fill=\"none\" stroke=\"#17140f\" stroke-width=\"6\" stroke-linecap=\"round\"></path><path d=\"M48,64 Q100,40 152,64\" fill=\"none\" stroke=\"#17140f\" stroke-width=\"5\" stroke-linecap=\"round\"></path>",
+   "tarboush": "<path d=\"M53,84 Q50,50 100,46 Q150,50 147,84 L143,84 Q140,62 100,58 Q60,62 57,84 Z\" fill=\"@hair@\"></path><path d=\"M60,60 L68,18 Q100,12 132,18 L140,60 Q100,50 60,60 Z\" fill=\"#b3202a\"></path><ellipse cx=\"100\" cy=\"17\" rx=\"32\" ry=\"5\" fill=\"#8f1820\"></ellipse><path d=\"M60,60 Q100,50 140,60 L139,54 Q100,44 61,54 Z\" fill=\"rgba(0,0,0,0.18)\"></path><path d=\"M76,24 L72,52\" stroke=\"rgba(255,255,255,0.18)\" stroke-width=\"3\" stroke-linecap=\"round\"></path><path d=\"M100,15 Q122,16 130,30\" fill=\"none\" stroke=\"#14140f\" stroke-width=\"2.4\"></path><path d=\"M126,28 L136,50 L128,50 Z\" fill=\"#14140f\"></path>",
+   "chechia": "<path d=\"M53,84 Q50,50 100,46 Q150,50 147,84 L143,84 Q140,62 100,58 Q60,62 57,84 Z\" fill=\"@hair@\"></path><path d=\"M54,64 Q50,20 100,18 Q150,20 146,64 Q100,52 54,64 Z\" fill=\"#9c1c2b\"></path><path d=\"M54,64 Q100,52 146,64\" fill=\"none\" stroke=\"rgba(0,0,0,0.22)\" stroke-width=\"3\"></path><path d=\"M70,34 Q100,22 130,34\" fill=\"none\" stroke=\"rgba(255,255,255,0.16)\" stroke-width=\"3\" stroke-linecap=\"round\"></path><path d=\"M100,18 Q104,8 112,10\" fill=\"none\" stroke=\"#14140f\" stroke-width=\"3\" stroke-linecap=\"round\"></path>",
+   "tagelmust": "<path d=\"M42,104 Q36,16 100,10 Q164,16 158,104 L158,166 L42,166 Z M62,74 Q100,64 138,74 L138,104 Q100,110 62,104 Z\" fill=\"#26357a\" fill-rule=\"evenodd\"></path><path d=\"M46,40 Q100,16 154,40\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"3\"></path><path d=\"M44,56 Q100,32 156,56\" fill=\"none\" stroke=\"rgba(0,0,0,0.2)\" stroke-width=\"3\"></path><path d=\"M62,104 Q100,110 138,104\" fill=\"none\" stroke=\"rgba(0,0,0,0.25)\" stroke-width=\"2\"></path><path d=\"M58,124 Q100,134 142,124\" fill=\"none\" stroke=\"rgba(255,255,255,0.12)\" stroke-width=\"2.4\"></path><path d=\"M56,144 Q100,154 144,144\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2.4\"></path>"
+  },
+  "hairOver": {
+   "crew-cut": "",
+   "side-part": "",
+   "spiky": "",
+   "quiff": "",
+   "man-bun": "",
+   "afro": "",
+   "curly": "",
+   "pixie": "",
+   "bob": "",
+   "long-straight": "",
+   "long-wavy": "",
+   "curly-long": "",
+   "ponytail": "",
+   "bun": "",
+   "twin-buns": "",
+   "braids": "",
+   "hijab": "",
+   "hijab-wrap": "<path d=\"M40,160 Q100,182 160,160 L168,200 Q100,226 32,200 Z\" fill=\"@hair@\"></path><path d=\"M44,178 Q100,200 156,178\" fill=\"none\" stroke=\"rgba(0,0,0,0.12)\" stroke-width=\"2\"></path>",
+   "niqab": "<path d=\"M40,160 Q100,182 160,160 L168,200 Q100,226 32,200 Z\" fill=\"@hair@\"></path><path d=\"M44,178 Q100,200 156,178\" fill=\"none\" stroke=\"rgba(0,0,0,0.12)\" stroke-width=\"2\"></path>",
+   "ghutra": "<path d=\"M42,150 L56,150 Q62,186 70,220 L34,220 Q38,186 42,150 Z\" fill=\"#f6f5f0\"></path><path d=\"M158,150 L144,150 Q138,186 130,220 L166,220 Q162,186 158,150 Z\" fill=\"#f6f5f0\"></path><path d=\"M50,160 Q48,190 46,218\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M150,160 Q152,190 154,218\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path>",
+   "shemagh": "<path d=\"M42,150 L56,150 Q62,186 70,220 L34,220 Q38,186 42,150 Z\" fill=\"url(#hair)\"></path><path d=\"M158,150 L144,150 Q138,186 130,220 L166,220 Q162,186 158,150 Z\" fill=\"url(#hair)\"></path><path d=\"M50,160 Q48,190 46,218\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M150,160 Q152,190 154,218\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path>",
+   "kufi": "",
+   "hijab-levant": "<path d=\"M40,160 Q100,182 160,160 L164,182 Q100,204 36,182 Z\" fill=\"@hair@\"></path><path d=\"M44,172 Q100,192 156,172\" fill=\"none\" stroke=\"rgba(0,0,0,0.12)\" stroke-width=\"2\"></path><path d=\"M126,170 Q150,176 156,220 L124,220 Q124,194 118,178 Z\" fill=\"@hair@\" stroke=\"rgba(0,0,0,0.14)\" stroke-width=\"1.6\"></path>",
+   "headscarf-tied": "",
+   "keffiyeh": "<path d=\"M42,150 L56,150 Q62,186 70,220 L34,220 Q38,186 42,150 Z\" fill=\"url(#hair)\"></path><path d=\"M158,150 L144,150 Q138,186 130,220 L166,220 Q162,186 158,150 Z\" fill=\"url(#hair)\"></path><path d=\"M50,160 Q48,190 46,218\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path><path d=\"M150,160 Q152,190 154,218\" fill=\"none\" stroke=\"rgba(0,0,0,0.10)\" stroke-width=\"2\"></path>",
+   "tarboush": "",
+   "chechia": "",
+   "tagelmust": "<path d=\"M42,150 Q100,168 158,150 L160,176 Q100,194 40,176 Z\" fill=\"#26357a\"></path><path d=\"M120,174 Q140,180 144,220 L118,220 Q120,196 112,180 Z\" fill=\"#26357a\" stroke=\"rgba(0,0,0,0.2)\" stroke-width=\"1.4\"></path>"
+  },
+  "beard": {
+   "none": "",
+   "mustache": "",
+   "short-beard": "<ellipse cx=\"100\" cy=\"140\" rx=\"42\" ry=\"20\" fill=\"@hair@\" clip-path=\"url(#beard)\"></ellipse>",
+   "full-beard": "<ellipse cx=\"100\" cy=\"136\" rx=\"53\" ry=\"32\" fill=\"@hair@\" clip-path=\"url(#beard)\"></ellipse>"
+  },
+  "beardClip": {
+   "oval": "<clipPath id=\"beard\"><path d=\"M100,38 C130,38 148,60 148,94 C148,124 136,148 100,154 C64,148 52,124 52,94 C52,60 70,38 100,38 Z\" fill=\"#000\"></path></clipPath>",
+   "round": "<clipPath id=\"beard\"><path d=\"M100,40 C134,40 150,64 150,94 C150,120 134,144 100,144 C66,144 50,120 50,94 C50,64 66,40 100,40 Z\" fill=\"#000\"></path></clipPath>",
+   "square": "<clipPath id=\"beard\"><path d=\"M100,40 C128,40 146,58 148,86 L148,116 Q148,140 124,146 L76,146 Q52,140 52,116 L52,86 C54,58 72,40 100,40 Z\" fill=\"#000\"></path></clipPath>",
+   "heart": "<clipPath id=\"beard\"><path d=\"M100,38 C132,38 150,58 148,84 C146,108 136,126 116,140 Q100,152 84,140 C64,126 54,108 52,84 C50,58 68,38 100,38 Z\" fill=\"#000\"></path></clipPath>"
+  },
+  "moustache": {
+   "none": "",
+   "mustache": "<path d=\"M84,116 Q100,108 116,116 Q100,122 84,116 Z\" fill=\"@hair@\"></path>",
+   "short-beard": "",
+   "full-beard": ""
+  },
+  "eyewear": {
+   "none": "",
+   "round": "<circle cx=\"78\" cy=\"93\" r=\"15\" stroke=\"#1b1410\" fill=\"none\" stroke-width=\"3\"></circle><circle cx=\"122\" cy=\"93\" r=\"15\" stroke=\"#1b1410\" fill=\"none\" stroke-width=\"3\"></circle><path d=\"M93,93 L107,93\" stroke=\"#1b1410\" stroke-width=\"3\"></path>",
+   "square": "<rect x=\"63\" y=\"81\" width=\"30\" height=\"24\" rx=\"4\" stroke=\"#1b1410\" fill=\"none\" stroke-width=\"3\"></rect><rect x=\"107\" y=\"81\" width=\"30\" height=\"24\" rx=\"4\" stroke=\"#1b1410\" fill=\"none\" stroke-width=\"3\"></rect><path d=\"M93,91 L107,91\" stroke=\"#1b1410\" stroke-width=\"3\"></path>",
+   "sunglasses": "<rect x=\"61\" y=\"83\" width=\"34\" height=\"20\" rx=\"8\" fill=\"#14140f\"></rect><rect x=\"105\" y=\"83\" width=\"34\" height=\"20\" rx=\"8\" fill=\"#14140f\"></rect><path d=\"M95,89 L105,89\" stroke=\"#1b1410\" stroke-width=\"3\"></path>",
+   "aviators": "<path d=\"M62,87 Q78,75 94,87 Q94,105 78,107 Q62,105 62,87 Z\" fill=\"rgba(30,40,60,0.55)\" stroke=\"#1b1410\" stroke-width=\"2.5\"></path><path d=\"M106,87 Q122,75 138,87 Q138,105 122,107 Q106,105 106,87 Z\" fill=\"rgba(30,40,60,0.55)\" stroke=\"#1b1410\" stroke-width=\"2.5\"></path><path d=\"M94,85 L106,85\" stroke=\"#1b1410\" stroke-width=\"2.5\"></path>"
+  },
+  "outfit": {
+   "tshirt": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M78,154 Q100,167 122,154\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2.2\"></path><path d=\"M78,154 Q100,163 122,154\" fill=\"none\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1.4\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path>",
+   "shirt": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M78,156 L100,151 L92,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M122,156 L100,151 L108,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M100,168 L100,218\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.2\"></path><circle cx=\"100\" cy=\"186\" r=\"2.2\" fill=\"@outfit@\"></circle><circle cx=\"100\" cy=\"200\" r=\"2.2\" fill=\"@outfit@\"></circle><circle cx=\"100\" cy=\"214\" r=\"2.2\" fill=\"@outfit@\"></circle>",
+   "shirt-tie": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M78,156 L100,151 L92,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M122,156 L100,151 L108,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M94,158 L106,158 L100,169 Z\" fill=\"#1f2b47\"></path><path d=\"M96,167 L104,167 L110,220 L100,227 L90,220 Z\" fill=\"#1f2b47\"></path><path d=\"M97,167 L103,167 L100,176 Z\" fill=\"rgba(255,255,255,0.18)\"></path>",
+   "blazer": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M78,156 L100,151 L92,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M122,156 L100,151 L108,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M70,158 L100,151 L86,206 Z\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.6\"></path><path d=\"M130,158 L100,151 L114,206 Z\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.6\"></path><path d=\"M86,206 L100,197 L114,206 L110,220 L90,220 Z\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.6\"></path><path d=\"M70,158 L61,220\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.6\" fill=\"none\"></path><path d=\"M130,158 L139,220\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.6\" fill=\"none\"></path><circle cx=\"100\" cy=\"201\" r=\"2.2\" fill=\"#fff\"></circle><circle cx=\"100\" cy=\"213\" r=\"2.2\" fill=\"#fff\"></circle>",
+   "hoodie": "<path d=\"M62,150 Q100,133 138,150 Q142,170 130,182 Q100,160 70,182 Q58,170 62,150 Z\" fill=\"rgba(0,0,0,0.18)\"></path><path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M78,158 Q100,170 122,158\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2.2\"></path><path d=\"M90,164 Q88,176 89,188\" stroke=\"#fdfdfb\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M110,164 Q112,176 111,188\" stroke=\"#fdfdfb\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"89\" cy=\"190\" r=\"2\" fill=\"#fdfdfb\"></circle><circle cx=\"111\" cy=\"190\" r=\"2\" fill=\"#fdfdfb\"></circle><path d=\"M74,202 Q100,212 126,202\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.6\"></path>",
+   "turtleneck": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><ellipse cx=\"100\" cy=\"155\" rx=\"23\" ry=\"9\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2\"></ellipse><ellipse cx=\"100\" cy=\"162\" rx=\"21.5\" ry=\"8\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2\"></ellipse><ellipse cx=\"100\" cy=\"169\" rx=\"20\" ry=\"7.5\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2\"></ellipse>",
+   "jacket": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M56,160 L68,220 L44,220 Q42,188 56,160 Z\" fill=\"rgba(0,0,0,0.18)\"></path><path d=\"M144,160 L132,220 L156,220 Q158,188 144,160 Z\" fill=\"rgba(0,0,0,0.18)\"></path><ellipse cx=\"100\" cy=\"154\" rx=\"22\" ry=\"8\" fill=\"#2a2a26\"></ellipse><path d=\"M100,155 L100,220\" fill=\"none\" stroke=\"#2a2a26\" stroke-width=\"3\"></path><circle cx=\"100\" cy=\"173\" r=\"1.8\" fill=\"#c9c2a8\"></circle><circle cx=\"100\" cy=\"188\" r=\"1.8\" fill=\"#c9c2a8\"></circle><circle cx=\"100\" cy=\"203\" r=\"1.8\" fill=\"#c9c2a8\"></circle><rect x=\"42\" y=\"210\" width=\"14\" height=\"8\" rx=\"3\" fill=\"#2a2a26\"></rect><rect x=\"144\" y=\"210\" width=\"14\" height=\"8\" rx=\"3\" fill=\"#2a2a26\"></rect>",
+   "dress": "<path d=\"M16,220 Q22,164 100,150 Q178,164 184,220 Z\" fill=\"@outfit@\"></path><path d=\"M76,154 Q100,172 124,154 Q118,147 100,145 Q82,147 76,154 Z\" fill=\"rgba(255,255,255,0.32)\"></path><path d=\"M58,190 Q100,199 142,190\" fill=\"none\" stroke=\"rgba(0,0,0,0.16)\" stroke-width=\"2\"></path><path d=\"M40,220 Q60,206 100,204 Q140,206 160,220 Z\" fill=\"rgba(0,0,0,0.08)\"></path>",
+   "abaya": "<path d=\"M18,220 Q22,166 100,151 Q178,166 182,220 Z\" fill=\"@outfit@\"></path><path d=\"M100,156 L100,220\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"1.6\"></path><path d=\"M86,158 Q100,166 114,158\" fill=\"none\" stroke=\"rgba(212,165,42,0.75)\" stroke-width=\"1.8\"></path><path d=\"M48,206 Q52,214 54,220\" fill=\"none\" stroke=\"rgba(212,165,42,0.6)\" stroke-width=\"1.6\"></path><path d=\"M152,206 Q148,214 146,220\" fill=\"none\" stroke=\"rgba(212,165,42,0.6)\" stroke-width=\"1.6\"></path>",
+   "thobe": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M84,154 Q100,162 116,154 L116,160 Q100,168 84,160 Z\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path><path d=\"M100,164 L100,206\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.6\"></path><circle cx=\"100\" cy=\"176\" r=\"1.8\" fill=\"rgba(0,0,0,0.35)\"></circle><circle cx=\"100\" cy=\"190\" r=\"1.8\" fill=\"rgba(0,0,0,0.35)\"></circle><path d=\"M60,200 Q64,212 66,220\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path><path d=\"M140,200 Q136,212 134,220\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path>",
+   "bisht": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"#f4f3ee\"></path><path d=\"M84,154 Q100,162 116,154 L116,160 Q100,168 84,160 Z\" fill=\"#f4f3ee\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path><path d=\"M100,164 L100,220\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path><path d=\"M20,220 Q24,172 74,156 L86,220 Z\" fill=\"@outfit@\"></path><path d=\"M180,220 Q176,172 126,156 L114,220 Z\" fill=\"@outfit@\"></path><path d=\"M74,156 L86,220\" stroke=\"#d4a52a\" stroke-width=\"3\"></path><path d=\"M126,156 L114,220\" stroke=\"#d4a52a\" stroke-width=\"3\"></path>",
+   "keffiyeh-scarf": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M78,156 L100,151 L92,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M122,156 L100,151 L108,180 Z\" fill=\"#fdfdfb\"></path><path d=\"M64,156 Q100,176 136,156 Q142,166 132,174 Q100,190 68,174 Q58,166 64,156 Z\" fill=\"url(#scarf)\" stroke=\"rgba(0,0,0,0.25)\" stroke-width=\"1.4\"></path><path d=\"M74,170 L66,220 L88,220 L90,180 Z\" fill=\"url(#scarf)\" stroke=\"rgba(0,0,0,0.25)\" stroke-width=\"1.4\"></path><path d=\"M68,214 L88,214\" stroke=\"#1b1a17\" stroke-width=\"2\" stroke-dasharray=\"2 2\"></path>",
+   "djellaba": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M66,152 Q100,182 134,152 Q140,160 132,168 Q100,194 68,168 Q60,160 66,152 Z\" fill=\"@outfit@\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2\"></path><path d=\"M72,160 Q100,184 128,160\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path><path d=\"M100,182 L100,220\" stroke=\"rgba(212,165,42,0.85)\" stroke-width=\"3\" stroke-dasharray=\"3 2\"></path><circle cx=\"100\" cy=\"190\" r=\"2.2\" fill=\"#d4a52a\"></circle><circle cx=\"100\" cy=\"204\" r=\"2.2\" fill=\"#d4a52a\"></circle><path d=\"M56,190 L60,220\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path><path d=\"M144,190 L140,220\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path>",
+   "galabeya": "<path d=\"M20,220 Q24,170 100,153 Q176,170 180,220 Z\" fill=\"@outfit@\"></path><path d=\"M46,174 Q54,158 66,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M154,174 Q146,158 134,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path><path d=\"M82,155 Q100,166 118,155\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2.4\"></path><path d=\"M100,162 L100,198\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"2\"></path><path d=\"M94,164 L94,198\" stroke=\"rgba(31,43,71,0.55)\" stroke-width=\"1.6\" stroke-dasharray=\"2 2\"></path><path d=\"M106,164 L106,198\" stroke=\"rgba(31,43,71,0.55)\" stroke-width=\"1.6\" stroke-dasharray=\"2 2\"></path><path d=\"M48,196 Q54,210 56,220\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path><path d=\"M152,196 Q146,210 144,220\" fill=\"none\" stroke=\"rgba(0,0,0,0.18)\" stroke-width=\"1.4\"></path>",
+   "kaftan": "<path d=\"M16,220 Q22,164 100,150 Q178,164 184,220 Z\" fill=\"@outfit@\"></path><path d=\"M82,154 L100,182 L118,154\" fill=\"none\" stroke=\"#d4a52a\" stroke-width=\"3\"></path><path d=\"M100,182 L100,206\" stroke=\"#d4a52a\" stroke-width=\"3\"></path><path d=\"M100,184 L100,204\" stroke=\"rgba(255,255,255,0.7)\" stroke-width=\"1.2\" stroke-dasharray=\"1.5 2.5\"></path><path d=\"M36,206 Q100,216 164,206 L168,220 L32,220 Z\" fill=\"#d4a52a\"></path><path d=\"M40,212 Q100,221 160,212\" fill=\"none\" stroke=\"rgba(0,0,0,0.25)\" stroke-width=\"1.4\" stroke-dasharray=\"3 3\"></path>",
+   "amazigh-dress": "<path d=\"M16,220 Q22,164 100,150 Q178,164 184,220 Z\" fill=\"@outfit@\"></path><path d=\"M84,154 Q100,168 116,154\" fill=\"none\" stroke=\"#ffcc00\" stroke-width=\"2.4\"></path><path d=\"M38,178 L162,178 L164,202 L36,202 Z\" fill=\"rgba(0,0,0,0.12)\"></path><path d=\"M46,190 L52,180 L58,190 Z\" fill=\"#14140f\"></path><path d=\"M52,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M58,190 L64,180 L70,190 Z\" fill=\"#ffcc00\"></path><path d=\"M64,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M70,190 L76,180 L82,190 Z\" fill=\"#14140f\"></path><path d=\"M76,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M82,190 L88,180 L94,190 Z\" fill=\"#ffcc00\"></path><path d=\"M88,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M94,190 L100,180 L106,190 Z\" fill=\"#14140f\"></path><path d=\"M100,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M106,190 L112,180 L118,190 Z\" fill=\"#ffcc00\"></path><path d=\"M112,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M118,190 L124,180 L130,190 Z\" fill=\"#14140f\"></path><path d=\"M124,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M130,190 L136,180 L142,190 Z\" fill=\"#ffcc00\"></path><path d=\"M136,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path><path d=\"M142,190 L148,180 L154,190 Z\" fill=\"#14140f\"></path><path d=\"M148,193 l3,3 l-3,3 l-3,-3 Z\" fill=\"#2ec866\"></path>"
+  },
+  "pattern": {
+   "shemagh": "<pattern id=\"hair\" width=\"8\" height=\"8\" patternUnits=\"userSpaceOnUse\"><rect width=\"8\" height=\"8\" fill=\"#f6f2ee\"></rect><rect x=\"0\" y=\"0\" width=\"3\" height=\"3\" fill=\"#c62f35\"></rect><rect x=\"4\" y=\"4\" width=\"3\" height=\"3\" fill=\"#c62f35\"></rect><rect x=\"4\" y=\"0\" width=\"1.4\" height=\"1.4\" fill=\"#c62f35\"></rect><rect x=\"0\" y=\"4\" width=\"1.4\" height=\"1.4\" fill=\"#c62f35\"></rect></pattern>",
+   "keffiyeh": "<pattern id=\"hair\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\"><rect width=\"10\" height=\"10\" fill=\"#f6f4ef\"></rect><path d=\"M0,5 L5,0 L10,5 L5,10 Z\" fill=\"none\" stroke=\"#1b1a17\" stroke-width=\"0.9\"></path><circle cx=\"5\" cy=\"5\" r=\"0.9\" fill=\"#1b1a17\"></circle></pattern>",
+   "keffiyeh-scarf": "<pattern id=\"scarf\" width=\"10\" height=\"10\" patternUnits=\"userSpaceOnUse\"><rect width=\"10\" height=\"10\" fill=\"#f6f4ef\"></rect><path d=\"M0,5 L5,0 L10,5 L5,10 Z\" fill=\"none\" stroke=\"#1b1a17\" stroke-width=\"0.9\"></path><circle cx=\"5\" cy=\"5\" r=\"0.9\" fill=\"#1b1a17\"></circle></pattern>"
+  }
+ }
+}

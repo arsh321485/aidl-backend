@@ -215,7 +215,7 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
                     "Your answers (★ = AIDL recommends)"),
         ui._section([ui._text("<br>".join(f"• {ui._esc(t)}" for t in preview) or "Pick your answers above.")],
                     "What your team will read"),
-        ui._section([ui._buttons(done, ui._button("← Back", "home"))]),
+        ui._section([ui._buttons(done, ui._button("← Back", "open", v="policy", back=1))]),
     ]
     status = "In your policy" if existing else "Not in your policy yet"
     return ui._card(f"{pc.icon(org, n)} {pc.short(org, n)}", status, sections, notice)

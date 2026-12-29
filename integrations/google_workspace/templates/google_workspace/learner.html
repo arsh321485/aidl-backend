@@ -13,14 +13,28 @@
   </div>
   <h3>Your route today</h3>
   <div class="list">
-    {% if policy_count %}<div>📜 <b>{{ org.name }} policy</b> · {{ policy_count }} short card{{ policy_count|pluralize }} to agree to</div>{% endif %}
+    <div>🎨 <b>Create your licence</b> · pick an avatar and get a provisional licence</div>
     <div>🚦 <b>Traffic Light Check</b> · what's safe to paste</div>
     <div>📖 <b>The Highway Code</b> · 5 everyday rules</div>
+    {% if policy_count %}<div>📜 <b>{{ org.name }} policy</b> · {{ policy_count }} short card{{ policy_count|pluralize }} to agree to</div>{% endif %}
   </div>
   <form method="post" action="{% url 'google-workspace-action' %}" class="row" style="margin-top:14px">
     {% csrf_token %}<input type="hidden" name="action" value="start">
-    <button class="btn go">Let's go →</button>
+    {% if person.avatar_data %}<button class="btn go">Let's go →</button>
+    {% else %}<a class="btn go" id="gw-create" href="{{ avatar_url }}" target="_blank" rel="noopener">Create my licence</a>
+    <button class="btn">Read the rules first</button>{% endif %}
   </form>
+  <script>
+  // The avatar page opens in its own tab; coming back here reloads this page ("Let's go" once it's saved).
+  (function () {
+    var make = document.getElementById("gw-create"), away = false;
+    if (!make) return;
+    make.addEventListener("click", function () { away = true; });
+    document.addEventListener("visibilitychange", function () {
+      if (away && document.visibilityState === "visible") location.reload();
+    });
+  })();
+  </script>
   <p class="muted" style="margin-top:12px">🔒 Your progress is private to you and your AIDL admin.</p>
 </section>
 {% else %}
@@ -58,6 +72,13 @@
 </section>
 {% endif %}
 
+{% if provisional %}
+<section class="box">
+  <img class="lic" src="{{ provisional }}" alt="Provisional AI Driving Licence, not valid yet">
+  <p><b>This is your provisional licence, {{ first }}.</b> The L means you are still learning. It becomes valid once you've finished every card.</p>
+</section>
+{% endif %}
+
 {% for c in policy %}
 <section class="box">
   <p class="muted"><b>Policy card · {{ c.icon }} {{ c.title }}</b> · {{ org.name }} AI policy</p>
@@ -90,7 +111,7 @@
   <img class="card" src="{{ highway }}" alt="The Highway Code">
   <form method="post" action="{% url 'google-workspace-action' %}" style="margin-top:12px">
     {% csrf_token %}<input type="hidden" name="action" value="highway_code">
-    <button class="btn ok">Got it. Get my licence →</button>
+    <button class="btn ok">Got it. Next →</button>
   </form>
 </section>
 {% elif stage == "policy" %}
