@@ -117,16 +117,6 @@ def _big(url: str) -> dict:
     return {"url": url, "openAs": "OVERLAY", "onClose": "NOTHING"}
 
 
-def _picture(kind: str, org: Organization, alt: str, full: str = "") -> list[dict]:
-    """An AIDL card in the panel, plus "Open full size": the side panel is narrow (Google sets its
-    width), so the card's small print is easier to read in its own window."""
-    from api import card_image
-
-    full = full or card_image.image_url(kind, org)
-    return [_image(_card_picture(kind, org, full), alt, full),
-            {"buttonList": {"buttons": [{"text": "🔍 Open full size", "onClick": {"openLink": _big(full)}}]}}]
-
-
 def _row(text: str, bottom: str = "", top: str = "", button: dict | None = None) -> dict:
     row = {"text": text, "wrapText": True}
     if top:
@@ -181,32 +171,6 @@ def _licence_picture(user: AIDLUser, org: Organization, provisional: bool = Fals
     except Exception:  # noqa: BLE001
         logger.exception("gmail add-on: licence picture for %s", user.pk)
         return ""
-    return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
-
-
-CARD_WIDTH = 640
-
-
-def _card_picture(kind: str, org: Organization, url: str) -> str:
-    """An AIDL card (traffic_light, highway_code, aup-N, paw-ID) as a data: image inside the
-    Gmail card, like the licence: Google's image fetcher can't get past the free ngrok
-    warning page, so a URL shows up blank. Falls back to `url` if drawing fails."""
-    import base64
-    import io
-
-    from PIL import Image
-
-    from api import card_image
-
-    try:
-        img = Image.open(io.BytesIO(card_image.png_for(kind, org))).convert("RGB")
-        if img.width > CARD_WIDTH:
-            img = img.resize((CARD_WIDTH, round(img.height * CARD_WIDTH / img.width)), Image.LANCZOS)
-        out = io.BytesIO()
-        img.save(out, "JPEG", quality=85, optimize=True)
-    except Exception:  # noqa: BLE001
-        logger.exception("gmail add-on: card picture %s for org %s", kind, org.pk)
-        return url
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
 
 
@@ -274,6 +238,8 @@ def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict
     """A starter card as your team will see it, with Approve and Back (the Admin Center's "See card")."""
     from api import card_approval
 
+    from . import addon_cards
+
     label = card_approval.ONBOARDING_LABEL.get(item, item)
     row = next((c for c in card_approval.onboarding(org) if c["item"] == item), {})
     approved = row.get("status") == card_approval.APPROVED
@@ -283,11 +249,11 @@ def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict
     if item == "traffic_light":
         from . import addon_traffic
 
-        card = [*addon_traffic.lights(), _divider(),
+        card = [addon_cards.traffic_head(), *addon_traffic.lights(), _divider(),
                 _muted(f"Your team also answers one quick check: “{addon_traffic.QUESTION}”")]
         following = _button("Next: The Highway Code", "card_preview", item="highway_code", filled=True)
     else:
-        card, following = _picture(item, org, label), None
+        card, following = addon_cards.highway(org), None
     return _card(label, "Preview · as your team will see it", [
         _section([_text(STARTER_INTRO.get(item, ""))]),
         _section(card, "What your team will read"),
@@ -374,8 +340,12 @@ def _listed(items: list[dict]) -> list[dict]:
     return out
 
 
+def _muted_html(html: str) -> str:
+    return f'<font color="{MUTED}">{html}</font>'
+
+
 def _muted(html: str) -> dict:
-    return _text(f'<font color="{MUTED}">{html}</font>')
+    return _text(_muted_html(html))
 
 
 def _divider() -> dict:
@@ -392,43 +362,30 @@ def _info(text: str, top: str = "", bottom: str = "") -> dict:
     return {"decoratedText": row}
 
 
-def _journey(user: AIDLUser, org: Organization, c: dict) -> list[tuple]:
-    """The learner's steps, each done / now / still to come, for the "Your journey" section. The avatar is
-    first; for someone who chose "Read the rules first" it comes after the cards."""
+def _journey_section(user: AIDLUser, org: Organization, c: dict) -> dict:
+    """The learner's road: a stop for each step, and the one they are on. Someone who chose "Read the rules first"
+    makes the avatar after the cards."""
     from api import aup_store
     from api.licensing import acknowledged_items
 
-    acked = acknowledged_items(user)
-    avatar = [("🎨", "Your avatar" if user.licence_issued else "Your provisional licence", bool(user.avatar_data))]
-    steps = [("🚦", "Traffic Light Check", "traffic_light" in acked),
-             ("📖", "The Highway Code", "highway_code" in acked)]
-    if aup_store.required_points(org):
-        steps.append(("📜", f"{_esc(org.name)} AI policy", aup_store.all_points_accepted(user, org)))
-    steps = avatar + steps if user.avatar_data else steps + avatar
-    return steps + [("🪪", "Your AI Driving Licence", bool(c.get("licence")))]
+    from . import addon_cards
 
-
-def _journey_section(steps: list) -> dict:
-    """The learner's steps in the Admin Center's style: green done, blue "you're here", grey to come."""
-    done = sum(1 for *_, ok in steps if ok)
-    items, current = [], False
-    for i, (icon, label, ok) in enumerate(steps, 1):
-        if ok:
-            items.append(_item(f"{icon} {label}", "✅ Done", GREEN, top=f"STEP {i}"))
-        elif not current:
-            current = True
-            items.append(_item(f"{icon} {label}", "👉 You're here", BLUE, top=f"STEP {i}"))
-        else:
-            items.append(_item(f"{icon} {label}", "Still to come", MUTED, top=f"STEP {i}"))
-    return _section([_text(f"{_bar(done, len(steps), len(steps))}<br><b>{done} of {len(steps)} done</b>"),
-                     *_listed(items)], "🧭 Your journey")
+    read = len({"traffic_light", "highway_code"} & acknowledged_items(user, org))
+    total, left = len(aup_store.required_points(org)), len(aup_store.pending_points(user, org))
+    stops = [("Welcome", True, ""), ("My licence", bool(user.avatar_data), ""), ("Road rules", read == 2, f"{read} of 2")]
+    if total:
+        stops.append(("Policy", not left, f"{total - left} of {total}"))
+    stops.append(("Valid", False, ""))
+    at = {"traffic_light": 2, "highway_code": 2, "policy": 3 if total else 2}.get(
+        c.get("stage"), len(stops) - 1 if user.avatar_data else 1)
+    return _section(addon_cards.route(stops, at), "🧭 Your route")
 
 
 def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: str = "") -> dict:
     """`answer`: what the learner picked in the Traffic Light Check's quick check."""
     from api import admin_setup, aup_store
 
-    from . import addon_avatar, addon_licence, addon_traffic
+    from . import addon_avatar, addon_cards, addon_licence, addon_traffic
 
     subtitle = org.name
     if not admin_setup.started(org):
@@ -472,7 +429,6 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
                   "for another 3 months.", RED if renewal["expired"] else AMBER),
         ], "🔄 Licence renewal"))
     lic = c.get("licence")
-    steps = _journey(user, org, c)
     if lic:
         rows = [_item(f"🪪 {_esc(user.licence_number)}", "✅ Valid", GREEN, top="LICENCE NUMBER")]
         if user.licence_expires_at:
@@ -506,25 +462,16 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
                 _text(f"<b>This is your provisional licence, {_esc(c['first'])}.</b> The L means you are still "
                       "learning. It becomes valid once you've finished every card."),
             ], "🪪 Your provisional licence"))
-        sections.append(_journey_section(steps))
+        sections.append(_journey_section(user, org, c))
 
     policy = c.get("policy") or []
-    if len(policy) > 1:
-        # One click for everyone who doesn't want to press "I agree" on every card. It carries
-        # the versions on screen, so a card changed meanwhile isn't agreed to unseen.
-        shown = json.dumps([[p["n"], p["version"]] for p in policy])
+    if policy:  # one card at a time, like the prototype
+        p, total = policy[0], max(len(aup_store.required_points(org)), len(policy))
         sections.append(_section([
-            _item(f"{len(policy)} short cards", f"○ Waiting for you to agree · how {_esc(org.name)} uses AI", AMBER),
-            _muted("Read each one and press “I agree”, or agree to them all at once."),
-            _buttons(_button(f"✅ I agree to all {len(policy)} cards", "agree_all", cards=shown, filled=True)),
-        ], "📜 Your AI policy"))
-    for i, p in enumerate(policy, 1):
-        sections.append(_section([
-            _text(f'<font color="{AMBER}">○ Read it, then press I agree</font>'),
-            *_picture(f"aup-{p['n']}", org, f"Policy card: {p['title']}", p["image"]),
-            _buttons(_button("✅ I agree", "agree", n=p["n"], version=p["version"], filled=True)),
-            _muted("Your agreement is time-stamped and saved to your AIDL record."),
-        ], f"{p['icon']} {_esc(p['title'])}" + (f"  ·  {i} of {len(policy)}" if len(policy) > 1 else "")))
+            *addon_cards.policy(org, p["n"], p["title"]),
+            _buttons(_button("I agree", "agree", n=p["n"], version=p["version"], filled=True)),
+            _muted(f"Card {total - len(policy) + 1} of {total}. Your agreement is time-stamped and saved to your AIDL record."),
+        ]))
 
     if c.get("waiting"):
         sections.append(_section([
@@ -533,17 +480,12 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
             _buttons(_refresh())]))
     elif c.get("traffic"):
         sections.append(_section([
-            _text(f'<font color="{BLUE}">👉 Your next step</font>'),
-            *addon_traffic.lights(), *addon_traffic.quick_check(answer)],
-            "🚦 Traffic Light Check"))
+            addon_cards.traffic_head(), *addon_traffic.lights(), *addon_traffic.quick_check(answer)]))
     elif c.get("highway"):
         sections.append(_section([
-            _text(f'<font color="{BLUE}">👉 Your next step</font>'),
-            _muted("5 everyday rules for using AI at work."),
-            *_picture("highway_code", org, "The Highway Code", c["highway"]),
+            *addon_cards.highway(org),
             _buttons(_button("Got it. Get my licence →" if aup_store.all_points_accepted(user, org) else
-                             "Got it. Next: Your AI policy →", "highway_code", filled=True))],
-            "📖 The Highway Code"))
+                             "Got it. Next: Your AI policy →", "highway_code", filled=True))]))
     elif c.get("stage") == "licence" and not user.licence_issued:
         sections.append(_section([
             _item("⏳ Almost there", f"All licence seats on {_esc(org.name)}'s plan are in use, so your licence "
@@ -579,9 +521,8 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
         weekly_sections = []
     for a in c.get("awareness") or []:
         sections.append(_section([
-            *_picture(f"paw-{a['id']}", org, a["title"], a["image"]),
-            _buttons(_button("✅ Got it", "paw", id=a["id"], filled=True))],
-            f"💡 AI awareness · {a.get('icon', '')} {_esc(a['title'])}"))
+            *addon_cards.awareness(a["id"]),
+            _buttons(_button("Got it", "paw", id=a["id"], filled=True))]))
     sections += weekly_sections  # ends with "You're all caught up" when nothing is waiting
     return _card("My AI Driving Licence", subtitle, sections, notice)
 

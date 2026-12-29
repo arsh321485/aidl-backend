@@ -23,7 +23,7 @@ from api import policy_cards as pc
 from api.models import AIDLUser, AupUpload, Organization
 
 from . import addon as ui
-from . import google_api
+from . import addon_cards, google_api
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
@@ -213,7 +213,7 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
     sections = [
         ui._section(widgets + [ui._buttons(ui._button("↻ Update preview", "policy_preview", n=n, tools_shown=1))],
                     "Your answers (★ = AIDL recommends)"),
-        ui._section([ui._text("<br>".join(f"• {ui._esc(t)}" for t in preview) or "Pick your answers above.")],
+        ui._section(addon_cards.rules(preview) or [ui._text("Pick your answers above.")],
                     "What your team will read"),
         ui._section([ui._buttons(done, ui._button("← Back", "open", v="policy", back=1))]),
     ]

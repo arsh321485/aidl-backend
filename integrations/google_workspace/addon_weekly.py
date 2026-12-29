@@ -11,7 +11,7 @@ from api import card_approval
 from api.models import AIDLUser, Organization
 
 from . import addon as ui
-from . import weekly
+from . import addon_cards, weekly
 
 STATUS = {card_approval.APPROVED: "✅ Approved", card_approval.SKIPPED: "⏭ Skipped",
           card_approval.WAITING: "⏳ Waiting for approval"}
@@ -91,7 +91,7 @@ def card_view(org: Organization, no: str, notice: str = "") -> dict:
         ui._button("← Back", "weekly_back", month=month),
     ]
     return ui._card(ui._esc(c["title"]), f"Card {c['position']} · Month {month} · preview", [
-        ui._section([ui._muted(ui._esc(c.get("category", ""))), *ui._picture(f"pkg-{no}", org, c["title"])]),
+        ui._section([ui._muted(ui._esc(c.get("category", ""))), *addon_cards.weekly(no)]),
         ui._section([ui._text(f"<b>{STATUS[status]}</b>"), ui._buttons(*buttons)]),
     ], notice)
 
@@ -140,17 +140,14 @@ def learner_sections(user: AIDLUser, org: Organization) -> list[dict]:
     done, total = weekly.counts(user)
     sections = []
     for i, row in enumerate(todo[:SHOW_PENDING]):
-        c = weekly.card(row.card_no)
         widgets = [
-            ui._text(f'<font color="{ui.AMBER}">○ New card · read it, then press Got it</font>'),
-            ui._muted(ui._esc(c.get("hook") or "Your AI awareness card. It takes about 30 seconds.")),
-            *ui._picture(f"pkg-{row.card_no}", org, c.get("title", "AIDL card")),
-            ui._buttons(ui._button("✅ Got it", "weekly_ack", no=row.card_no, filled=True)),
+            *addon_cards.weekly(row.card_no),
+            ui._buttons(ui._button("Got it", "weekly_ack", no=row.card_no, filled=True)),
         ]
         if i == 0 and len(todo) > SHOW_PENDING:
             widgets.append(ui._muted(f"{len(todo) - SHOW_PENDING} more card{'' if len(todo) - SHOW_PENDING == 1 else 's'} "
                                      "after these."))
-        sections.append(ui._section(widgets, f"🃏 {ui._esc(c.get('title', 'AIDL card'))}"))
+        sections.append(ui._section(widgets))
     if not todo:
         when = weekly.next_slot(user, org)
         lines = [ui._item("✅ You're all caught up",

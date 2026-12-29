@@ -242,8 +242,9 @@ class GmailAddonTests(TestCase):
         self.assertTrue(all(p.startswith("data:image/png;base64,") for p in pictures))
 
         highway = json.dumps(post("card_preview", item="highway_code"), ensure_ascii=False)
-        self.assertIn("Open full size", highway)  # the panel is narrow: the card opens big in its own window
-        self.assertIn("/api/cards/highway_code/", highway)
+        self.assertIn("Onboarding card 2 of 2", highway)  # text and road signs, not one picture of the whole card
+        self.assertIn("You're still the driver", highway)
+        self.assertEqual(highway.count('"startIcon"'), 7)  # the badge, five signs, what to remember
 
         action = post("card_approve", item="traffic_light")
         self.assertEqual(action["navigations"][0], {"popToRoot": True})  # back on the Admin Center
@@ -280,7 +281,8 @@ class GmailAddonTests(TestCase):
             text = json.dumps(card)
             if '"value": "agree"' in text:
                 section = next(s for s in card["sections"] if '"agree"' in json.dumps(s))
-                params = section["widgets"][1]["buttonList"]["buttons"][0]["onClick"]["action"]["parameters"]
+                button = next(w["buttonList"] for w in section["widgets"] if "buttonList" in w)["buttons"][0]
+                params = button["onClick"]["action"]["parameters"]
                 p = {x["key"]: x["value"] for x in params if x["key"] != "do"}
                 card, _ = self._do("agree", **ben, **p)
             elif '"traffic_light"' in text:
@@ -354,7 +356,7 @@ class GmailAddonTests(TestCase):
         self.assertIn("AIDL icon in the side panel", html)
         self.assertNotIn("Open AIDL in Gmail", html)  # already in Gmail: no button opening another tab
 
-    def test_agree_to_all_policy_cards_in_one_click(self, *_):
+    def test_policy_cards_come_one_at_a_time(self, *_):
         self._admin()
         for item in ("traffic_light", "highway_code"):
             self._do("approve", item=item)
@@ -371,11 +373,11 @@ class GmailAddonTests(TestCase):
         with mock.patch("integrations.moodle.flow.learner_context", side_effect=context):
             card, _ = self._do("refresh", **ben)
             text = json.dumps(card, ensure_ascii=False)
-            self.assertIn("I agree to all 3 cards", text)
-            self.assertEqual(text.count('"value": "agree"'), 3)  # each card keeps its own button
-            button = next(b for s in card["sections"] for w in s["widgets"]
-                          for b in w.get("buttonList", {}).get("buttons", []) if "all 3" in b["text"])
-            p = {x["key"]: x["value"] for x in button["onClick"]["action"]["parameters"]}
+            self.assertEqual(text.count('"value": "agree"'), 1)
+            self.assertIn("AI policy, point 7 of 14", text)
+            self.assertIn("Card 1 of 3", text)
+            self.assertNotIn("Card 8", text)
+            p = {"cards": json.dumps([[c["n"], c["version"]] for c in cards])}  # a panel opened before this version
 
             # card 9 changed after it was shown: it is not agreed to unseen
             def act(user, org, post):
@@ -389,10 +391,6 @@ class GmailAddonTests(TestCase):
             self.assertIn("agreed to 2 policy cards", notice)
             self.assertIn("1 changed", notice)
             send_next.assert_called()
-
-            cards[1:] = []  # a single card: no "agree to all"
-            card, _ = self._do("refresh", **ben)
-            self.assertNotIn("agree to all", json.dumps(card, ensure_ascii=False).lower())
 
     def test_renewal_banner_says_why_the_policy_cards_are_back(self, *_):
         from datetime import timedelta
@@ -908,9 +906,10 @@ class GmailAddonTests(TestCase):
         self.assertIsNotNone(me().slack_onboarded_at)
 
         # the provisional licence and the first card; nothing is issued and no seat is used
-        self.assertEqual(headers(card), ["🪪 Your provisional licence", "🧭 Your journey", "🚦 Traffic Light Check"])
+        self.assertEqual(headers(card), ["🪪 Your provisional licence", "🧭 Your route", ""])
+        self.assertIn("Onboarding card 1 of 2", json.dumps(card))
         self.assertIn("data:image/jpeg;base64,", json.dumps(card))
-        self.assertIn("1 of 5 done", json.dumps(card))
+        self.assertIn("Stop 3 of 5: Road rules</b>, 0 of 2 done", json.dumps(card))
         self.assertFalse(me().licence_issued)
         self.assertEqual(me().licence_number, "")
         progress = json.dumps(self._open("progress"), ensure_ascii=False)
@@ -918,10 +917,13 @@ class GmailAddonTests(TestCase):
         self.assertIn("0 of 1</b> licensed", progress)
 
         card, _ = self._do("traffic_light", answer="1", **ben)
-        self.assertEqual(headers(card), ["🧭 Your journey", "📖 The Highway Code"])
+        self.assertEqual(headers(card), ["🧭 Your route", ""])
+        self.assertIn("1 of 2 done", json.dumps(card))
+        self.assertIn("Onboarding card 2 of 2", json.dumps(card))
         self.assertIn("Got it. Next: Your AI policy", json.dumps(card))
         card, _ = self._do("highway_code", **ben)
-        self.assertEqual(json.dumps(card).count('"value": "agree"'), 2)  # the policy comes last
+        self.assertIn("Stop 4 of 5: Policy</b>, 0 of 2 done", json.dumps(card))  # the policy comes last
+        self.assertEqual(json.dumps(card).count('"value": "agree"'), 1)  # one card at a time
         self.assertFalse(me().licence_issued)
         card, _ = self._do("agree", n="5", version="v5", **ben)
         self.assertFalse(me().licence_issued)
@@ -944,11 +946,33 @@ class GmailAddonTests(TestCase):
         for n in (5, 7):  # the policy came first before
             acknowledge(user, point_item(n), f"v{n}")
         card, _ = self._do("refresh", **ben)
-        self.assertIn("Traffic Light Check", card["sections"][-1]["header"])
+        self.assertIn("Onboarding card 1 of 2", json.dumps(card["sections"][-1]))
         self._do("traffic_light", answer="1", **ben)
         card, _ = self._do("highway_code", **ben)
         self.assertTrue(AIDLUser.objects.get(email="ben@acme.com").licence_issued)
         self.assertIn("One last step", json.dumps(card))  # no avatar yet: it still comes last for Ben
+
+    def test_forbidden_data_never_gets_a_do_this_sign(self, *_):
+        from . import addon_cards
+
+        tops = [w["decoratedText"]["topLabel"] for w in addon_cards.rules([
+            "Never paste passwords.", "Health data and merger plans are red: keep out of AI.",
+            "Internal documents are amber: use only approved tools.", "Public information is green: use any approved AI tool."])]
+        self.assertEqual(tops, ["Never do this", "Never do this", "Check first", "Do this"])
+
+    def test_every_library_card_fits_googles_limits(self, *_):
+        from api import policy_awareness
+        from api.plans import library
+
+        from . import addon_cards
+
+        cards = [addon_cards.weekly(c["no"]) for c in library()]
+        cards += [addon_cards.awareness(c["id"]) for c in policy_awareness.cards()]
+        self.assertGreater(len(cards), 200)
+        for widgets in cards:
+            self.assertLess(len(widgets), 40)  # Google allows 100 on a card
+            self.assertLess(len(json.dumps(widgets)), 200_000)
+            self.assertIn("startIcon", widgets[0]["decoratedText"])
 
     def test_admins_and_waiting_teams_cant_save_an_avatar_in_the_panel(self, *_):
         self._admin()

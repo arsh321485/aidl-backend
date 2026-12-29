@@ -83,7 +83,7 @@ def png(c: dict) -> bytes:
 
 
 def _data_url(raw: bytes) -> str:
-    """A small data: image. Pictures go inside the card, like the other cards' (addon._card_picture)."""
+    """A small data: image. Pictures go inside the card, like the other cards' (addon_cards.py)."""
     from PIL import Image
 
     out = io.BytesIO()
