@@ -23,7 +23,7 @@ from api import policy_cards as pc
 from api.models import AIDLUser, AupUpload, Organization
 
 from . import addon as ui
-from . import addon_cards, google_api
+from . import addon_cards, google_api, progress
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
@@ -63,26 +63,30 @@ def _topic(org: Organization, n: int, status: str, color: str, button: dict) -> 
 
 def section(user: AIDLUser, org: Organization) -> list:
     states = pc.statuses(org)
+    agreed = {a["n"]: a["agreed"] for a in progress.agreed(org)}
     open_topics = [n for n in ordered(org) if not is_locked(org, n)]
     locked = [n for n in ordered(org) if is_locked(org, n)]
     chosen = [n for n in open_topics if n in states]
     rows = [
         ui._text(f"{ui._bar(len(chosen), len(open_topics))}<br><b>{len(chosen)} of {len(open_topics)}</b> "
-                 "topics in your policy"),
-        ui._muted("Your team agrees to each chosen topic in Gmail. AIDL's recommended answers are already "
-                  "filled in: open a topic to check them."),
+                 "policy cards approved"),
+        ui._muted("Every card is ready, written with AIDL's recommended rules. Approve it as it is, or change a "
+                  "rule first. Your team agrees to each approved card in Gmail."),
     ]
+    if len(open_topics) - len(chosen) > 1:
+        rows.append(ui._buttons(ui._button(f"✅ Approve all {len(open_topics) - len(chosen)} recommended cards",
+                                           "policy_approve_all", filled=True)))
     rows += _upload_rows(org)
     for n in open_topics:
         st = states.get(n)
         rows.append(ui._divider())
         if st is None:
-            rows.append(_topic(org, n, "○ Not added yet", AMBER, ui._button("Add", "policy_open", n=n, filled=True)))
+            rows.append(_topic(org, n, "○ Not approved yet", AMBER, ui._button("Open", "policy_open", n=n)))
         elif st["state"] == "scheduled":
-            rows.append(_topic(org, n, f"✅ In your policy · from {st['send_on']}", GREEN,
+            rows.append(_topic(org, n, f"✅ Approved · from {st['send_on']}", GREEN,
                                ui._button("Edit", "policy_open", n=n)))
         else:
-            rows.append(_topic(org, n, f"✅ In your policy · {st['agreed']} agreed", GREEN,
+            rows.append(_topic(org, n, f"✅ Approved · {agreed.get(n, 0)} agreed", GREEN,
                                ui._button("Edit", "policy_open", n=n)))
     if locked:
         names = " · ".join(f"{pc.icon(org, n)} {ui._esc(pc.short(org, n))}" for n in locked)
@@ -208,7 +212,7 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
             widgets.append(_text_input("paste", "Other approved tools", "", "Comma separated"))
     preview = pc.lines(n, a)
     existing = aup_store.card(org, n)
-    done = ui._button("💾 Save changes" if existing else "✅ Add to our policy", "policy_approve", n=n,
+    done = ui._button("💾 Save changes" if existing else "✅ Approve this card", "policy_approve", n=n,
                       filled=True, tools_shown=1)
     sections = [
         ui._section(widgets + [ui._buttons(ui._button("↻ Update preview", "policy_preview", n=n, tools_shown=1))],
@@ -217,7 +221,7 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
                     "What your team will read"),
         ui._section([ui._buttons(done, ui._button("← Back", "open", v="policy", back=1))]),
     ]
-    status = "In your policy" if existing else "Not in your policy yet"
+    status = "Approved" if existing else "Not approved yet"
     return ui._card(f"{pc.icon(org, n)} {pc.short(org, n)}", status, sections, notice)
 
 
@@ -244,6 +248,21 @@ def approve(user: AIDLUser, org: Organization, n: int, a: dict) -> str:
         return " ".join(problems.values())
     pc.approve(org, user, n, a, deliver=False)
     return ""
+
+
+def approve_all(user: AIDLUser, org: Organization) -> str:
+    """"Approve all recommended cards": every open topic not approved yet, as it is written now. One that still
+    needs something from the admin (e.g. the approved AI tools) is left out and named."""
+    done, left = 0, []
+    for n in ordered(org):
+        if is_locked(org, n) or aup_store.card(org, n):
+            continue
+        if approve(user, org, n, answers(org, user)):
+            left.append(pc.short(org, n))
+        else:
+            done += 1
+    notice = f"✅ Approved {done} policy card{'' if done == 1 else 's'}." if done else "Nothing was approved."
+    return notice + (f" Open {'this one' if len(left) == 1 else 'these'} to finish: {', '.join(left)}." if left else "")
 
 
 # ---------- your own policy file ----------

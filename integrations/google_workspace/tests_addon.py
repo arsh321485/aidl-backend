@@ -487,8 +487,8 @@ class GmailAddonTests(TestCase):
         org = Organization.objects.get()  # on the Trial: 2 topics (no Data Classification)
         self.assertIn("0 of 2 cards approved on the Trial", json.dumps(self._card(self._home())))
         text = json.dumps(self._open("policy"), ensure_ascii=False)
-        self.assertIn("Not added yet", text)
-        self.assertIn("0 of 2</b> topics in your policy", text)
+        self.assertIn("Not approved yet", text)
+        self.assertIn("0 of 2</b> policy cards approved", text)
         self.assertIn("Unlock with a paid plan</b> · 12 more topics", text)  # locked ones in one short block
         self.assertNotIn("Enterprise", text)
         self.assertIn("See plans", text)
@@ -580,6 +580,113 @@ class GmailAddonTests(TestCase):
             resp = self._raw("dir_open")
         self.assertEqual(resp, {"requesting_google_scopes": {
             "scopes": ["https://www.googleapis.com/auth/admin.directory.user.readonly"]}})  # Google asks to allow
+
+    def _start_button(self):
+        return next(b for b in _buttons_of(self._open("start")) if b["text"] == "Start the programme")
+
+    def _running(self, plan="basic"):
+        """Asha's company on a paid plan, started, with Ben on his first card."""
+        self._admin()
+        Organization.objects.update(plan=plan)
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        ben = {"email": "ben@acme.com", "sub": "2"}
+        self._home(**ben)
+        self._do("policy_approve_all")
+        self._do("start")
+        self._do("start_learning", **ben)
+        return Organization.objects.get(), ben, AIDLUser.objects.get(email="ben@acme.com")
+
+    @staticmethod
+    def _param(widgets, key):
+        """The first list row's button parameter with this name."""
+        return next(b["value"] for w in widgets for b in w.get("decoratedText", {}).get("button", {}).get("onClick", {})
+                    .get("action", {}).get("parameters", []) if b["key"] == key)
+
+    def test_the_programme_starts_once_the_first_four_steps_are_done(self, *_):
+        self._admin()
+        for item in ("traffic_light", "highway_code"):
+            self._do("approve", item=item)
+        self._do("invite", form={"emails": "ben@acme.com"})
+        self.assertTrue(self._start_button()["disabled"])
+        _card, notice = self._do("policy_approve_all")
+        self.assertIn("✅ Approved 2 policy cards.", notice)
+        self.assertNotIn("disabled", self._start_button())
+
+    def test_admin_adds_own_data_types_to_the_traffic_light_check(self, *_):
+        self._admin()
+        trial = json.dumps(self._do("card_preview", item="traffic_light")[0])
+        self.assertIn("The Trial uses the standard card", trial)
+        self.assertNotIn("light_r", trial)
+        org, ben, person = self._running()
+        form = {"light_r": "Merger plans\nSource code", "light_a": "", "light_g": "Published <b>brochures"}
+        card, _ = self._do("lights_save", form=form)
+        text = json.dumps(card, ensure_ascii=False)
+        self.assertIn('"text": "Merger plans"', text)
+        self.assertIn("Published &lt;b&gt;brochures", text)
+        self.assertIn("Send the new version", text)
+        self.assertNotIn("Merger plans", json.dumps(self._card(self._home(**ben))))  # a draft until it is sent
+        self._do("traffic_light", answer="1", **ben)
+        _card, notice = self._do("lights_approve", form=form)
+        self.assertIn("The new Traffic Light Check is approved", notice)
+        text = json.dumps(self._card(self._home(**ben)))  # Ben reads the new version again
+        self.assertIn("Merger plans", text)
+        self.assertIn("light_answer", text)
+        self.assertIn("Nothing changed", self._do("lights_approve", form=form)[1])
+        card, notice = self._do("lights_approve", form={"light_r": "Merger plans", "light_g": "merger plans"})
+        self.assertIn("already under red", notice)
+        self.assertIn('"value": "merger plans"', json.dumps(card))  # what was typed stays
+
+    def test_progress_has_stages_departments_agreements_and_the_record(self, *_):
+        from api import aup_store
+
+        from . import progress
+
+        org, ben, person = self._running()
+        who = f"u:{person.pk}"
+        self.assertIn("person_open", json.dumps(self._open("team")))
+        self.assertIn("No department", json.dumps(self._do("person_open", who=who)[0]))
+        _card, notice = self._do("person_save", who=who, form={"department": "Finance"})
+        self.assertIn("✅ Saved.", notice)
+        self.assertIn("Finance", json.dumps(self._open("team")))
+        self.assertIn("Choose a department", self._do("person_save", who=who, form={"department": "Nope"})[1])
+        self._do("traffic_light", answer="1", **ben)
+        self._do("highway_code", **ben)
+        n, version = min(aup_store.required_points(org).items())
+        self._do("agree", n=str(n), version=version, **ben)
+        self.assertEqual([a["agreed"] for a in progress.agreed(org)][:4], [1, 1, 1, 0])
+        self.assertIn("✅ Approved · 1 agreed", json.dumps(self._open("policy"), ensure_ascii=False))
+        text = json.dumps(self._open("progress"), ensure_ascii=False)
+        for words in ("Where everyone is", "Policy cards", "Valid licences by department", "Finance",
+                      "Who has agreed to what", "The Highway Code"):
+            self.assertIn(words, text)
+        self.assertIn("Policy cards · 1", json.dumps(self._do("progress_stage", stage="policy")[0], ensure_ascii=False))
+        outbox.outbox.clear()
+        self.assertIn("Sent to asha@acme.com", self._do("record_email")[1])
+        name, data, _kind = outbox.outbox[0].attachments[0]
+        self.assertEqual((name, outbox.outbox[0].to), ("aidl-record.csv", ["asha@acme.com"]))
+        self.assertIn("ben@acme.com", data if isinstance(data, str) else data.decode())
+        for do in ("record_email", "lights_approve", "person_save", "policy_approve_all"):  # not for learners
+            self.assertIn("Only your AIDL admins", self._do(do, who=who, **ben)[1])
+        self.assertEqual(len(outbox.outbox), 1)
+
+    def test_cards_by_topic_the_search_and_the_card_time(self, *_):
+        org, _ben, _person = self._running("enterprise")
+        card = self._open("cards")
+        self.assertIn("Cards to be sent, by topic", json.dumps(card))
+        code = self._param([w for s in card["sections"] for w in s["widgets"]], "topic")
+        listed = self._do("weekly_topic", topic=code)[0]
+        no = self._param(listed["sections"][0]["widgets"], "no")
+        self.assertIn("weekly_approve", json.dumps(self._do("weekly_card", no=no, topic=code)[0]))
+        after, _ = self._do("weekly_approve", no=no, topic=code)
+        self.assertEqual(after["header"]["title"], listed["header"]["title"])  # back to the topic, not the month
+        found = self._do("weekly_search", form={"find": "phishing"})[0]
+        self.assertIn("for “phishing”", json.dumps(found, ensure_ascii=False))
+        self.assertIn("No card matches", json.dumps(self._do("weekly_search", form={"find": "zzqq"})[0]))
+        self.assertIn("Cards arrive at 14:00 UTC", self._do("weekly_time", form={"time": "14:00"})[1])
+        for view in ("cards", "progress", "team", "policy"):
+            self.assertLessEqual(sum(len(s["widgets"]) for s in self._open(view)["sections"]), 100, view)
+        self.assertLessEqual(sum(len(s["widgets"]) for s in found["sections"]), 100)
 
     @override_settings(PLAN_PRICES={"trial": "Free", "basic": "$6 per user / year", "enterprise": "$12 per user / year"})
     def test_plan_card_shows_every_plan_its_price_and_the_cost(self, *_):
@@ -784,7 +891,7 @@ class GmailAddonTests(TestCase):
             self.assertEqual(list(nav[0]), ["pushCard"], name)
         self.assertEqual(self._raw("open", v="nope")["renderActions"]["action"]["navigations"][0], {"popToRoot": True})
         start = next(b for b in _buttons_of(self._open("start")) if b["text"] == "Start the programme")
-        self.assertTrue(start["disabled"])  # both starter cards first
+        self.assertTrue(start["disabled"])  # the first four steps first
 
         for item in ("traffic_light", "highway_code"):
             self._do("approve", item=item)

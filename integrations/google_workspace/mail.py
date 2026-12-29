@@ -348,3 +348,16 @@ def renewal_reminder(user: AIDLUser, org: Organization, days_left: int) -> bool:
     ctx = {"first": _first(user), "org": org, "intro": intro, **_open(user, "Renew my licence"),
            "small": "If you don't renew in time, your licence expires."}
     return _send(user.email, subject, ctx)
+
+
+def record_file(admin: AIDLUser, org: Organization) -> bool:
+    """Progress → "Record for an audit": every person and card as a file, sent to the admin who asked (a panel
+    button can't save a file)."""
+    from api.audit_record import csv_text
+
+    ctx = {"first": _first(admin), "org": org,
+           "intro": f"Here's {_name(org)}'s AIDL record, attached to this email: every person and card, with the "
+                    "version, the date they agreed and their licence.",
+           "small": "It has your colleagues' names and emails, so share it with care."}
+    return _send_with_file(admin.email, "📋 Your AIDL record for an audit", ctx, "aidl-record.csv",
+                           csv_text(org, viewer=admin).encode("utf-8"), "text/csv")

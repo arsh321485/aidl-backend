@@ -158,3 +158,40 @@ def remind(user: AIDLUser, org: Organization, who: str) -> str:
                 else "Nobody to remind right now. Each person can be reminded once a day.")
     return ("🔔 Reminder sent." if progress.remind(org, who, user)
             else "Couldn't send that reminder. Each person can be reminded once a day.")
+
+
+def lights(user: AIDLUser, org: Organization, values: dict, send: bool) -> tuple[str, bool]:
+    """The admin's own data types on the Traffic Light Check: saved as a draft, or (send) approved. (notice, saved)."""
+    from api import admin_setup, card_approval, traffic_lights
+    from api.licensing import learners
+
+    if user.role != AIDLUser.Role.ADMIN:
+        return "Only your AIDL admins can change this card.", False
+    was, old = card_approval.is_approved(org, "traffic_light"), traffic_lights.version(org)
+    try:
+        traffic_lights.save_draft(org, values)
+        if not send:
+            return "", True
+        if was and not traffic_lights.is_edited(org):
+            return "Nothing changed. Your team keeps the card it has.", True
+        traffic_lights.approve(org, user)
+    except ValueError as exc:
+        return str(exc), False
+    if admin_setup.started(org) and (not was or traffic_lights.version(org) != old):
+        for person in learners(org).filter(licence_issued=False):
+            mail.send_next(person, org)  # people with a licence read it the next time they open AIDL
+    return ("✅ The new Traffic Light Check is approved." if was else "✅ Traffic Light Check approved."), True
+
+
+def set_department(user: AIDLUser, org: Organization, who: str, department: str) -> str:
+    """The admin chose where someone works ("" = no department). Starts with ✅ when saved."""
+    from api import programme
+
+    person = progress.member(org, who)
+    if person is None:
+        return "That person isn't in your team any more."
+    try:
+        programme.set_person(org, user, person, department=department)
+    except ValueError as exc:
+        return str(exc)
+    return f"✅ Saved. {person.full_name or person.email}: {department or 'no department'}."

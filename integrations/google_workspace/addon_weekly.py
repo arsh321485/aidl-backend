@@ -16,6 +16,7 @@ from . import addon_cards, weekly
 STATUS = {card_approval.APPROVED: "✅ Approved", card_approval.SKIPPED: "⏭ Skipped",
           card_approval.WAITING: "⏳ Waiting for approval"}
 COLOR = {card_approval.APPROVED: ui.GREEN, card_approval.SKIPPED: ui.MUTED, card_approval.WAITING: ui.AMBER}
+MAX_LIST = 40  # cards in one list (with a line between them, a card takes 100 rows)
 SHOW_PENDING = 2  # cards with their picture in the employee's panel at once
 
 
@@ -46,18 +47,80 @@ def section(org: Organization) -> list:
     return rows
 
 
+def more(org: Organization) -> list[dict]:
+    """Under it on the "Weekly cards" card: the card time, the cards by topic and the library's search."""
+    from api import plans, programme
+
+    now = programme.card_time(org)
+    hours = sorted({f"{h:02d}:00" for h in range(24)} | {now})
+    topics = plans.by_topic(org, card_approval.sequence(org))
+    most = max((len(t["cards"]) for t in topics), default=1)
+    return [
+        ui._section([
+            {"selectionInput": {"name": "time", "label": "Card time (UTC)", "type": "DROPDOWN",
+                                "items": [{"text": h, "value": h, "selected": h == now} for h in hours]}},
+            ui._buttons(ui._button("Save the time", "weekly_time")),
+        ], "🕙 Card time"),
+        ui._section([
+            {"textInput": {"name": "find", "label": "Search all cards", "hintText": "For example: phishing"}},
+            ui._buttons(ui._button("🔎 Search", "weekly_search")),
+        ], "Card library"),
+        ui._section([ui._row(f"<b>{ui._esc(t['title'])}</b><br>{ui._bar(len(t['cards']), most, 7)} "
+                             f"{len(t['cards'])}\N{NO-BREAK SPACE}card{'' if len(t['cards']) == 1 else 's'}",
+                             button=ui._button("See", "weekly_topic", topic=t["code"])) for t in topics],
+                    "Cards to be sent, by topic"),
+    ]
+
+
+def _card_rows(cards: list[dict], **origin) -> list[dict]:
+    """`origin`: the list to come back to (topic=… or find=…); none for the month lists."""
+    # The topic goes in the wrapped text, not the top label: Gmail cuts a top label off with "…".
+    return ui._listed([ui._row(f'<b>{ui._esc(c["title"])}</b><br>'
+                               + (f'<font color="{ui.MUTED}">{ui._esc(c["category"])}</font><br>'
+                                  if c.get("category") else "")
+                               + (f'<font color="{COLOR[c["approval"]]}">{STATUS[c["approval"]]}</font>'
+                                  if c.get("approval") else f'<font color="{ui.MUTED}">Not in your plan\'s cards</font>'),
+                               top=f"CARD {c['position']}" if c.get("position") else "",
+                               button=ui._button("See", "weekly_card", no=c["no"], **origin))
+                       for c in cards])
+
+
+def topic_card(org: Organization, code: str, notice: str = "") -> dict:
+    """The cards of one topic that will be sent, in the order they go out."""
+    from api import plans
+
+    t = next((t for t in plans.by_topic(org, card_approval.sequence(org)) if t["code"] == code), None)
+    rows = _card_rows(t["cards"][:MAX_LIST], topic=code) if t else [ui._muted("No cards in this topic.")]
+    return ui._card(ui._esc(t["title"]) if t else "Cards", f"{org.name} · Weekly cards", [
+        ui._section(rows), ui._section([ui._buttons(ui._button("← Back", "open", v="cards", back=1))])], notice)
+
+
+def search_card(org: Organization, find: str, notice: str = "") -> dict:
+    """The library's cards with these words, first the ones in this company's plan."""
+    from api import plans
+
+    words = find.strip().casefold()
+    mine = {c["no"]: c for c in card_approval.sequence(org)}
+    hits = [mine.get(c["no"], c) for c in plans.library(org)
+            if all(w in " ".join(str(c.get(k) or "") for k in ("no", "title", "hook", "message", "category")).casefold()
+                   for w in words.split())] if words else []
+    hits.sort(key=lambda c: c.get("position") or 10_000)
+    found = (f"<b>{len(hits)}</b> card{'' if len(hits) == 1 else 's'} for “{ui._esc(find.strip())}”"
+             + (f". Showing the first {MAX_LIST}." if len(hits) > MAX_LIST else "")) if hits else (
+        f"No card matches “{ui._esc(find.strip())}”." if words else "Type a word to search for.")
+    return ui._card("Card library", f"{org.name} · Weekly cards", [
+        ui._section([{"textInput": {"name": "find", "label": "Search all cards", "value": find.strip()}},
+                     ui._buttons(ui._button("🔎 Search", "weekly_search", nav=1)), ui._text(found)]),
+        ui._section(_card_rows(hits[:MAX_LIST], find=find.strip())),
+        ui._section([ui._buttons(ui._button("← Back", "open", v="cards", back=1))])], notice)
+
+
 def list_card(org: Organization, month: int, notice: str = "") -> dict:
     """One month of the package: each card's title, topic and status, with See."""
     months = card_approval.months(org)
     month = min(max(1, month), months)
     cards = card_approval.month_cards(org, month)
-    # The topic goes in the wrapped text, not the top label: Gmail cuts a top label off with "…".
-    rows = ui._listed([ui._row(f'<b>{ui._esc(c["title"])}</b><br>'
-                               + (f'<font color="{ui.MUTED}">{ui._esc(c["category"])}</font><br>'
-                                  if c.get("category") else "")
-                               + f'<font color="{COLOR[c["approval"]]}">{STATUS[c["approval"]]}</font>',
-                               top=f"CARD {c['position']}", button=ui._button("See", "weekly_card", no=c["no"]))
-                       for c in cards])
+    rows = _card_rows(cards)
     waiting = sum(c["approval"] == card_approval.WAITING for c in cards)
     nav = ui._buttons(ui._button("← Earlier", "weekly_list", month=month - 1, nav=1) if month > 1 else None,
                       ui._button("Later →", "weekly_list", month=month + 1, nav=1) if month < months else None)
@@ -76,19 +139,27 @@ def find(org: Organization, no: str) -> dict | None:
     return next((c for c in card_approval.sequence(org) if c["no"] == no), None)
 
 
-def card_view(org: Organization, no: str, notice: str = "") -> dict:
-    """One card as the team will see it, with Approve / Skip and Back."""
+def card_view(org: Organization, no: str, notice: str = "", **origin) -> dict:
+    """One card as the team will see it, with Approve / Skip and Back (to the list in `origin`)."""
+    from api import plans
+
     c = find(org, no)
+    extra = next((x for x in plans.library(org) if x["no"] == no), None) if c is None else None
+    if extra:  # found by the search: only to read
+        return ui._card(ui._esc(extra["title"]), "Card library · preview", [
+            ui._section(addon_cards.weekly(no)),
+            ui._section([ui._muted("This card isn't one of your plan's cards, so your team doesn't get it."),
+                         ui._buttons(ui._button("← Back", "weekly_back", month=1, **origin))])], notice)
     if c is None:
         return ui.message_card("Card not found", "This card isn't in your plan any more.",
                                ui._button("← Back", "weekly_back", month=1))
     month = card_approval.month_of(org, c["position"])
     status = c["approval"]
     buttons = [
-        ui._button("✅ Approve", "weekly_approve", no=no, filled=True) if status != card_approval.APPROVED else None,
-        ui._button("⏭ Skip", "weekly_skip", no=no) if status == card_approval.WAITING else None,
-        ui._button("↩ Undo skip", "weekly_unskip", no=no) if status == card_approval.SKIPPED else None,
-        ui._button("← Back", "weekly_back", month=month),
+        ui._button("✅ Approve", "weekly_approve", no=no, filled=True, **origin) if status != card_approval.APPROVED else None,
+        ui._button("⏭ Skip", "weekly_skip", no=no, **origin) if status == card_approval.WAITING else None,
+        ui._button("↩ Undo skip", "weekly_unskip", no=no, **origin) if status == card_approval.SKIPPED else None,
+        ui._button("← Back", "weekly_back", month=month, **origin),
     ]
     return ui._card(ui._esc(c["title"]), f"Card {c['position']} · Month {month} · preview", [
         ui._section([ui._muted(ui._esc(c.get("category", ""))), *addon_cards.weekly(no)]),
@@ -100,12 +171,32 @@ def admin_action(user: AIDLUser, org: Organization, do: str, p: dict):
     """(navigations, notice) for the admin's weekly-card buttons."""
     month = int(p.get("month") or 1) if str(p.get("month") or "1").lstrip("-").isdigit() else 1
     no = p.get("no", "")
+    origin = {k: p[k] for k in ("topic", "find") if p.get(k)}
+
+    def back_to(month: int, notice: str = "") -> dict:
+        """The list the card was opened from, with fresh statuses."""
+        if origin.get("topic"):
+            return topic_card(org, origin["topic"], notice)
+        return search_card(org, origin["find"], notice) if origin.get("find") else list_card(org, month, notice)
+
+    if do == "weekly_time":
+        from api import programme
+
+        try:
+            programme.set_shift_time(org, "d", p.get("time", ""))
+        except ValueError as exc:
+            return None, str(exc)
+        return None, f"✅ Saved. Cards arrive at {programme.card_time(org)} UTC."
+    if do == "weekly_topic":
+        return [{"pushCard": topic_card(org, p.get("topic", ""))}], ""
+    if do == "weekly_search":
+        return [{"updateCard" if p.get("nav") else "pushCard": search_card(org, p.get("find", ""))}], ""
     if do == "weekly_list":  # from the Admin Center: on top of it; Earlier / Later: in place
         return [{"updateCard" if p.get("nav") else "pushCard": list_card(org, month)}], ""
     if do == "weekly_back":  # a card → its month's list, with fresh statuses
-        return [{"pop": True}, {"updateCard": list_card(org, month)}], ""
+        return [{"pop": True}, {"updateCard": back_to(month)}], ""
     if do == "weekly_card":
-        return [{"pushCard": card_view(org, no)}], ""
+        return [{"pushCard": card_view(org, no, **origin)}], ""
     if do == "weekly_approve_all":
         n = card_approval.approve_waiting(org, user)
         return None, f"✅ Approved {n} weekly card{'' if n == 1 else 's'}."
@@ -126,7 +217,7 @@ def admin_action(user: AIDLUser, org: Organization, do: str, p: dict):
         card_approval.unskip(org, no, user)
         notice = f"↩ “{c['title']}” is waiting for approval again."
     month = card_approval.month_of(org, c["position"])
-    return [{"pop": True}, {"updateCard": list_card(org, month, notice)}], notice
+    return [{"pop": True}, {"updateCard": back_to(month, notice)}], notice
 
 
 # ---------- employees ----------

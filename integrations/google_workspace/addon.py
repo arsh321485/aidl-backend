@@ -234,9 +234,10 @@ STARTER_INTRO = {
 }
 
 
-def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict:
-    """A starter card as your team will see it, with Approve and Back (the Admin Center's "See card")."""
-    from api import card_approval
+def starter_preview_card(org: Organization, item: str, notice: str = "", values: dict | None = None) -> dict:
+    """A starter card as your team will see it, with Approve and Back (the Admin Center's "See card").
+    `values`: the admin's own data types as typed, when they couldn't be saved."""
+    from api import admin_setup, card_approval, traffic_lights
 
     from . import addon_cards
 
@@ -249,17 +250,30 @@ def starter_preview_card(org: Organization, item: str, notice: str = "") -> dict
     if item == "traffic_light":
         from . import addon_traffic
 
-        card = [addon_cards.traffic_head(), *addon_traffic.lights(), _divider(),
+        values = traffic_lights.draft(org) if values is None else values
+        edited = approved and traffic_lights.is_edited(org)
+        if edited:
+            status = _text("✏️ <b>You changed this card.</b> " + (
+                "Everyone will be asked to read it again." if admin_setup.started(org) else
+                "Your team gets the new version when the programme starts."))
+        paid = traffic_lights.allowed(org)
+        own = [_section(addon_traffic.editor(org, values), "Add your own data types")]
+        card = [addon_cards.traffic_head(), *addon_traffic.lights(values), _divider(),
                 _muted(f"Your team also answers one quick check: “{addon_traffic.QUESTION}”")]
         following = _button("Next: The Highway Code", "card_preview", item="highway_code", filled=True)
+        approve = _button("Send the new version" if approved else "Approve this card",
+                          "lights_approve" if paid else "card_approve", item=item, filled=edited or not approved)
+        buttons = [approve if edited or not approved else following,
+                   approve if paid and approved and not edited else None]
     else:
-        card, following = addon_cards.highway(org), None
+        card, own = addon_cards.highway(org), []
+        buttons = [_button("Next: Your AI policy", "open", v="policy", filled=True) if approved else
+                   _button("Approve this card", "card_approve", item=item, filled=True)]
     return _card(label, "Preview · as your team will see it", [
         _section([_text(STARTER_INTRO.get(item, ""))]),
+        *own,
         _section(card, "What your team will read"),
-        _section([status, _buttons(
-            following if approved else _button("Approve this card", "card_approve", item=item, filled=True),
-            _button("← Back", "home"))]),
+        _section([status, _buttons(*buttons, _button("← Back", "home"))]),
     ], notice)
 
 
@@ -381,7 +395,7 @@ def _journey_section(user: AIDLUser, org: Organization, c: dict) -> dict:
 
 def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: str = "") -> dict:
     """`answer`: what the learner picked in the Traffic Light Check's quick check."""
-    from api import admin_setup, aup_store
+    from api import admin_setup, aup_store, traffic_lights
 
     from . import addon_avatar, addon_cards, addon_licence, addon_traffic
 
@@ -478,7 +492,8 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
             _buttons(_refresh())]))
     elif c.get("traffic"):
         sections.append(_section([
-            addon_cards.traffic_head(), *addon_traffic.lights(), *addon_traffic.quick_check(answer)]))
+            addon_cards.traffic_head(), *addon_traffic.lights(traffic_lights.own(org)),
+            *addon_traffic.quick_check(answer)]))
     elif c.get("highway"):
         sections.append(_section([
             *addon_cards.highway(org),
@@ -686,10 +701,11 @@ def message(request):
 
 
 WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "weekly_skip", "weekly_unskip",
-                "weekly_approve_month", "weekly_approve_all"}
+                "weekly_approve_month", "weekly_approve_all", "weekly_topic", "weekly_search", "weekly_time"}
 ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_check", "policy_publish", "allow_message",
               "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside", "open", "start", "invite", "remind",
-              "plan_choose", "plan_cost"}
+              "plan_choose", "plan_cost", "lights_save", "lights_approve", "policy_approve_all", "progress_stage",
+              "record_email", "person_open", "person_save"}
 
 
 def _view(event: dict, user: AIDLUser, org: Organization, name: str, notice: str = "") -> JsonResponse:
@@ -738,6 +754,31 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         if steps is None:  # from the "Weekly cards" card
             return _view(event, user, org, "cards", notice)
         return _navigate(*steps, notice=notice)
+    if do in ("lights_save", "lights_approve"):
+        from . import addon_traffic
+
+        typed = addon_traffic.typed(_form(event))
+        notice, ok = ops.lights(user, org, typed, send=do == "lights_approve")
+        if ok and do == "lights_approve":
+            return _navigate(root, {"updateCard": home_card(user, org, notice, event)}, notice=notice)
+        return _navigate({"updateCard": starter_preview_card(org, "traffic_light", notice, None if ok else typed)},
+                         notice=notice)
+    if do == "policy_approve_all":
+        return _view(event, user, org, "policy", addon_policy.approve_all(user, org))
+    if do == "progress_stage":
+        return _navigate({"updateCard": addon_admin.view("progress", user, org, stage=p.get("stage", ""))})
+    if do == "record_email":
+        from . import mail
+
+        notice = (f"📩 Sent to {user.email}." if mail.record_file(user, org) else
+                  "Couldn't send the email. Please try again.")
+        return _navigate({"updateCard": addon_admin.view("progress", user, org, notice)}, notice=notice)
+    if do in ("person_open", "person_save"):
+        notice = ops.set_department(user, org, p.get("who", ""), p.get("department", "")) if do == "person_save" else ""
+        card = addon_admin.person_card(org, p.get("who", ""), notice)
+        if card is None or (do == "person_save" and notice.startswith("✅")):
+            return _view(event, user, org, "team", notice)
+        return _navigate({"updateCard" if do == "person_save" else "pushCard": card}, notice=notice)
     if do in ("card_preview", "card_approve"):
         item = p.get("item", "")
         if item not in flow.ONBOARDING:

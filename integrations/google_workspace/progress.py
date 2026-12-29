@@ -178,3 +178,56 @@ def outside_invite(email: str) -> WorkspaceInvite | None:
         return None
     return (WorkspaceInvite.objects.filter(email__iexact=email.strip(), outside=True)
             .order_by("-invited_at").first())
+
+
+def member(org: Organization, key: str) -> AIDLUser | None:
+    """The person behind a row's key ("u:<id>"), if they are in this team."""
+    from django.core.exceptions import ValidationError
+
+    from api.licensing import learners
+
+    kind, _, ident = (key or "").partition(":")
+    if kind != "u" or not ident:
+        return None
+    try:
+        return learners(org).filter(pk=ident).first()
+    except (ValidationError, ValueError, TypeError):  # a made-up id
+        return None
+
+
+STAGES = (("invited", "Invited, not joined yet"), ("new", "Not started"), ("avatar", "Creating their licence"),
+          ("rules", "Traffic Light and Highway Code"), ("policy", "Policy cards"), ("valid", "Valid licence"),
+          ("renewing", "Renewing their licence"), ("expired", "Licence expired"))
+
+
+def stage(row: dict) -> str:
+    """Which of STAGES a row belongs to."""
+    if row["key"].startswith("i:"):
+        return "invited"
+    if row.get("licence"):
+        return row["licence"]
+    if row["tone"] == "ok":
+        return "valid"
+    return {"avatar": "avatar", "traffic_light": "rules", "highway_code": "rules", "policy": "policy"}.get(
+        row.get("step", ""), "new")
+
+
+def agreed(org: Organization) -> list[dict]:
+    """How many of the team agreed to each card, as it is now: [{n (0 = not a policy card), title, agreed, of}].
+    (policy_cards.agreed_counts only counts people who came through Slack or Teams.)"""
+    from api import aup_store, card_approval, policy_cards
+    from api.licensing import ACK_VERSION, item_version, learners
+    from api.models import Acknowledgement
+
+    ids = [str(pk) for pk in learners(org).values_list("pk", flat=True)]
+    items = [(0, "traffic_light", "Traffic Light Check", item_version(org, "traffic_light")),
+             (0, "highway_code", "The Highway Code", ACK_VERSION)]
+    items = [x for x in items if card_approval.is_approved(org, x[1])]
+    items += [(n, aup_store.point_item(n), policy_cards.short(org, n), version)
+              for n, version in sorted(aup_store.required_points(org).items())]
+    done: dict[tuple[str, str], set] = {}
+    for uid, item, version in Acknowledgement.objects.filter(
+            organization_id=str(org.pk), user_id__in=ids).values_list("user_id", "item", "version"):
+        done.setdefault((item, version), set()).add(uid)
+    return [{"n": n, "title": title, "agreed": len(done.get((item, version), ())), "of": len(ids)}
+            for n, item, title, version in items]

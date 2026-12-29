@@ -21,6 +21,8 @@ from .models import WorkspaceInvite
 
 VIEWS = {"policy", "team", "start", "progress", "cards", "plan"}
 TEAM_ROWS = 40  # people listed in the side panel (the CSV has everyone)
+PROGRESS_ROWS = 20  # Progress has more on it, and a card takes 100 rows
+DEPARTMENT_ROWS = 10
 TEAM_ICONS = {"ok": "✅", "go": "🚗", "bad": "⛔"}  # progress.py tones; "" = waiting
 LATEST = 3
 
@@ -138,9 +140,12 @@ def home_card(user: AIDLUser, org: Organization, notice: str = "", extra: list |
 
 # ---------- the cards it opens ----------
 
-def view(name: str, user: AIDLUser, org: Organization, notice: str = "") -> dict:
-    title, sections = {"policy": _policy, "team": _team, "start": _start, "progress": _progress, "cards": _cards,
-                       "plan": _plan}[name](user, org)
+def view(name: str, user: AIDLUser, org: Organization, notice: str = "", stage: str = "") -> dict:
+    if name == "progress":
+        title, sections = _progress(user, org, stage)
+    else:
+        title, sections = {"policy": _policy, "team": _team, "start": _start, "cards": _cards,
+                           "plan": _plan}[name](user, org)
     return ui._card(title, f"{org.name} · Admin",
                     sections + [ui._section([ui._buttons(ui._button("← Back", "home"))])], notice)
 
@@ -154,7 +159,7 @@ def _policy(user, org):
 def _cards(user, org):
     from . import addon_weekly
 
-    return "🃏 Weekly cards", [ui._section(addon_weekly.section(org))]
+    return "🃏 Weekly cards", [ui._section(addon_weekly.section(org)), *addon_weekly.more(org)]
 
 
 def _plan(user, org):
@@ -163,36 +168,91 @@ def _plan(user, org):
     return "Your plan", addon_plan.view(user, org)
 
 
-def _people(team: list[dict], remind: bool) -> list[dict]:
+def _people(team: list[dict], remind: bool, limit: int = TEAM_ROWS, departments: dict | None = None) -> list[dict]:
+    """`departments` {row key: department}: each person's, with Edit (the Team card)."""
     rows = []
-    for r in team[:TEAM_ROWS]:
+    for r in team[:limit]:
         invited = r["key"].startswith("i:")
         icon = "✉️" if invited else TEAM_ICONS.get(r["tone"], "⏳")
         color = ui.MUTED if invited else {"ok": ui.GREEN, "go": ui.BLUE, "bad": ui.RED}.get(r["tone"], ui.AMBER)
         rows.append(ui._item(f"{icon} {ui._esc(r['name'])}", ui._esc(r["status"]), color,
-                             ui._button("Remind", "remind", who=r["key"]) if remind and r["can_remind"] else None,
-                             top=ui._esc(r["email"]) if r["name"] != r["email"] else ""))
+                             ui._button("Remind", "remind", who=r["key"]) if remind and r["can_remind"] else
+                             ui._button("Edit", "person_open", who=r["key"]) if r["key"] in (departments or {}) else None,
+                             top=", ".join(x for x in (ui._esc(r["email"]) if r["name"] != r["email"] else "",
+                                                       ui._esc((departments or {}).get(r["key"], ""))) if x)))
     rows = ui._listed(rows)
-    if len(team) > TEAM_ROWS:
-        rows.append(ui._muted(f"…and {len(team) - TEAM_ROWS} more."))
+    if len(team) > limit:
+        rows.append(ui._muted(f"…and {len(team) - limit} more."))
     return rows
 
 
-def _progress(user, org):
+def _share(title: str, n: int, of: int, button: dict | None = None) -> dict:
+    """"Policy cards", a bar and "1 of 3"."""
+    return ui._row(f"<b>{ui._esc(title)}</b><br>{ui._bar(n, of, 7)} {n}\N{NO-BREAK SPACE}of\N{NO-BREAK SPACE}{of}", button=button)
+
+
+def _progress(user, org, stage=""):
+    from api import programme
+
     team = progress.rows(org)
     if not team:
         return "Progress", [ui._section([ui._muted("Nobody yet. Add your team and they'll show up here."),
                                          ui._buttons(_open("team", "Add your team"))])]
     waiting = progress.summary(team)["remindable"]
-    rows = _people(team, remind=True)
+    started = flow.teacher_context(org)["started"]
+    names = dict(progress.STAGES)
+    stage = stage if stage in names else ""
+    groups = {key: [r for r in team if progress.stage(r) == key] for key in names}
+    stages = [_share(label, len(groups[key]), len(team),
+                     ui._button("Show", "progress_stage", stage=key) if groups[key] and key != stage else None)
+              for key, label in progress.STAGES if groups[key] or key not in ("invited", "renewing", "expired")]
+    shown = groups[stage] if stage else team
+    rows = _people(shown, remind=True, limit=PROGRESS_ROWS)
+    if stage:
+        rows.append(ui._buttons(ui._button("Show everyone", "progress_stage")))
     if waiting:
         rows.append(ui._buttons(ui._button(f"🔔 Remind everyone ({waiting})", "remind", who="all")))
-    return "Progress", [ui._section(_glance(org, team, flow.teacher_context(org)["started"])),
-                        ui._section(rows, "Who has done what")]
+    departments = [_share(d["name"], d["licensed"], d["people"]) for d in programme.by_department(org)[:DEPARTMENT_ROWS]]
+    agreed = [_share(f"{a['n']}. {a['title']}" if a["n"] else a["title"], a["agreed"], a["of"])
+              for a in progress.agreed(org) if a["of"]]
+    return "Progress", [
+        ui._section(_glance(org, team, started)),
+        ui._section(stages, "Where everyone is"),
+        ui._section(rows, f"{names[stage]} · {len(shown)}" if stage else "Who has done what"),
+        ui._section(departments, "Valid licences by department"),
+        ui._section(agreed, "Who has agreed to what"),
+        ui._section([ui._muted("Every person and card, with the version and the date they agreed. It comes to your "
+                               "inbox as a file that opens in Excel or Google Sheets."),
+                     ui._buttons(ui._button("📩 Email me the record", "record_email"))], "Record for an audit"),
+    ]
+
+
+def person_card(org: Organization, key: str, notice: str = "") -> dict | None:
+    """Team → Edit: where this person works. None when they aren't in the team any more."""
+    from api import programme
+
+    person = progress.member(org, key)
+    if person is None:
+        return None
+    names = programme.departments(org)
+    if person.department and person.department not in names:
+        names.insert(0, person.department)
+    items = [{"text": "No department", "value": "", "selected": not person.department}] + [
+        {"text": d, "value": d, "selected": d == person.department} for d in names]
+    return ui._card(ui._esc(person.full_name or person.email), f"{org.name} · Your team", [ui._section([
+        ui._muted(ui._esc(person.email)),
+        {"selectionInput": {"name": "department", "label": "Department", "type": "DROPDOWN", "items": items}},
+        ui._muted("Progress shows the valid licences in each department."),
+        ui._buttons(ui._button("Save", "person_save", who=key, filled=True),
+                    ui._button("← Back", "open", v="team", back=1)),
+    ])], notice)
 
 
 def _team(user, org):
+    from api.licensing import learners
+
     team = progress.rows(org)
+    departments = {f"u:{pk}": name for pk, name in learners(org).values_list("pk", "department")}
     domain = user.email.rsplit("@", 1)[-1] if "@" in user.email else ""
     invite = [
         ui._text("👥 <b>From your Google directory</b>"),
@@ -210,7 +270,7 @@ def _team(user, org):
         ui._row(f'<font color="{ui.MUTED}">Need someone without an @{ui._esc(domain)} address?</font>',
                 button=ui._button("Add from outside", "outside_open")),
     ]
-    people = _people(team, remind=False) or [ui._muted("Nobody added yet. Invite your colleagues above.")]
+    people = _people(team, remind=False, departments=departments) or [ui._muted("Nobody added yet. Invite your colleagues above.")]
     return "Your team", [ui._section(invite, "Invite your team"),
                          ui._section(people, f"Your team · {len(team)}")]
 
@@ -224,6 +284,7 @@ def _start(user, org):
             ui._muted("New people get their Welcome card when they join."),
             ui._buttons(_open("progress", "See progress"))])]
     text, has_policy = _policy_step(org)
+    ready = bool(t["ready"] and has_policy and team)
     rows = [ui._item(ui._esc(c["label"]), "✅ Approved" if c["status"] == "approved" else "Not approved yet",
                      ui.GREEN if c["status"] == "approved" else ui.AMBER) for c in t["onboarding"]]
     rows.append(ui._item("📄 Your AI policy", f"✅ {text}" if has_policy else text,
@@ -234,6 +295,6 @@ def _start(user, org):
         ui._section(ui._listed(rows), "Before you start"),
         ui._section([
             ui._muted("When you start, everyone in your team gets their Welcome card and creates a provisional "
-                      "licence with their own avatar. It becomes valid once they've finished every card." if t["ready"] else
-                      "Approve the Traffic Light Check and the Highway Code first. Then you can start."),
-            ui._buttons(ui._button("Start the programme", "start", filled=True, disabled=not t["ready"]))])]
+                      "licence with their own avatar. It becomes valid once they've finished every card." if ready else
+                      "The programme can start once the first four steps are done."),
+            ui._buttons(ui._button("Start the programme", "start", filled=True, disabled=not ready))])]
