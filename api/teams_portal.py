@@ -39,6 +39,7 @@ from . import (admin_perms, admin_setup, app_requests, aup_builder, aup_store, a
 from . import policy_cards as pc
 from . import policy_cards_slack, teams_icons
 from .models import AIDLUser, AppRequest, AupUpload, Organization, PackageDelivery, RegisteredApp
+from .teams_frame import TAB_COOKIE
 from .org_service import get_organization_for_user
 from .plans import card_by_no, cadence, usage
 from .slack_modals import in_background
@@ -70,12 +71,28 @@ def set_session(response, user: AIDLUser):
     return response
 
 
-def _signed_in(request) -> AIDLUser | None:
+def set_tab_session(response, user: AIDLUser):
+    """Signed in inside the Teams tab: also a cookie of the tab's own, for browsers that block the shared
+    one in a frame (teams_frame.TeamsCookieMiddleware makes it Partitioned)."""
+    set_session(response, user)
+    response.set_cookie(TAB_COOKIE, _session_token(user), max_age=SESSION_DAYS * 86400, httponly=True,
+                        secure=not settings.DEBUG, samesite=_samesite(), path="/api/teams/app/")
+    return response
+
+
+def _session(token: str) -> dict:
     try:
-        data = jwt.decode(request.COOKIES.get(COOKIE, ""), settings.JWT_SECRET, algorithms=["HS256"])
+        data = jwt.decode(token, settings.JWT_SECRET, algorithms=["HS256"])
     except jwt.PyJWTError:
-        return None
-    if data.get("type") != "teams_app":
+        return {}
+    return data if data.get("type") == "teams_app" else {}
+
+
+def _signed_in(request) -> AIDLUser | None:
+    # Two cookies in the tab: the latest sign-in counts (someone may have changed account).
+    data = max((_session(request.COOKIES.get(name, "")) for name in (COOKIE, TAB_COOKIE)),
+               key=lambda d: d.get("iat", 0))
+    if not data:
         return None
     return AIDLUser.objects.filter(pk=data.get("sub"), is_active=True).first()
 
@@ -117,7 +134,9 @@ def login(request):
 @require_POST
 def logout(request):
     response = redirect("teams-app-signed-out")
-    response.delete_cookie(COOKIE, path="/api/teams/app/", samesite=_samesite())
+    for name in (COOKIE, TAB_COOKIE):
+        response.delete_cookie(name, path="/api/teams/app/", samesite=_samesite())
+        response.cookies[name]["secure"] = not settings.DEBUG
     return response
 
 
@@ -228,7 +247,7 @@ def tab_session(request):
     user = AIDLUser.objects.filter(pk=data.get("sub"), is_active=True).first()
     if data.get("type") != "teams_tab_handoff" or user is None:
         return JsonResponse({"ok": False}, status=400)
-    return set_session(JsonResponse({"ok": True, "next": reverse("teams-app")}), user)
+    return set_tab_session(JsonResponse({"ok": True, "next": reverse("teams-app")}), user)
 
 
 def finish_login(request, token_result: dict, profile: dict, next_url: str):

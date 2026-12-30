@@ -71,6 +71,14 @@
       if (ok) {
         return microsoftTeams.authentication.authenticate({url: location.origin + loginUrl, width: 600, height: 640})
           .then(useCode)
+          .catch(function () {  // the window may have signed in all the same: ask before saying it didn't
+            return fetch("{% url 'teams-app-tab-check' %}", {credentials: "same-origin"})
+              .then(function (r) { return r.json(); })
+              .then(function (d) {
+                if (!d.signed_in) throw new Error("signed out");
+                return target().then(function (url) { location.replace(url); });
+              });
+          })
           .catch(function () { status.textContent = "Sign-in didn't finish. Press Sign in to try again."; });
       }
       window.open(loginUrl, "aidl_signin", "width=600,height=640");

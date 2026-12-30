@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import jwt
 from django.conf import settings
+from django.utils import timezone
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -241,6 +242,43 @@ class TabPagesTests(TestCase):
         self.assertEqual((cookie["samesite"], bool(cookie["secure"]), bool(cookie["httponly"])), ("None", True, True))
         data = jwt.decode(cookie.value, settings.JWT_SECRET, algorithms=["HS256"])
         self.assertEqual((data["type"], data["sub"]), ("teams_app", str(self.admin.pk)))
+
+    def test_the_tab_keeps_its_sign_in_where_other_sites_cookies_are_blocked(self):
+        """Private windows and Safari only keep a frame's cookies when they are Partitioned."""
+        with override_settings(CSRF_COOKIE_SECURE=True, CSRF_COOKIE_SAMESITE="None"):
+            page = APIClient().get("/api/teams/app/tab/", HTTP_SEC_FETCH_DEST="iframe")
+        self.assertIn("Partitioned", page.cookies["csrftoken"].OutputString())
+        resp = APIClient().post("/api/teams/app/tab/session/", {"code": _handoff_code(self.admin)})
+        own = resp.cookies["aidl_teams_tab"]
+        self.assertIn("Partitioned", own.OutputString())
+        self.assertNotIn("Partitioned", resp.cookies[COOKIE].OutputString())
+        client = APIClient()
+        client.cookies["aidl_teams_tab"] = own.value                  # the only one such a browser keeps
+        self.assertTrue(client.get("/api/teams/app/tab/check/").json()["signed_in"])
+        out = client.post("/api/teams/app/logout/")
+        self.assertEqual((out.cookies["aidl_teams_tab"].value, out.cookies[COOKIE].value), ("", ""))
+        self.assertIn("Partitioned", out.cookies["aidl_teams_tab"].OutputString())
+
+    def test_the_latest_sign_in_counts(self):
+        from datetime import timedelta
+
+        other = make_user(self.org, full_name="Other Admin")
+        now = timezone.now()
+        old, new = (jwt.encode({"sub": str(u.pk), "type": "teams_app", "iat": at, "exp": now + timedelta(days=1)},
+                               settings.JWT_SECRET, algorithm="HS256")
+                    for u, at in ((other, now - timedelta(hours=1)), (self.admin, now)))
+        for shared, own in ((old, new), (new, old)):
+            client = APIClient()
+            client.cookies[COOKIE], client.cookies["aidl_teams_tab"] = shared, own
+            resp = client.get("/api/teams/app/tab/done/")
+            self.assertEqual(jwt.decode(resp.context["code"], settings.JWT_SECRET, algorithms=["HS256"])["sub"],
+                             str(self.admin.pk))
+
+    def test_the_sign_in_window_stays_connected_to_the_tab(self):
+        """Cut apart (Django's default), Teams takes the window for closed and the tab never opens."""
+        for path in ("/api/teams/app/tab/done/", "/api/teams/app/login/", "/api/auth/teams/callback/"):
+            self.assertEqual(APIClient().get(path)["Cross-Origin-Opener-Policy"], "unsafe-none", path)
+        self.assertEqual(APIClient().get("/api/")["Cross-Origin-Opener-Policy"], "same-origin")
 
     def test_only_a_handoff_code_works(self):
         for code in ("", "junk", _session_token(self.admin)):
