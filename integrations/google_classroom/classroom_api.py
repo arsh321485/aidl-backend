@@ -10,6 +10,7 @@ https://developers.google.com/classroom/reference/rest
 from __future__ import annotations
 
 import logging
+from datetime import timezone
 
 import requests
 
@@ -144,10 +145,22 @@ def _with_link(access_token: str, course_id: str, body: dict, link: str) -> dict
     try:
         return _call(access_token, "POST", url, body={**body, "materials": [{"link": {"url": link}}]})
     except GoogleError as exc:
-        if exc.code == "classroom_forbidden":
+        if exc.code != "classroom_error":  # e.g. a timeout: Google may have made it already
             raise
         # Classroom may refuse a link it can't load (e.g. http://localhost): put it in the text instead.
         return _call(access_token, "POST", url, body={**body, "description": f"{body['description']}\n{link}"})
+
+
+def create_driving_card(access_token: str, course_id: str, title: str, description: str, link: str,
+                        student_ids: list[str], publish_at=None) -> dict:
+    """A Classwork material only these students see. publish_at: a draft that Google publishes then."""
+    if not student_ids:
+        raise ValueError("a driving card needs students")  # without them the whole class would see it
+    body = {"title": title, "description": description, "state": "PUBLISHED", "assigneeMode": "INDIVIDUAL_STUDENTS",
+            "individualStudentsOptions": {"studentIds": student_ids}}
+    if publish_at is not None:
+        body.update(state="DRAFT", scheduledTime=publish_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return _with_link(access_token, course_id, body, link)
 
 
 def delete_material(access_token: str, course_id: str, material_id: str) -> dict:

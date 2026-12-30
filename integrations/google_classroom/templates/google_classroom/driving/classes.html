@@ -1,0 +1,71 @@
+{% extends "google_classroom/base.html" %}
+{% block title %}Driving stops · AIDL{% endblock %}
+{% block body %}
+{% if problem %}<div class="error" role="alert">{{ problem }}</div>{% endif %}
+<section class="box">
+  <div class="spread">
+    <div><h1>Bring in your classes</h1>
+      <p class="muted" style="margin-top:8px">Grade 5 and up only. A student in two classes counts once and keeps one licence.</p></div>
+    {% if connected %}<form method="post" action="{% url 'google-classroom-driving-sync' %}" style="flex:0 0 auto">{% csrf_token %}<button class="btn go">↻ Bring in classes from Google Classroom</button></form>
+    {% else %}<a class="btn go" href="{% url 'google-classroom-classes-connect' %}">Connect Google Classroom</a>{% endif %}
+  </div>
+  <ul>
+    <li><b>AIDL keeps</b> each student's first name and last initial, the class name, code and grade.</li>
+    <li><b>AIDL does not keep, for driving stops,</b> photos, email addresses, full surnames or plain Google IDs.</li>
+    <li><b>You confirm every grade.</b> Until then AIDL keeps only the class and its number of students.</li>
+  </ul>
+</section>
+
+{% if classes %}
+<section class="box flat">
+  <h2>Classes</h2>
+  <div class="list">
+  {% for c in classes %}
+    <div class="spread">
+      <div><b>{{ c.name }}</b>{% if c.confirmed_grade %} <span class="pill">Grade {{ c.confirmed_grade }}</span>{% endif %}
+        <p class="muted" style="margin:0">{{ c.student_count }} student{{ c.student_count|pluralize }}{% if c.code %} · code {{ c.code }}{% endif %}{% if c.teacher %} · Teacher: {{ c.teacher }}{% endif %}</p></div>
+      <div class="row" style="flex:0 1 auto">
+        <form method="post" action="{% url 'google-classroom-driving-grade' c.course_id %}" class="row">{% csrf_token %}
+          <select name="grade" aria-label="Grade of {{ c.name }}" style="width:auto" required>
+            <option value="">Grade?</option>
+            <option value="0"{% if c.below %} selected{% endif %}>Below Grade 5</option>
+            {% for g in grades %}<option value="{{ g }}"{% if g == c.suggested %} selected{% endif %}>Grade {{ g }}</option>{% endfor %}
+          </select>
+          <button class="btn sm{% if not c.confirmed_grade %} go{% endif %}">{% if c.confirmed_grade %}Change{% else %}Confirm grade{% endif %}</button>
+        </form>
+        {% if c.confirmed_grade %}<a class="btn sm ok" href="{% url 'google-classroom-driving-class' c.course_id %}">Open class</a>{% endif %}
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+  <p class="muted" style="margin-top:10px">The grade shown first is a guess from the class name. Please check it.</p>
+</section>
+{% endif %}
+
+{% if left_out %}
+<section class="box flat">
+  <h2>Left out</h2>
+  <p class="muted">AIDL is for Grade 5 and up. AIDL keeps only the class name and the number of students, never a name.</p>
+  <div class="list">{% for c in left_out %}
+    <div class="spread"><div>{{ c.name }} · {{ c.student_count }} student{{ c.student_count|pluralize }}</div>
+      <form method="post" action="{% url 'google-classroom-driving-grade' c.course_id %}" class="row" style="flex:0 1 auto">{% csrf_token %}
+        <select name="grade" aria-label="Grade of {{ c.name }}" style="width:auto" required><option value="">Wrong grade?</option>{% for g in grades %}<option value="{{ g }}">Grade {{ g }}</option>{% endfor %}</select>
+        <button class="btn sm">Change</button></form></div>{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="box flat{% if ready %} done{% endif %}">
+  <h2>{% if ready %}✅ {% endif %}School year and safety advice</h2>
+  <p class="muted">Needed once before any class gets cards. Students read the advice after the stop about scams.</p>
+  <form method="post" action="{% url 'google-classroom-driving-settings' %}">{% csrf_token %}
+    <div class="grid2">
+      <div class="field"><label for="ye">Last day of your school year</label><input type="date" id="ye" name="year_end" required value="{{ conf.year_end|date:'Y-m-d' }}"></div>
+      <div class="field"><label for="we">Days off</label><select id="we" name="weekend">{% for k, t in weekends %}<option value="{{ k }}"{% if k == conf.weekend %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="field"><label for="ln">Safeguarding lead</label><input type="text" id="ln" name="lead_name" maxlength="120" required value="{{ conf.lead_name }}"></div>
+    <div class="field"><label for="ad">Safety advice, in your school's own words</label><textarea id="ad" name="advice" maxlength="1000" required>{{ conf.lead_advice }}</textarea></div>
+    <label class="check"><input type="checkbox" name="approved" value="1" required> Our safeguarding lead has read and approved this advice.</label>
+    <button class="btn go">Save</button>
+  </form>
+</section>
+{% endblock %}

@@ -74,6 +74,7 @@ CLASSES = "google_classroom:classes"  # the OAuth state payload of a step-2 conn
 LICENCE = "google_classroom:licence"  # ... of a student from the class's "Get your AI Driving Licence" item
 LEARN = "google_classroom:learn"  # ... of a step-4 learner sign-in (the shared link)
 SCHOOL = "google_classroom:school"  # ... of an IT admin connecting the whole school ("|<link token>", school_views)
+DRIVE = "google_classroom:drive"  # ... of a student opening a driving card ("|<link id>", driving_views)
 
 
 def _enroll_as(value: str | None) -> str:
@@ -104,6 +105,10 @@ def callback(request):
     enroll_as, payload, state_error = consume_oauth_state_with_payload(request.GET.get("state", ""))
     if not state_error and (payload or "").startswith(SCHOOL + "|"):  # an IT admin connecting the whole school
         return _school_callback(request, payload.split("|", 1)[1])
+    if not state_error and (payload or "").startswith(DRIVE + "|"):
+        from .driving_views import student_signed_in
+
+        return student_signed_in(request, payload.split("|", 1)[1])
     for_classes = payload == CLASSES
     fail = _classes_error if for_classes else _learn_error if payload in (LEARN, LICENCE) else _error
 

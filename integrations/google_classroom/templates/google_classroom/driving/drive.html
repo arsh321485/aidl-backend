@@ -1,0 +1,155 @@
+{% extends "google_classroom/base.html" %}
+{% block title %}My driving stops · AIDL{% endblock %}
+{% block body %}
+<section class="box">
+  <div class="spread">
+    <div><h1>Hello {{ d.name }}</h1><p class="muted" style="margin-top:8px">{{ d.class }} · finish by {{ d.due }}</p></div>
+    <form method="post" action="{% url 'google-classroom-drive-signout' %}" style="flex:0 0 auto">{% csrf_token %}<button class="btn sm">Not you? Sign out</button></form>
+  </div>
+  <ol class="gc-stops" id="stops" style="margin-top:14px">
+    {% for s in d.stops %}<li class="{% if s.status == 'done' %}ok{% elif s.status == 'open' %}open{% endif %}"><i aria-hidden="true">{% if s.status == 'done' %}✓{% else %}{{ s.stop }}{% endif %}</i><b>{{ s.title }}</b>
+      <small>{% if s.status == 'later' %}{% if s.arrives %}Arrives {{ s.arrives }}{% else %}Not here yet{% endif %}{% elif s.status == 'locked' %}{% if s.stop == 5 and d.need %}Drive stop {{ d.need }} again first{% else %}Finish stop {{ s.stop|add:"-1" }} first{% endif %}{% elif s.status == 'done' %}Done{% else %}About {{ s.minutes }} minutes{% endif %}</small>
+      {% if s.status == 'open' or s.status == 'done' and not s.stop == 5 or s.status == 'done' and not d.licence %}<button class="btn sm{% if s.status == 'open' or s.stop == d.need %} go{% endif %}" data-stop="{{ s.stop }}">{% if s.status == 'done' %}Again{% else %}Start{% endif %}</button>{% endif %}</li>{% endfor %}
+  </ol>
+</section>
+{% if d.licence %}
+<section class="box done"><h2>🏁 You have your AI Driving Licence</h2>
+  <p><b>{{ d.name }}</b> · {{ d.licence.number }}<br>Valid until {{ d.licence.valid_until }}{% if d.licence.score %} · road test {{ d.licence.score }} of 6{% endif %}</p></section>
+{% endif %}
+<section class="box flat" id="game" hidden>
+  <div class="spread"><p class="pill" id="where"></p><button class="btn sm" id="close" style="flex:0 0 auto">Close</button></div>
+  <h2 id="q" tabindex="-1" style="margin-top:10px"></h2>
+  <div id="body"></div>
+  <div id="fb" role="status"></div>
+  <button class="btn go" id="next" style="margin-top:12px" hidden>Next →</button>
+</section>
+<style>
+#game .opt { display:block; width:100%; text-align:left; margin:0 0 8px; }
+#game .right { background:#EAF8EF; border-color:var(--green-dk); } #game .wrong { background:#FDECEA; border-color:var(--red); }
+#game .card3 { border:3px solid var(--ink); background:#fff; padding:12px; margin-bottom:12px; }
+#fb > div { padding:10px 14px; border:3px solid var(--green-dk); background:#EAF8EF; margin-top:12px; } #fb > .bad { border-color:var(--red); background:#FDECEA; }
+.flagline button { font:inherit; border:0; border-bottom:2px dashed var(--ink); background:none; padding:4px 2px; cursor:pointer; }
+.flagline button:disabled { color:var(--ink); cursor:default; }
+.flagline .hit { background:var(--yellow); font-weight:700; }
+</style>
+{% csrf_token %}
+<script>
+(function () {
+  // This page only shows questions and sends answers. The server marks them.
+  var $ = function (id) { return document.getElementById(id); };
+  var stop = 0, busy = false, nextStep = null, votes = [];
+  var LIGHTS = [["r", "RED", "Never do this"], ["a", "AMBER", "Ask your teacher first"], ["g", "GREEN", "Go ahead"]];
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+  function call(data) {
+    var o = { headers: { "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value }, credentials: "same-origin" };
+    if (data) { o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(data); }
+    return fetch("{% url 'google-classroom-drive' %}" + stop + "/", o).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error); return j; });
+    });
+  }
+  function fail(e) { busy = false; $("fb").replaceChildren(el("div", (e && e.message) || "Something went wrong. Please reload the page.", "bad")); }
+  function say(ok, title, text, list) {
+    var d = el("div", "", ok ? "" : "bad"); d.append(el("b", title));
+    if (text) d.append(el("p", text));
+    if (list) { var u = el("ul"); list.forEach(function (t) { u.append(el("li", t)); }); d.append(u); }
+    $("fb").replaceChildren(d);
+  }
+  function step(fn, label) { nextStep = fn; $("next").textContent = label || "Next →"; $("next").hidden = false; $("next").focus(); }
+  function send(data, done) { if (busy) return; busy = true; call(data).then(function (r) { busy = false; done(r); }).catch(fail); }
+  function lock() { $("body").querySelectorAll("button").forEach(function (b) { b.disabled = true; }); }
+  function after(r) { step(r.result ? function () { result(r); } : load, r.result ? "See my result →" : ""); }
+  function load() {
+    $("fb").replaceChildren(); $("next").hidden = true; $("body").replaceChildren();
+    call().then(show).catch(fail);
+  }
+  function buttons(items, onPick) {
+    items.forEach(function (it) { var b = el("button", it[1], "btn opt"); b.type = "button"; b.addEventListener("click", function () { onPick(it[0], b); }); $("body").append(b); });
+  }
+  function head(text, where) { $("q").textContent = text; $("where").textContent = "STOP " + stop + " OF 5" + (where ? " · " + where : ""); $("q").focus({ preventScroll: true }); $("game").scrollIntoView({ block: "start" }); }
+
+  function show(x) {
+    var where = x.back ? "one more try, " + x.left + " left" : x.n ? x.n + " of " + x.of : "";
+    if (x.kind === "vote") { votes = []; return vote(x.items, 0); }
+    head(x.text, where);
+    if (x.kind === "sort") {
+      buttons(LIGHTS.map(function (l) { return [l[0], l[1] + ": " + l[2]]; }), function (v, b) {
+        send({ light: v }, function (r) { lock(); b.classList.add(r.ok ? "right" : "wrong");
+          say(r.ok, (r.ok ? "Correct. " : "Not quite. ") + "It is " + { r: "red", a: "amber", g: "green" }[r.light] + ".", r.why + (r.ok ? "" : " It will come back at the end.")); after(r); });
+      });
+    } else if (x.kind === "hazard") {
+      $("body").append(el("p", x.scene, "pill"));
+      if (x.ai_answer) { var a = el("div", "", "card3"); a.append(el("b", "AI ANSWER"), el("p", x.ai_answer)); $("body").append(a); }
+      buttons(x.options.map(function (o, i) { return [i, "Path " + "ABC"[i] + ": " + o]; }), function (v, b) {
+        send({ choice: v }, function (r) {
+          b.classList.add(r.ok ? "right" : "wrong"); b.disabled = true;
+          say(r.ok, r.ok ? "Right path." : "Not this path.", r.why + (r.ok ? "" : " Try another one."));
+          if (r.ok) { lock(); after(r); }
+        });
+      });
+      $("body").querySelectorAll(".opt").forEach(function (b, i) { if (x.closed.indexOf(i) >= 0) { b.disabled = true; b.classList.add("wrong"); } });
+    } else if (x.kind === "real") {
+      head("Is this real or fake?", where);
+      var m = el("div", "", "card3"); m.append(el("b", x.sender), el("p", x.sub, "muted"), el("p", x.text)); $("body").append(m);
+      buttons([["real", "Real"], ["fake", "Fake"]], function (v, b) {
+        send({ pick: v }, function (r) { lock(); b.classList.add(r.ok ? "right" : "wrong");
+          say(r.ok, (r.ok ? "Correct. " : "Not this time. ") + "It is " + r.truth + ".", r.why, r.clues); after(r); });
+      });
+    } else if (x.kind === "flags") {
+      var line = el("p", "", "card3 flagline"), note = el("p", x.found.length + " of 4 found", "muted");
+      x.parts.forEach(function (t, i) {
+        if (!/[^\s.,!?]/.test(t)) { line.append(t); return; }
+        var b = el("button", t.trim()); b.type = "button"; if (x.found.indexOf(i) >= 0) b.className = "hit";
+        b.addEventListener("click", function () {
+          if (b.className) return;
+          send({ part: i }, function (r) {
+            b.className = r.flag === "strong" ? "hit" : "seen"; note.textContent = r.found.length + " of 4 found" +
+              ({ weak: ". That one is a warning sign too. Look for the strongest four.", ordinary: ". That part is ordinary. Red flags rush you, ask for a code or come from someone you can't check." }[r.flag] || "");
+            if (!r.stay) { lock(); say(r.ok, "You found all four.", r.why); after(r); }
+          });
+        });
+        line.append(b, " ");
+      });
+      note.setAttribute("role", "status"); $("body").append(line, note);
+    } else {
+      buttons(x.options.map(function (o, i) { return [i, o]; }), function (v, b) {
+        send({ choice: v }, function (r) { lock(); b.classList.add(r.ok ? "right" : "wrong");
+          if (r.right !== undefined) $("body").querySelectorAll(".opt")[r.right].classList.add("right");
+          say(r.ok, r.ok ? "Correct." : x.kind === "act" ? "Not the best move." : "Not correct.", r.why); after(r); });
+      });
+      if (x.kind === "test") $("body").append(el("p", "No clock. You need 5 of 6. Each answer counts as soon as you choose it.", "muted"));
+    }
+  }
+  function vote(items, i) {
+    $("fb").replaceChildren(); $("next").hidden = true; $("body").replaceChildren();
+    head(items[i].text, (i + 1) + " of " + items.length);
+    $("body").append(el("p", "There is no wrong answer. Your votes join the class total at the end, without your name.", "muted"));
+    buttons([[0, "Agree"], [1, "Not sure"], [2, "Disagree"]], function (v, b) {
+      if (votes.length > i) return;
+      votes.push(v); lock(); b.classList.add("right"); say(true, "Good practice", items[i].practice);
+      if (i + 1 < items.length) step(function () { vote(items, i + 1); });
+      else step(function () { send({ votes: votes }, result); }, "Finish stop →");
+    });
+  }
+  function result(r) {
+    var x = r.result, home = function () { location.href = "{% url 'google-classroom-drive' %}"; };
+    $("fb").replaceChildren(); $("body").replaceChildren();
+    if (x.passed) {
+      head(stop === 5 ? "Licence awarded: " + x.ok + " of " + x.of : stop === 1 ? "Thanks for being honest." : x.ok + " of " + x.of + " right first time", "done");
+      if (r.lead) { var d = el("div", "", "card3"); d.append(el("b", "Someone to talk to: " + r.lead.name), el("p", r.lead.advice)); $("body").append(d); }
+      return step(home, stop === 5 ? "See my licence →" : "Back to my stops →");
+    }
+    head("Not yet: " + x.ok + " of " + x.of + ". You need " + x.need + ".", "");
+    (x.review || []).forEach(function (q) { var d = el("div", "", "card3"); d.append(el("b", q.text), el("p", q.right + ". " + q.why), el("p", "To practise: stop " + q.stop, "muted")); $("body").append(d); });
+    if (x.again) { $("body").append(el("p", "Read these. Then drive stop " + x.again + " again before your next test.")); return step(home, "Back to my stops →"); }
+    $("body").append(el("p", stop === 5 ? "Read these first. Then you get new questions." : "You have now seen every answer, so the next drive is easier."));
+    step(load, stop === 5 ? "Try new questions →" : "Drive it again →");
+  }
+  $("next").addEventListener("click", function () { var f = nextStep; nextStep = null; if (f) f(); });
+  $("close").addEventListener("click", function () { location.href = "{% url 'google-classroom-drive' %}"; });
+  function open(n) { stop = n; $("game").hidden = false; load(); }
+  document.querySelectorAll("[data-stop]").forEach(function (b) { b.addEventListener("click", function () { open(+b.dataset.stop); }); });
+  var want = new URLSearchParams(location.search).get("stop"), first = want && document.querySelector('.open [data-stop="' + want + '"]');
+  if (first) open(+want);
+})();
+</script>
+{% endblock %}

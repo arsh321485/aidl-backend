@@ -1,0 +1,110 @@
+{% extends "google_classroom/base.html" %}
+{% block title %}{{ cls.name }} · AIDL{% endblock %}
+{% block body %}
+{% if problem %}<div class="error" role="alert">{{ problem }}</div>{% endif %}
+<p style="margin:0"><a href="{% url 'google-classroom-driving' %}">← All classes</a></p>
+<section class="box">
+  <h1>{{ cls.name }}</h1>
+  <p class="muted" style="margin-top:8px">Grade {{ cls.confirmed_grade }} · {{ rows|length }} student{{ rows|length|pluralize }}{% if cls.code %} · code {{ cls.code }}{% endif %}{% if due %} · cards due {{ due|date:"j F Y" }}{% endif %}{% if cls.archived_at %} · <b>no longer an active class</b>{% endif %}</p>
+  <p><b>{{ can }}</b> can take part · <b>{{ unanswered }}</b> not answered · <b>{{ refused }}</b> not taking part</p>
+</section>
+
+<section class="box flat">
+  <h2>1. Who can take part?</h2>
+  <p class="muted">Record what your school's law and rules ask for. Only students marked "Yes" or "Not needed" get cards. Your name and today's date are kept with every answer.</p>
+  {% if rows %}
+  <form method="post" id="people" action="{% url 'google-classroom-driving-consent' cls.course_id %}">{% csrf_token %}
+    <div class="row" style="margin-bottom:8px">
+      <button type="button" class="btn sm" data-pick="none">Tick everyone not answered</button>
+      <button type="button" class="btn sm" data-pick="clear">Clear</button>
+      <span class="muted" id="count" role="status">0 chosen</span>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Student</th><th>Consent</th><th>Cards</th><th>Progress</th></tr></thead>
+      <tbody>{% for r in rows %}
+        <tr>
+          <td><label class="check" style="margin:0"><input type="checkbox" name="students" value="{{ r.id }}" data-answer="{{ r.answer }}"> <b>{{ r.name }}</b></label></td>
+          <td>{% if r.history %}<details><summary>{{ r.history.0.answer }}</summary>{% for h in r.history %}<p class="muted" style="margin:4px 0">{{ h.answer }}: {{ h.method }}. {{ h.by }}, {{ h.at|date:"j M Y, H:i" }}</p>{% endfor %}</details>{% else %}Not answered{% endif %}
+            {% if r.delete_after %}<p class="muted" style="margin:4px 0">Driving record is deleted on {{ r.delete_after|date:"j M Y" }}.</p><button class="btn sm no" name="delete" value="{{ r.id }}" formnovalidate data-ask="Delete {{ r.name }}'s driving record now? This can't be undone.">Delete now</button>{% endif %}</td>
+          <td>{{ r.cards }}</td>
+          <td>{{ r.stage }}{% if r.stops %} · {{ r.stops }} of 5 stops{% endif %}{% if r.score is not None %} · road test {{ r.score }} of 6{% endif %}{% if r.licence %}<br><span class="muted">{{ r.licence }}</span>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="field"><label for="method">How do you know?</label><select id="method" name="method" required><option value="">Choose first</option>{% for k, t in methods %}<option value="{{ k }}">{{ t }}</option>{% endfor %}</select></div>
+      <div class="field"><span style="font-weight:600;font-size:14px">Answer for the ticked students</span>
+        <div class="row">{% for k, t in answers %}<button class="btn sm{% if k == 'yes' %} ok{% elif k == 'no' %} no{% endif %}" name="answer" value="{{ k }}" data-consent="{{ t }}">{{ t }}</button>{% endfor %}</div></div>
+    </div>
+    <p class="muted">"No" stops the cards and ends the licence. The driving record is deleted after 30 days, or now if you choose.</p>
+  </form>
+  {% else %}<p>No students in this class yet. Add them in Google Classroom, then bring in your classes again.</p>{% endif %}
+</section>
+
+<section class="box flat">
+  <h2>2. When do the cards arrive?</h2>
+  {% if not mine %}<p>Only the class teacher can post in this class.</p>
+  {% elif not licensed %}<p><b>Your own licence comes first.</b> Teachers post driving cards once they hold a valid AI Driving Licence.</p>
+    <a class="btn" href="{% url 'google-classroom-learn' %}">Go to my cards</a>
+  {% elif not ready %}<p>First fill in your school year and safety advice.</p><a class="btn" href="{% url 'google-classroom-driving' %}">Open it</a>
+  {% elif not new %}<p>{% if posts %}Everyone who can take part has the cards.{% else %}Nobody can take part yet. Record consent first.{% endif %}</p>
+  {% else %}
+  <form method="post" action="{% url 'google-classroom-driving-cards' cls.course_id %}" data-once>{% csrf_token %}<input type="hidden" name="do" value="post">
+    <label class="check"><input type="radio" name="mode" value="all" data-due="{{ due_all|date:'Y-m-d' }}" checked> <span><b>All five now.</b> Students drive at their own speed.</span></label>
+    <label class="check"><input type="radio" name="mode" value="week" data-due="{{ due_week|date:'Y-m-d' }}"> <span><b>One a week.</b> A new card arrives every week.</span></label>
+    <div class="field" style="max-width:260px"><label for="due">Due date</label><input type="date" id="due" name="due" value="{{ due_all|date:'Y-m-d' }}" required></div>
+    <details style="margin-bottom:12px"><summary>Preview the 5 cards</summary><ol>{% for n, s in stops %}<li><b>AI Driving Licence, stop {{ n }} of 5: {{ s.title }}</b><br><span class="muted">It takes about {{ s.minutes }} minutes.</span></li>{% endfor %}</ol></details>
+    <button class="btn go">Post 5 cards for {{ new }} student{{ new|pluralize }}</button>
+    <p class="muted" style="margin-top:8px">Only these students see the cards.</p>
+  </form>
+  {% endif %}
+</section>
+
+{% if posts and mine %}
+<section class="box flat">
+  <h2>Cards in Google Classroom</h2>
+  <div class="scroll"><table><thead><tr><th>Stop</th><th>Students</th><th>Arrives</th><th>Due</th></tr></thead><tbody>
+    {% for p in posts %}<tr><td>{{ p.stop }}</td><td>{{ p.student_ids|length }}</td><td>{{ p.publish_at|date:"j M Y" }}</td><td>{{ p.due_on|date:"j M Y" }}</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" action="{% url 'google-classroom-driving-cards' cls.course_id %}" class="row" style="margin-top:12px" data-once>{% csrf_token %}<input type="hidden" name="do" value="due">
+    <label for="nd" style="margin:0">Due date</label><input type="date" id="nd" name="due" value="{{ due|date:'Y-m-d' }}" style="width:auto" required><button class="btn sm">Change</button></form>
+  <form method="post" action="{% url 'google-classroom-driving-cards' cls.course_id %}" style="margin-top:14px" data-once>{% csrf_token %}<input type="hidden" name="do" value="remind">
+    <details><summary>Remind students (once a day)</summary>
+      <div style="margin-top:8px">{% for r in rows %}{% if r.has_cards and r.stage != "Licensed" %}<label class="check"><input type="checkbox" name="students" value="{{ r.id }}" checked> {{ r.name }} <span class="muted">{{ r.stage }}</span></label>{% endif %}{% endfor %}</div>
+      <button class="btn sm go">Post the reminder</button></details></form>
+  <form method="post" action="{% url 'google-classroom-driving-cards' cls.course_id %}" style="margin-top:14px" data-once data-ask="Withdraw the cards from {{ cls.name }}? They disappear from Google Classroom. Licences and progress are kept.">{% csrf_token %}<input type="hidden" name="do" value="withdraw"><button class="btn sm no">Withdraw the cards</button></form>
+</section>
+{% endif %}
+<section class="box flat"><p style="margin:0"><b>Worried about a student?</b> Don't write it here. Speak to {{ conf.lead_name|default:"your safeguarding lead" }}.</p></section>
+<script>
+(function () {
+  var f = document.getElementById("people");
+  if (f) {
+    var boxes = [].slice.call(f.querySelectorAll("input[name=students]")), count = document.getElementById("count");
+    var n = function () { return boxes.filter(function (b) { return b.checked; }).length; };
+    var show = function () { count.textContent = n() + " chosen"; };
+    f.addEventListener("change", show); show();
+    f.addEventListener("click", function (e) {
+      var p = e.target.dataset.pick;
+      if (!p) return;
+      boxes.forEach(function (b) { b.checked = p === "none" && !b.dataset.answer; }); show();
+    });
+    f.addEventListener("submit", function (e) {
+      var b = e.submitter, ask = b && b.dataset.ask;
+      if (b && b.dataset.consent) {
+        if (!n()) { e.preventDefault(); alert("Tick at least one student first."); return; }
+        if (n() > 1) ask = "Mark " + n() + " students as \"" + b.dataset.consent + "\"? Only do this if you hold an answer for every one of them.";
+      }
+      if (ask && !confirm(ask)) e.preventDefault();
+    });
+  }
+  document.querySelectorAll("form[data-once]").forEach(function (x) {
+    x.addEventListener("submit", function (e) {
+      if (x.dataset.ask && !confirm(x.dataset.ask)) { e.preventDefault(); return; }
+      x.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    });
+  });
+  document.querySelectorAll("input[name=mode]").forEach(function (r) {
+    r.addEventListener("change", function () { document.getElementById("due").value = r.dataset.due; });
+  });
+})();
+</script>
+{% endblock %}

@@ -111,6 +111,13 @@ def auth_url(state: str, classroom: bool = False, login_hint: str = "") -> str:
     return f"{AUTHORIZE_URL}?{urlencode(query)}"
 
 
+def student_auth_url(state: str) -> str:
+    """A student opening a driving card: only "who is this", no email, name or photo."""
+    return f"{AUTHORIZE_URL}?" + urlencode({
+        "response_type": "code", "client_id": client_id(), "redirect_uri": redirect_uri(), "scope": "openid",
+        "state": state, "access_type": "online", "prompt": "select_account"})
+
+
 def exchange_code(code: str) -> str:
     """Authorization code → Google's id_token (a signed JWT about the person)."""
     return exchange_tokens(code)["id_token"]

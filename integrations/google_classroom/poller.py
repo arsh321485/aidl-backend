@@ -23,6 +23,12 @@ def sync_all() -> dict:
     except Exception:  # noqa: BLE001 - the learner sync must still run
         logger.exception("google classroom: whole school check crashed")
         totals = {}
+    try:  # the driving stops in teachers' own classes, once a day
+        from .driving import daily
+
+        totals.update(daily())
+    except Exception:  # noqa: BLE001 - the learner sync must still run
+        logger.exception("google classroom: driving check crashed")
     for org_id in AidlClass.objects.exclude(course_id="").values_list("organization_id", flat=True):
         org = Organization.objects.filter(pk=org_id, is_active=True).first()
         if org is None:

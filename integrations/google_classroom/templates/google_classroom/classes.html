@@ -7,7 +7,7 @@
   <p class="muted" style="margin-top:8px">For AIDL admins (teachers). Sign up on the AIDL website with
     “Add to Google Classroom” first.</p>
   <p>Connect your Google account so AIDL can read the classes you teach and their students.
-    AIDL only posts in its own AIDL class; it never changes your other classes.</p>
+    AIDL posts in its own AIDL class. It posts in your other classes only when you post driving cards there.</p>
   <p style="margin-top:14px"><a class="btn go" href="{{ connect_url }}">Connect Google Classroom</a></p>
 </section>
 {% else %}
@@ -25,6 +25,14 @@
       <a class="btn go sm" href="{{ connect_url }}">Connect Google Classroom</a>
       {% endif %}
     </div>
+  </div>
+</section>
+
+<section class="box flat">
+  <div class="spread">
+    <div><h2>🚗 Driving stops in your own classes</h2>
+      <p class="muted">Confirm each class's grade, record consent, then post the 5 driving cards. Grade 5 and up.</p></div>
+    <a class="btn go" href="{% url 'google-classroom-driving' %}">Open driving stops</a>
   </div>
 </section>
 

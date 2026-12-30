@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import admin_views, policy_views, school_views, setup_views, views
+from . import admin_views, driving_views, policy_views, school_views, setup_views, views
 
 urlpatterns = [
     # step 1: sign up / sign in
@@ -30,6 +30,20 @@ urlpatterns = [
     path("learn/", views.learn, name="google-classroom-learn"),
     path("learn/status/", views.learn_status, name="google-classroom-learn-status"),
     path("learn/action/", views.learn_action, name="google-classroom-learn-action"),
+    # the 5 driving stops in teachers' own classes: grades, consent, cards
+    path("driving/", driving_views.classes_page, name="google-classroom-driving"),
+    path("driving/sync/", driving_views.sync, name="google-classroom-driving-sync"),
+    path("driving/settings/", driving_views.save_settings, name="google-classroom-driving-settings"),
+    path("driving/<str:course_id>/", driving_views.class_page, name="google-classroom-driving-class"),
+    path("driving/<str:course_id>/grade/", driving_views.grade, name="google-classroom-driving-grade"),
+    path("driving/<str:course_id>/consent/", driving_views.consent, name="google-classroom-driving-consent"),
+    path("driving/<str:course_id>/cards/", driving_views.cards, name="google-classroom-driving-cards"),
+    # ... and the student who opens a card
+    path("d/<str:link_id>/", driving_views.open_card, name="google-classroom-drive-card"),
+    path("d/<str:link_id>/signin/", driving_views.student_sign_in, name="google-classroom-drive-signin"),
+    path("drive/", driving_views.drive_page, name="google-classroom-drive"),
+    path("drive/signout/", driving_views.drive_sign_out, name="google-classroom-drive-signout"),
+    path("drive/<int:stop>/", driving_views.drive_stop, name="google-classroom-drive-stop"),
     # step 5: Admin Center
     path("admin/", admin_views.home, name="google-classroom-admin"),
     path("admin/signin/", views.admin_sign_in, name="google-classroom-admin-signin"),

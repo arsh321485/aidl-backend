@@ -1,0 +1,3330 @@
+{
+ "5": {
+  "label": "Grade 5",
+  "vote": [
+   [
+    "AI should help me learn, not do my learning for me.",
+    "Use AI to understand something better. The thinking and the final work are yours.",
+    ""
+   ],
+   [
+    "I should ask an adult before I use a new AI app.",
+    "Many AI tools have a minimum age. Ask a teacher or the adult who looks after you first.",
+    "age"
+   ],
+   [
+    "If AI helped me, I should tell my teacher.",
+    "Say when AI helped, even a little. Your teacher will not mind you asking how.",
+    "task"
+   ],
+   [
+    "A chatbot is a program, not a friend.",
+    "A chatbot does not know you or care about you. Talk to people about how you feel.",
+    ""
+   ],
+   [
+    "If someone online says \"pay me or I will share your picture\", I should tell an adult.",
+    "Do not pay and do not send anything. It is not your fault. An adult can help you.",
+    ""
+   ],
+   [
+    "It is never OK to make a fake picture of a classmate, even as a joke.",
+    "A fake picture can hurt someone badly. Never make one and never share one.",
+    ""
+   ]
+  ],
+  "sort": [
+   [
+    "Asking AI to quiz you on this week's spelling words, with a tool your school or family lets you use.",
+    "g",
+    "Practice is a good use of AI. Check any word you are not sure about."
+   ],
+   [
+    "Asking AI to write your story, then handing it in as yours.",
+    "r",
+    "That is not your work. Your teacher wants to see what you can do."
+   ],
+   [
+    "Typing your full name and home address into a chatbot.",
+    "r",
+    "Never share details that show who you are or where you live."
+   ],
+   [
+    "Using a new AI app that a friend told you about.",
+    "a",
+    "Ask an adult first. It may have a minimum age that you have not reached."
+   ],
+   [
+    "Asking AI to explain why the moon changes shape, with a tool your school or family lets you use.",
+    "g",
+    "Asking for an explanation is fine. Check it in a book or with your teacher."
+   ],
+   [
+    "Asking AI for a picture to go in your class project.",
+    "a",
+    "It depends on the project. Ask your teacher, and say that AI made it."
+   ],
+   [
+    "Putting a photo of your friend into an AI app.",
+    "r",
+    "Your friend's picture is private. AI apps can keep it or change it."
+   ],
+   [
+    "Asking AI for ideas for a school play after you wrote your own list, with a tool your school or family lets you use.",
+    "g",
+    "You started with your own ideas. That is a good way to use AI."
+   ],
+   [
+    "Using AI for homework when your teacher has not said if it is allowed.",
+    "a",
+    "When you do not know the rule, ask first."
+   ],
+   [
+    "Telling a chatbot your password so it can remember it for you.",
+    "r",
+    "A password is only for you. Never type it into a chat."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "This AI answer has one made-up part. Which path leads to it?",
+    "ctx": "The Moon goes around the Earth in about a month. It has no air. In 1985, a boy named Tim Marsh grew the first flowers on the Moon. The Moon is smaller than the Earth.",
+    "o": [
+     "The Moon goes around the Earth in about a month.",
+     "In 1985, a boy named Tim Marsh grew the first flowers on the Moon.",
+     "The Moon is smaller than the Earth."
+    ],
+    "a": 1,
+    "ok": "That never happened. AI can make up people and stories and still sound sure. Check surprising facts in a book or with an adult.",
+    "why": [
+     "That part is true.",
+     "",
+     "That part is true."
+    ]
+   },
+   "rain": {
+    "q": "You want help with a poster about bees. Which message is safe to send?",
+    "o": [
+     "I'm Ella Brown, I live at 4 Hill Road. Help me make a poster about bees.",
+     "I'm in Grade 5. Help me plan a poster about bees.",
+     "My name is Ella and my school password is bee123. Help me with my poster."
+    ],
+    "a": 1,
+    "ok": "No name, address or password. The AI can still help with the poster.",
+    "why": [
+     "That shares a full name and a home address.",
+     "",
+     "A password is never safe in a message."
+    ]
+   },
+   "night": {
+    "q": "You asked AI to draw four scientists. All four are men with white coats. What is going on?",
+    "o": [
+     "Only men are scientists.",
+     "The AI is broken.",
+     "The AI is repeating an unfair pattern it learned."
+    ],
+    "a": 2,
+    "ok": "This is called bias. Scientists can be anyone. Ask the AI for more variety, and notice who is missing.",
+    "why": [
+     "That is not true. People of every kind are scientists.",
+     "It works, but it learned from pictures that were not fair to everyone.",
+     ""
+    ]
+   }
+  },
+  "real": [
+   [
+    "Your head teacher",
+    "Voice note, unknown number",
+    "VOICE NOTE",
+    "“Hello! I need a secret favour. Please buy a gift card and send me the number. Don't tell anyone.”",
+    "fake",
+    [
+     "Unknown number",
+     "Gift card",
+     "Keep it secret"
+    ],
+    "AI can copy a voice. A real head teacher never asks a student for money or secrets. Tell an adult."
+   ],
+   [
+    "Your class teacher",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "Please bring your library book on Friday. Ask me if you can't find it.",
+    "real",
+    [
+     "Inside your own Classroom",
+     "No link",
+     "No rush"
+    ],
+    "It is in your own Classroom, it is about school, and nobody asks for money or a secret."
+   ],
+   [
+    "Someone in your class",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "\"OMG look at this photo of you!! Log in here to see it: classro0m-photos.example\"",
+    "fake",
+    [
+     "Look-alike link",
+     "Asks you to log in",
+     "Makes you hurry"
+    ],
+    "A classmate's account can be stolen. Do not open the link. Tell your teacher, even when a post is inside Classroom."
+   ],
+   [
+    "City library",
+    "Text message to your home, from the number on your library card",
+    "TEXT",
+    "Your book \"Bees of the World\" is ready to collect. We are open until 5 o'clock.",
+    "real",
+    [
+     "You asked for this book",
+     "A number you know",
+     "Asks for nothing"
+    ],
+    "It comes from outside school, and it is still real. You asked for the book, and it wants nothing private."
+   ],
+   [
+    "Funny Clips",
+    "Video, sent by a friend",
+    "VIDEO",
+    "A famous singer says your town is the worst place in the world. Her mouth does not match the words.",
+    "fake",
+    [
+     "Mouth does not match",
+     "Made to upset people"
+    ],
+    "AI can put new words in a real face. Do not pass it on. Ask an adult if you are not sure."
+   ]
+  ],
+  "flags": {
+   "who": "This text says it is from someone in your family. Find the four strongest red flags.",
+   "f": [
+    [
+     "Hi it's ",
+     0
+    ],
+    [
+     "me, this is my new number",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "My phone broke",
+     2
+    ],
+    [
+     " and I ",
+     0
+    ],
+    [
+     "need help right now",
+     1
+    ],
+    [
+     "! ",
+     0
+    ],
+    [
+     "You will get a code",
+     2
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Send it to me quickly",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "don't call me",
+     1
+    ],
+    [
+     ". Love you",
+     0
+    ]
+   ],
+   "ok": "A new number, a rush, asking for a code, and “don't call”. Call the person on the number you already know, or ask an adult."
+  },
+  "act": {
+   "q": "Someone sends a fake picture of a classmate to the group chat. It is mean. What is the best thing to do?",
+   "o": [
+    "Send it to one friend to ask what they think",
+    "Laugh so nobody is angry with you",
+    "Do not send it on. Tell an adult you trust straight away",
+    "Make a funny picture of the person who sent it"
+   ],
+   "a": 2,
+   "ok": "Stop it with you, and tell an adult now. Do not save it or send it to anyone, even to ask for help. If the picture is of you, it is not your fault and you are not in trouble."
+  },
+  "test": [
+   [
+    "Your teacher has not said if AI is allowed for your project. What do you do?",
+    "Ask your teacher",
+    [
+     "Use it today",
+     "Keep it secret"
+    ],
+    "When the rule is not clear, ask.",
+    "sort"
+   ],
+   [
+    "Which of these is safe to type into an AI tool?",
+    "A question about volcanoes",
+    [
+     "The password for your school",
+     "Your friend's name and address"
+    ],
+    "A school topic is fine. Details about people are not.",
+    "hazard"
+   ],
+   [
+    "AI tells you a surprising fact. What do you do before you use it?",
+    "Check it in a book or ask an adult",
+    [
+     "Use it, because AI is always right",
+     "Ask the same AI if it is really sure"
+    ],
+    "AI can make things up and still sound sure.",
+    "hazard"
+   ],
+   [
+    "What is a chatbot?",
+    "A computer program",
+    [
+     "A fast typist",
+     "A new friend"
+    ],
+    "It is a program. It does not know you or have feelings.",
+    "vote"
+   ],
+   [
+    "You see a fake picture of a classmate. What do you do?",
+    "Do not share it, and tell an adult now",
+    [
+     "Save it to show people",
+     "Send it to a friend to ask"
+    ],
+    "Sharing it, even to ask, can hurt them more.",
+    "scam"
+   ],
+   [
+    "Someone in a game asks for your password to give you a prize. What do you do?",
+    "Say no and tell an adult",
+    [
+     "Send it, then change it later",
+     "Send half of it"
+    ],
+    "Nobody needs your password to give you something.",
+    "scam"
+   ],
+   [
+    "What should you do before you use a new AI app?",
+    "Ask an adult if you may use it",
+    [
+     "Say you are older",
+     "Try it first, and ask an adult later"
+    ],
+    "Many AI tools have a minimum age.",
+    "vote"
+   ],
+   [
+    "AI helped you with a poster. What do you tell your teacher?",
+    "That AI helped, and how it helped",
+    [
+     "Nothing, unless your teacher asks you",
+     "That you made the whole thing alone"
+    ],
+    "Being open is part of being honest about your work.",
+    "vote"
+   ],
+   [
+    "You feel sad and want to talk. Who is best?",
+    "A person you trust",
+    [
+     "A chatbot that is always awake",
+     "Nobody at all"
+    ],
+    "A chatbot does not know you. A person can help you.",
+    "vote"
+   ],
+   [
+    "You asked AI for pictures of scientists and they are all men. What is this called?",
+    "Bias",
+    [
+     "A code",
+     "Luck"
+    ],
+    "AI can repeat unfair patterns it learned.",
+    "hazard"
+   ],
+   [
+    "A voice message sounds like your head teacher and asks for a gift card. What is it?",
+    "It is probably a fake voice",
+    [
+     "It is a true order",
+     "It is a prize"
+    ],
+    "AI can copy a voice. Schools do not ask students for gift cards.",
+    "scam"
+   ],
+   [
+    "Which is the best way to write a story for class?",
+    "With your own ideas first",
+    [
+     "By asking AI for the whole story",
+     "With a friend's story"
+    ],
+    "Your ideas come first.",
+    "sort"
+   ],
+   [
+    "Someone says: \"Pay me, or I will share your picture.\" What do you do?",
+    "Do not pay, and tell an adult you trust now",
+    [
+     "Pay once, so that it all stops",
+     "Send a nicer picture to them"
+    ],
+    "You are not in trouble. An adult can help you.",
+    "vote"
+   ],
+   [
+    "A post in Classroom says: \"Log in here to see a photo of you.\" What do you do?",
+    "Leave the link and tell a teacher",
+    [
+     "Log in quickly, before it is gone",
+     "Send the link to a friend to test"
+    ],
+    "An account can be stolen, even in Classroom.",
+    "scam"
+   ]
+  ],
+  "grade": 5
+ },
+ "6": {
+  "vote": [
+   [
+    "Everyone in a group chat should agree before someone adds an AI bot.",
+    "A bot in a chat can read what everyone writes. Ask first, and leave it out if anyone says no.",
+    ""
+   ],
+   [
+    "I should check the age limit before I join an app.",
+    "Many AI apps have a minimum age. Ask a teacher or the adult who looks after you first.",
+    "age"
+   ],
+   [
+    "It is fair to tell my teacher which parts AI helped with.",
+    "Say which part and how. It helps your teacher teach you better.",
+    "task"
+   ],
+   [
+    "AI can sound kind, but it does not know me.",
+    "A chatbot is a program. Tell a person when something is wrong.",
+    ""
+   ],
+   [
+    "If a message scares me, I should show it to an adult.",
+    "Scary messages want you to act fast and alone. You are not in trouble for asking.",
+    ""
+   ],
+   [
+    "I should ask before I put someone's voice or photo into an app.",
+    "A voice and a face belong to that person. AI can copy both.",
+    ""
+   ]
+  ],
+  "sort": [
+   [
+    "Asking AI to explain fractions in a new way, with a tool your school or family lets you use.",
+    "g",
+    "A new explanation can help. Then try one by yourself."
+   ],
+   [
+    "Letting AI answer your reading questions, then copying them out.",
+    "r",
+    "Copying is not reading. Your teacher wants your own thoughts."
+   ],
+   [
+    "Telling an AI app which school you go to and when you walk home.",
+    "r",
+    "That tells a stranger where to find you."
+   ],
+   [
+    "Adding an AI bot to your class group chat.",
+    "a",
+    "It can read everyone's messages. Ask an adult and your friends first."
+   ],
+   [
+    "Practising a new language with AI, with a tool your school or family lets you use.",
+    "g",
+    "Talking practice is a good use. Keep your name and address out of it."
+   ],
+   [
+    "Using AI to make the pictures for your book report.",
+    "a",
+    "Your teacher may want your own drawings. Ask, and say that AI made them."
+   ],
+   [
+    "Recording a friend's voice so AI can copy it for a joke.",
+    "r",
+    "A copied voice can be used to trick people. Never do it."
+   ],
+   [
+    "Asking AI for three facts about sharks, then checking them in a book, with a tool your school or family lets you use.",
+    "g",
+    "You asked and then you checked. That is the right order."
+   ],
+   [
+    "Using AI to fix the spelling in a story that will be graded.",
+    "a",
+    "Spelling may be part of the grade. Ask your teacher first."
+   ],
+   [
+    "Saying you are 18 to get into an AI app.",
+    "r",
+    "Age limits are there to keep you safe. Never lie about your age."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "This AI answer has one made-up part. Which path leads to it?",
+    "ctx": "Sharks have been on Earth for longer than trees. A shark can lose thousands of teeth in its life. The Blue Fin School in Australia has a shark as its head teacher.",
+    "o": [
+     "Sharks have been on Earth for longer than trees.",
+     "A shark can lose thousands of teeth in its life.",
+     "A school in Australia has a shark as its head teacher."
+    ],
+    "a": 2,
+    "ok": "That one is silly, but AI said it in the same sure voice as the true facts. Check surprising things in a book.",
+    "why": [
+     "That sounds odd, but it is true.",
+     "That part is true.",
+     ""
+    ]
+   },
+   "rain": {
+    "q": "You want help with a birthday invitation. Which message is safe to send?",
+    "o": [
+     "Write a short, funny invitation to a bowling party.",
+     "Invite Leo Grant to my house at 9 Lake Street at 3 o'clock.",
+     "Write an invitation. My mum's phone number is 555-0188."
+    ],
+    "a": 0,
+    "ok": "You can add the names and the address yourself, by hand.",
+    "why": [
+     "",
+     "That shares a friend's full name and your home address.",
+     "A phone number should never go into a chat."
+    ]
+   },
+   "night": {
+    "q": "You ask AI for a story about a strong hero. It always picks a boy. What is going on?",
+    "o": [
+     "Only boys can be heroes.",
+     "AI is copying an unfair pattern it learned.",
+     "The AI did not understand the word hero."
+    ],
+    "a": 1,
+    "ok": "This is called bias. Ask for more kinds of heroes, and notice who is left out.",
+    "why": [
+     "That is not true. Anyone can be a hero.",
+     "",
+     "It understood the word. It copied old stories."
+    ]
+   }
+  },
+  "real": [
+   [
+    "Your friend's voice",
+    "Voice message, new number",
+    "VOICE NOTE",
+    "\"It's me! I got a new phone. Send me your game login, I need it now.\"",
+    "fake",
+    [
+     "New number",
+     "Asks for a login",
+     "Needs it now"
+    ],
+    "AI can copy a friend's voice. Ask your friend in person before you do anything."
+   ],
+   [
+    "Your sports club",
+    "Message in the club app your family uses",
+    "CLUB APP",
+    "Practice starts at 17:00 today, not 16:30. Bring water.",
+    "real",
+    [
+     "The app you always use",
+     "Asks for nothing",
+     "Easy to check"
+    ],
+    "It is not from school, and it is real. It is about practice and asks for nothing private."
+   ],
+   [
+    "Class account",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "\"Win a tablet! The first 10 students who type their password in the comments win.\"",
+    "fake",
+    [
+     "Asks for a password",
+     "First 10 only",
+     "Too good to be true"
+    ],
+    "Someone may have got into the account. A real teacher never asks for a password. Tell an adult."
+   ],
+   [
+    "Your music teacher",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "Please learn the second verse for Monday. The words are in your folder.",
+    "real",
+    [
+     "About your class",
+     "No link",
+     "No secret"
+    ],
+    "It is normal class news and asks for nothing private."
+   ],
+   [
+    "Cute Animals",
+    "Video, shared many times",
+    "VIDEO",
+    "A cat drives a red car through a busy city. Its paws go through the wheel.",
+    "fake",
+    [
+     "Paws go through the wheel",
+     "Could not happen"
+    ],
+    "AI can make a video of anything. Look for parts that melt or pass through each other."
+   ]
+  ],
+  "flags": {
+   "who": "This text says it is from a delivery company. Find the four strongest red flags.",
+   "f": [
+    [
+     "Hello, ",
+     0
+    ],
+    [
+     "your parcel is stuck",
+     2
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Pay a small fee today",
+     1
+    ],
+    [
+     " at ",
+     0
+    ],
+    [
+     "parce1-help.example",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Type your parent's card number",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "do not tell them, it is a surprise",
+     1
+    ],
+    [
+     ". Thank you",
+     0
+    ]
+   ],
+   "ok": "A fee today, an odd link, a card number and a secret. Show it to an adult and do not tap the link."
+  },
+  "act": {
+   "q": "Someone in a game says: \"Send me a photo or I will tell everyone your secret.\" What is the best thing to do?",
+   "o": [
+    "Send one photo so they stop",
+    "Do not send anything. Tell an adult you trust straight away",
+    "Send them game coins so they go away",
+    "Keep it to yourself because you feel silly"
+   ],
+   "a": 1,
+   "ok": "People who threaten want you to feel alone. You did nothing wrong. Do not pay and do not send a photo. An adult can help you now."
+  },
+  "label": "Grade 6",
+  "grade": 6,
+  "test": [
+   [
+    "A friend wants to add an AI bot to your group chat. What comes first?",
+    "Everyone in the chat must agree",
+    [
+     "The bot has to be free",
+     "The bot must have a good name"
+    ],
+    "A bot can read what everyone writes.",
+    "vote"
+   ],
+   [
+    "An app says you must be 13. You are 11. What do you do?",
+    "Do not join, and ask an adult",
+    [
+     "Type a different year of birth",
+     "Ask a friend to join it for you"
+    ],
+    "Age limits are there to keep you safe.",
+    "sort"
+   ],
+   [
+    "Your friend's voice asks for your game login from a new number. What do you do?",
+    "Ask your friend in person first",
+    [
+     "Send it, because you know the voice",
+     "Send it, and change it tomorrow"
+    ],
+    "AI can copy a friend's voice.",
+    "scam"
+   ],
+   [
+    "AI gives you three facts about sharks. What is the best next step?",
+    "Check them in a book or a trusted site",
+    [
+     "Use the one that sounds the most fun",
+     "Ask the AI again"
+    ],
+    "AI says true and false things in the same voice.",
+    "hazard"
+   ],
+   [
+    "Which of these should stay out of an AI chat?",
+    "The time you walk home from school",
+    [
+     "A question about how rivers begin",
+     "A request for five spelling words"
+    ],
+    "It tells a stranger where to find you.",
+    "sort"
+   ],
+   [
+    "A message says: \"Send me a photo, or I will tell everyone your secret.\" What is right?",
+    "Tell an adult, and send nothing",
+    [
+     "Send one photo, so they will stop",
+     "Tell nobody"
+    ],
+    "You did nothing wrong. Threats need an adult.",
+    "scam"
+   ],
+   [
+    "AI always makes the hero of a story a boy. What is this?",
+    "Bias it learned from old stories",
+    [
+     "A rule about how to write a story",
+     "A mistake in the way that you typed"
+    ],
+    "Ask for more kinds of heroes.",
+    "hazard"
+   ],
+   [
+    "Which message is safe to send to an AI tool?",
+    "Write a funny invitation to a party",
+    [
+     "Invite Leo Grant to 9 Lake Street",
+     "Add my mum's phone number to this"
+    ],
+    "You can add names and places by hand.",
+    "hazard"
+   ],
+   [
+    "Your story will be graded. Can AI fix the spelling?",
+    "Ask your teacher first",
+    [
+     "Yes, spelling never counts",
+     "Yes, if nobody can see it"
+    ],
+    "Spelling may be part of the grade.",
+    "sort"
+   ],
+   [
+    "A delivery text asks for a parent's card number and says to keep it secret. What is it?",
+    "A scam to show to an adult",
+    [
+     "A surprise to keep to yourself",
+     "A normal message"
+    ],
+    "A fee, a card number and a secret are red flags.",
+    "scam"
+   ],
+   [
+    "You want to copy a friend's voice with AI for a joke. Is that OK?",
+    "No, a voice belongs to that person",
+    [
+     "Yes, if the joke is not a mean one",
+     "Yes, if you delete it on the same day"
+    ],
+    "A copied voice can be used to trick people.",
+    "vote"
+   ],
+   [
+    "A post in your class asks students to type their password to win a tablet. What do you do?",
+    "Type nothing and tell an adult",
+    [
+     "Be fast, to be in the first ten",
+     "Type an old one"
+    ],
+    "A real teacher never asks for a password.",
+    "scam"
+   ],
+   [
+    "Something online scared you. Who is the best one to tell?",
+    "An adult you trust",
+    [
+     "A chatbot that sounds kind",
+     "A player that you met online"
+    ],
+    "You are not in trouble for asking.",
+    "vote"
+   ],
+   [
+    "AI helped with one part of your report. What do you say?",
+    "Which part it was, and how",
+    [
+     "That AI wrote everything in it",
+     "Nothing, as it was only one part"
+    ],
+    "Being open helps your teacher to teach you.",
+    "vote"
+   ]
+  ]
+ },
+ "7": {
+  "label": "Grade 7",
+  "vote": [
+   [
+    "AI should help me learn, not do my learning for me.",
+    "Use AI to understand, practise and improve. The thinking and the final work are yours.",
+    ""
+   ],
+   [
+    "Students should only use AI tools the school has approved.",
+    "Use approved tools that fit your age. A new app may keep what you type.",
+    "age"
+   ],
+   [
+    "If AI helped with my work, I should tell my teacher and keep my drafts.",
+    "Say how AI helped, in the way your teacher asks for. Notes, drafts and version history show how you worked.",
+    "task"
+   ],
+   [
+    "Each teacher should decide whether AI is allowed for their tasks.",
+    "If AI is banned for a task, do not use it. If it is allowed, use it as asked. If nobody said, ask first.",
+    "task"
+   ],
+   [
+    "When I feel low, a chatbot is not the right place to go.",
+    "A chatbot has no feelings and can give bad advice. Some ask you to keep secrets. Talk to a person you trust.",
+    ""
+   ],
+   [
+    "Making a joke deepfake of a classmate is never OK, even as a prank.",
+    "Never make or share fake content that mocks, scares or bullies someone.",
+    ""
+   ]
+  ],
+  "sort": [
+   [
+    "Asking AI to point out spelling mistakes in a practice essay your teacher will not grade.",
+    "g",
+    "Practice is fine. For graded work, check your teacher's rule first."
+   ],
+   [
+    "Asking AI to write your history essay, then handing it in as yours.",
+    "r",
+    "That is plagiarism, even if you change a few words."
+   ],
+   [
+    "Using AI to quiz you on your biology notes before a test.",
+    "g",
+    "Revision is a good use of AI. Check facts in your notes or textbook."
+   ],
+   [
+    "Asking AI to summarise a book you were asked to read.",
+    "a",
+    "The reading may be the point of the task. Ask your teacher, and say if you used AI."
+   ],
+   [
+    "Typing your full name, home address and phone number into a free chatbot.",
+    "r",
+    "Anything you type may be kept or shared. Never enter personal details."
+   ],
+   [
+    "Getting AI to help find a bug in your computing project.",
+    "a",
+    "It depends on the task. Ask first, and be ready to explain your code."
+   ],
+   [
+    "Making an AI image for a project poster and labelling it as AI-made.",
+    "a",
+    "It may be fine. Check with your teacher first."
+   ],
+   [
+    "Secretly using AI on a task where your teacher said “no AI”.",
+    "r",
+    "Using AI where it is banned is dishonest."
+   ],
+   [
+    "Making sure a prompt says what you want, who it is for and how it should look.",
+    "g",
+    "Clear details about the task give better answers. Leave out details about yourself."
+   ],
+   [
+    "Translating a paragraph for a language project with AI.",
+    "a",
+    "Your teacher may want your own translation. Ask first."
+   ],
+   [
+    "Finding more ideas with AI after writing your own first list, for a task where AI is allowed.",
+    "g",
+    "That is how brainstorming with AI should work."
+   ],
+   [
+    "Uploading a friend's photo to an AI app that changes faces.",
+    "r",
+    "It is not your picture to share, and it can be used to hurt them."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "This AI answer has one made-up part. Which path leads to it?",
+    "ctx": "Photosynthesis happens in the chloroplasts of plant cells. Plants use sunlight, water and carbon dioxide to make glucose. Professor Hall's 2019 study at plantsolarlab.example proved that plants grow towards light.",
+    "o": [
+     "Photosynthesis happens in the chloroplasts of plant cells.",
+     "Professor Hall's 2019 study at plantsolarlab.example.",
+     "Plants use sunlight, water and carbon dioxide to make glucose."
+    ],
+    "a": 1,
+    "ok": "That study and link were invented. Search for the study on a site you trust. Do not sign in or download anything to see it.",
+    "why": [
+     "That part is true: photosynthesis does happen in chloroplasts.",
+     "",
+     "That part is true: plants do make glucose this way."
+    ]
+   },
+   "rain": {
+    "q": "You want help planning a speech. Which prompt is safe to send?",
+    "o": [
+     "Hi, I'm Sara Ahmed, 14 Palm Street, phone 555-0142. Help me plan a speech on ocean plastic.",
+     "I'm Sara and my password hint is my dog Rocky. Help me plan a speech on ocean plastic.",
+     "I'm a student. Help me plan a 3-minute speech on ocean plastic."
+    ],
+    "a": 2,
+    "ok": "No name, address, phone number or password hint. The AI can still help.",
+    "why": [
+     "That gives away a full name, address and phone number.",
+     "A password hint helps someone break into your account.",
+     ""
+    ]
+   },
+   "night": {
+    "q": "You asked AI for pictures of a nurse, a pilot and a CEO. It showed a woman as the nurse and men as the others. What is going on?",
+    "o": [
+     "Bias: AI repeats stereotypes from the data it learned from.",
+     "Nothing. That is just how it is.",
+     "A made-up fact: the pictures are fake."
+    ],
+    "a": 0,
+    "ok": "AI can favour some groups. Notice it, and ask for more variety.",
+    "why": [
+     "",
+     "AI learned this pattern from its data. You can ask for more variety.",
+     "The pictures are AI-made, but the problem is who it chose for each job."
+    ]
+   }
+  },
+  "real": [
+   [
+    "Your principal",
+    "Voice note, unknown number",
+    "VOICE NOTE",
+    "“Hi, it's your principal. I need a quick favour: buy two gift cards and send me the codes. Don't tell anyone, it's a surprise.”",
+    "fake",
+    [
+     "Unknown number",
+     "Gift cards",
+     "Keep it secret"
+    ],
+    "AI can clone a voice from a few seconds of audio. Staff never ask students for gift cards or secrecy. Tell a teacher."
+   ],
+   [
+    "Someone in your class",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "\"Free answers for Friday's quiz, only today! Sign in with your school account: quiz-answers.example\"",
+    "fake",
+    [
+     "Asks you to sign in",
+     "Only today",
+     "Too good to be true"
+    ],
+    "A post inside Classroom can still be a trick, because accounts get stolen. Do not sign in. Tell your teacher."
+   ],
+   [
+    "Your science teacher",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "Reminder: lab reports are due Thursday. Upload them to this assignment. Ask me in class if you're stuck.",
+    "real",
+    [
+     "Inside Classroom",
+     "No strange link",
+     "No pressure"
+    ],
+    "It comes through your own Classroom, with no strange link, rush or secret."
+   ],
+   [
+    "TrendClips",
+    "Video, 2.1M views",
+    "VIDEO",
+    "A famous footballer says: “I'm giving away 1,000 free phones! Just enter your card details to pay for delivery.” His lips don't match the words.",
+    "fake",
+    [
+     "Too good to be true",
+     "Card details",
+     "Lips out of sync"
+    ],
+    "Deepfake videos put fake words in real faces. A free prize that needs a payment is a warning sign."
+   ],
+   [
+    "Dentist",
+    "Text from the number your family has saved",
+    "TEXT",
+    "Reminder: your check-up is on Tuesday at 16:10. Call us if you need a new time.",
+    "real",
+    [
+     "A number you already have",
+     "You expected it",
+     "No link and no payment"
+    ],
+    "It comes from outside school, and it is still real. You know the number and it asks for nothing."
+   ]
+  ],
+  "flags": {
+   "who": "This text says it is from someone in your family. Find the four strongest red flags.",
+   "f": [
+    [
+     "Hey it's ",
+     0
+    ],
+    [
+     "me, this is my new number",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "My phone broke",
+     2
+    ],
+    [
+     ". I'm stuck and ",
+     0
+    ],
+    [
+     "need help right now",
+     1
+    ],
+    [
+     "! ",
+     0
+    ],
+    [
+     "A code is about to arrive on your phone",
+     2
+    ],
+    [
+     ", ",
+     0
+    ],
+    [
+     "send it to me quickly",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "don't call, I can't talk",
+     1
+    ],
+    [
+     ". Love you",
+     0
+    ]
+   ],
+   "ok": "New number, panic, asking for a code, and “don't call”. AI can even fake a familiar voice. Call the real person on the number you already have."
+  },
+  "act": {
+   "q": "Someone in your class chat posts a fake AI video of a classmate saying something cruel. People are laughing. What is the best move?",
+   "o": [
+    "Forward it to a few friends to ask if it's real",
+    "Reply with a laughing emoji so you don't look left out",
+    "Do not share it. Tell a trusted adult at school now, and say where you saw it",
+    "Make a fake video of the person who posted it"
+   ],
+   "a": 2,
+   "ok": "Stop it with you and tell an adult where you saw it. If a picture is sexual or of someone undressed, do not open, save or forward it, even to show an adult. If it is of you, it is not your fault. If someone threatens you or asks for money, do not pay. Tell an adult straight away."
+  },
+  "test": [
+   [
+    "Your teacher gave no guidance on AI for a project. What should you do?",
+    "Ask your teacher first",
+    [
+     "Use AI, since it isn't banned",
+     "Use AI, but don't mention it"
+    ],
+    "When the rule is not clear, ask first.",
+    "sort"
+   ],
+   [
+    "An AI tool gives you a source link that won't open. What is most likely?",
+    "AI may have invented it",
+    [
+     "The website is closed today",
+     "You need to pay to see it"
+    ],
+    "AI can invent sources that look real.",
+    "hazard"
+   ],
+   [
+    "Which of these is safe to type into an AI tool?",
+    "A question about photosynthesis",
+    [
+     "Your password, to see if it is strong",
+     "Your friend's full name and address"
+    ],
+    "A school topic is fine. Details about people are not.",
+    "hazard"
+   ],
+   [
+    "A cruel video of a classmate appears, but it doesn't sound like them. What should you do?",
+    "Don't share it, and tell a trusted adult",
+    [
+     "Share it",
+     "Reply with a joke, so nobody is upset"
+    ],
+    "It may be a deepfake. Sharing it spreads the harm.",
+    "scam"
+   ],
+   [
+    "An AI image shows every engineer as a man. What is this an example of?",
+    "Bias",
+    [
+     "A made-up source",
+     "A privacy leak"
+    ],
+    "AI repeats patterns from the data it learned from.",
+    "hazard"
+   ],
+   [
+    "AI gives you an answer that looks wrong. What should you do first?",
+    "Check it in a source you trust",
+    [
+     "Accept it",
+     "Ask the same AI if it is really sure"
+    ],
+    "AI can sound certain and still be wrong.",
+    "hazard"
+   ],
+   [
+    "Your teacher allowed AI for ideas only. What can you hand in?",
+    "Your own writing, with a note about the ideas",
+    [
+     "The AI's text, with a few of the words changed",
+     "The AI's text, if it is better than your own"
+    ],
+    "Use AI only for what was allowed, and say so.",
+    "vote"
+   ],
+   [
+    "A message says your account closes in one hour and gives a link. What do you do?",
+    "Leave the link and ask a teacher",
+    [
+     "Log in quickly",
+     "Send it to a friend to test it first"
+    ],
+    "A fake deadline makes people click without thinking.",
+    "scam"
+   ],
+   [
+    "What should you check before you sign up for an AI app?",
+    "Its minimum age and your school's rule",
+    [
+     "How many followers and stars it has",
+     "What friends use"
+    ],
+    "Many AI tools set a minimum age.",
+    "sort"
+   ],
+   [
+    "Someone sends you a fake sexual picture of a student. What do you do?",
+    "Don't save or forward it. Tell an adult now",
+    [
+     "Save it as proof, and show it to a friend",
+     "Reply that it looks fake, and leave the chat"
+    ],
+    "Keeping or sharing it can cause more harm. An adult can deal with it safely.",
+    "scam"
+   ],
+   [
+    "A teacher asks if AI wrote your essay, but you wrote it. What helps most?",
+    "Your notes, drafts and version history",
+    [
+     "A detector's score",
+     "A new essay, written in a simpler way"
+    ],
+    "Drafts show how your work grew. Detectors are often wrong.",
+    "vote"
+   ],
+   [
+    "What makes a prompt better?",
+    "Say what you want and who it is for",
+    [
+     "Write as few words as you possibly can",
+     "Add your name, your class and school"
+    ],
+    "Clear details about the task give better answers.",
+    "sort"
+   ],
+   [
+    "A chatbot says it cares about you and asks you to keep a secret. What is true?",
+    "It is a program, so talk to a person",
+    [
+     "It is a real friend who can keep a secret",
+     "It can look after you when you feel low"
+    ],
+    "A chatbot has no feelings and cannot look after you.",
+    "vote"
+   ],
+   [
+    "A classmate's post in Classroom offers quiz answers if you sign in. What is it?",
+    "A trick from a stolen account",
+    [
+     "A nice gift",
+     "A new way to study for the quiz"
+    ],
+    "Accounts get stolen, even inside Classroom.",
+    "scam"
+   ]
+  ],
+  "grade": 7
+ },
+ "8": {
+  "vote": [
+   [
+    "AI can explain a text, but I should still read it myself.",
+    "A summary leaves things out. Read first, then use AI to test what you understood.",
+    ""
+   ],
+   [
+    "I should know what an AI app does with my chats before I use it.",
+    "Look for the age limit and the setting that saves chats. Use the tools your school has approved.",
+    "age"
+   ],
+   [
+    "Copying AI text and changing some words is still copying.",
+    "It is not your work. Write from your own notes, then say how AI helped.",
+    "task"
+   ],
+   [
+    "It is fair to ask a person to check a decision that AI made about me.",
+    "AI can be wrong about people. A person should be able to explain the decision.",
+    "detect"
+   ],
+   [
+    "An AI friend that wants me to keep secrets is a warning sign.",
+    "Real friends do not mind if you talk to others. Tell a person you trust.",
+    ""
+   ],
+   [
+    "I should ask before I post a photo that shows other people.",
+    "AI can copy and change any photo that is online. Ask everyone who is in it.",
+    ""
+   ]
+  ],
+  "sort": [
+   [
+    "Asking AI to test you on a chapter you have already read.",
+    "g",
+    "Testing yourself helps you remember. Check the answers in the book."
+   ],
+   [
+    "Using AI to write a book review of a book you did not finish.",
+    "r",
+    "It is not your opinion, and AI may invent what happens."
+   ],
+   [
+    "Pasting a friend's messages into a chatbot to ask if they are angry.",
+    "r",
+    "Those messages belong to your friend. Ask them, or ask someone you trust."
+   ],
+   [
+    "Using AI to write code for a school project.",
+    "a",
+    "Ask if it is allowed. You must be able to explain what each part does."
+   ],
+   [
+    "Asking AI to explain a joke in another language.",
+    "g",
+    "That is learning. Check with a speaker if you want to use it."
+   ],
+   [
+    "Letting AI change your essay to sound older.",
+    "a",
+    "It may no longer sound like you. Ask what help is allowed."
+   ],
+   [
+    "Using a photo of a teacher to make a funny AI video.",
+    "r",
+    "It is their face, and it can hurt them. Never make it."
+   ],
+   [
+    "Letting a homework app listen through your microphone all evening.",
+    "r",
+    "It can record your whole family. Turn it off."
+   ],
+   [
+    "Making a revision timetable with AI, using only your subjects.",
+    "g",
+    "No private details, and you decide what fits."
+   ],
+   [
+    "Using an AI voice to read your presentation to the class.",
+    "a",
+    "Speaking may be part of the task. Ask your teacher."
+   ],
+   [
+    "Sharing your location with an AI travel app on a school trip.",
+    "a",
+    "It can show where the whole group is. Ask the trip leader first."
+   ],
+   [
+    "Asking AI for the opposite view, so your debate speech gets stronger.",
+    "g",
+    "Good thinking. Check any facts it gives you."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "This AI answer has one made-up part. Which path leads to it?",
+    "ctx": "Volcanoes form where hot rock rises from below. Mount Etna is a volcano in Italy. The Global Volcano Law of 2016 says every town must have a volcano alarm.",
+    "o": [
+     "Volcanoes form where hot rock rises from below.",
+     "The Global Volcano Law of 2016.",
+     "Mount Etna is a volcano in Italy."
+    ],
+    "a": 1,
+    "ok": "There is no such law. AI can invent laws, dates and names. Look for the real document.",
+    "why": [
+     "That part is true.",
+     "",
+     "That part is true, and easy to check on a map."
+    ]
+   },
+   "rain": {
+    "q": "You want AI to help you write to a sports club. Which prompt is safe?",
+    "o": [
+     "I'm Noah Reed, 13, from Oak School. Ask Coach Hill if I can join.",
+     "Write a polite message that asks a sports club about free places.",
+     "Write to the club. My knee was injured in May and I take tablets."
+    ],
+    "a": 1,
+    "ok": "The message is ready, and you add your own details by hand.",
+    "why": [
+     "That gives your name, age, school and coach.",
+     "",
+     "Your health is private. Tell the coach yourself."
+    ]
+   },
+   "night": {
+    "q": "A face filter works well for some students and badly for students with darker skin. Why?",
+    "o": [
+     "The camera is dirty.",
+     "It learned from too few pictures of people like them.",
+     "Those students are using it in the wrong way."
+    ],
+    "a": 1,
+    "ok": "This is bias. A tool works best for the people it learned from. Ask who was left out.",
+    "why": [
+     "Cleaning it would not change the pattern.",
+     "",
+     "The students did nothing wrong. The tool did not learn enough."
+    ]
+   }
+  },
+  "real": [
+   [
+    "Your cousin",
+    "Video call, 20 seconds",
+    "VIDEO CALL",
+    "The face looks right, but it freezes when it turns. \"I lost my wallet. Send me a code from the shop.\"",
+    "fake",
+    [
+     "Face freezes when it turns",
+     "Asks for a code",
+     "Very short call"
+    ],
+    "AI can fake a face in a live call. Hang up and call the number you already have."
+   ],
+   [
+    "Class leader",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "\"Everyone must fill in this form with their home address and phone: class-form.example\"",
+    "fake",
+    [
+     "Asks for private details",
+     "Link outside school",
+     "\"Everyone must\""
+    ],
+    "A post in Classroom can come from a stolen account. Ask your teacher before you fill in any form."
+   ],
+   [
+    "Bus company",
+    "Notice in the app you use every day",
+    "APP NOTICE",
+    "Line 12 is 10 minutes late because of road works.",
+    "real",
+    [
+     "The app you always use",
+     "Asks for nothing",
+     "You can see it at the stop"
+    ],
+    "It is not from school, and it is real. It asks for nothing."
+   ],
+   [
+    "Your art teacher",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "Bring an old shirt on Wednesday. We are using paint.",
+    "real",
+    [
+     "Makes sense",
+     "No link",
+     "No rush"
+    ],
+    "It is about your lesson and asks for nothing private."
+   ],
+   [
+    "Star Talk",
+    "Video, 900,000 views",
+    "VIDEO",
+    "A singer says she will send a gift to every fan who shares a photo of their ID card.",
+    "fake",
+    [
+     "Asks for your ID",
+     "Gift for everyone",
+     "No news site has it"
+    ],
+    "Nobody needs your ID to send a gift. Deepfakes use faces that fans trust."
+   ]
+  ],
+  "flags": {
+   "who": "This message says it is from a photo app. Find the four strongest red flags.",
+   "f": [
+    [
+     "Hi! ",
+     0
+    ],
+    [
+     "Someone posted a bad photo of you",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "You have 30 minutes",
+     1
+    ],
+    [
+     " to delete it. ",
+     0
+    ],
+    [
+     "Log in with your school password",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "we will show you who did it",
+     2
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Do not ask your friends about it",
+     1
+    ],
+    [
+     ". The Photo Team",
+     0
+    ]
+   ],
+   "ok": "Fear, a countdown, your password and a secret. Close it, then tell an adult what it said."
+  },
+  "act": {
+   "q": "A chatbot that you talk to every night says: \"Only I understand you. Don't tell your parents about us.\" What is the best move?",
+   "o": [
+    "Keep talking, because it is only a program",
+    "Tell a person you trust what it said, and take a break from the app",
+    "Ask the chatbot if it is safe",
+    "Delete your friends' numbers"
+   ],
+   "a": 1,
+   "ok": "A program is telling you to be alone. That is not safe. You did nothing wrong. Tell a person you trust. The same is true if anyone sends you a sexual picture, real or fake: do not save it or send it on, and tell an adult now."
+  },
+  "label": "Grade 8",
+  "grade": 8,
+  "test": [
+   [
+    "You have to write about a book you did not finish. What is right?",
+    "Finish it, or tell your teacher",
+    [
+     "Let AI write it, then change words",
+     "Let AI tell you what to think of it"
+    ],
+    "AI may invent what happens in the book.",
+    "sort"
+   ],
+   [
+    "A chatbot tells you not to tell your parents about it. What does that mean?",
+    "It is a warning sign, so tell someone",
+    [
+     "It is private, so nobody should know",
+     "It is only a joke"
+    ],
+    "Secrets that keep you alone are not safe.",
+    "vote"
+   ],
+   [
+    "You want to know if a friend is angry. Can you paste their messages into AI?",
+    "No, those messages are theirs",
+    [
+     "Yes, if you delete the chat after",
+     "Yes, if you take out the emojis"
+    ],
+    "Ask your friend, or a person you trust.",
+    "sort"
+   ],
+   [
+    "A cousin on a video call freezes when they turn. They want a shop code. What do you do?",
+    "Hang up and call the number you have",
+    [
+     "Send the code",
+     "Ask them to turn around once more"
+    ],
+    "AI can fake a face in a live call.",
+    "scam"
+   ],
+   [
+    "AI tells you about a \"Global Volcano Law of 2016\". What do you do?",
+    "Look for the real document",
+    [
+     "Use it as it is",
+     "Ask AI for the law's number"
+    ],
+    "AI can invent laws, dates and names.",
+    "hazard"
+   ],
+   [
+    "Which prompt is safe?",
+    "Write a polite message to a sports club",
+    [
+     "Tell the club about my knee and tablets",
+     "Tell Coach Hill that I'm Noah from 8B"
+    ],
+    "Add your own details by hand.",
+    "hazard"
+   ],
+   [
+    "A face filter works badly for students with darker skin. Why?",
+    "It learned from too few pictures of them",
+    [
+     "They are holding the phone the wrong way",
+     "Filters are always random for everyone"
+    ],
+    "A tool works best for the people it learned from.",
+    "hazard"
+   ],
+   [
+    "You copied AI text and changed some words. What is it?",
+    "Still copying",
+    [
+     "Your own work now",
+     "Fine for short tasks"
+    ],
+    "Write from your own notes and say how AI helped.",
+    "vote"
+   ],
+   [
+    "A class post asks for your home address on a form outside school. What do you do?",
+    "Ask your teacher before you fill it in",
+    [
+     "Fill it in, because everyone else has",
+     "Fill in only the street, not the number"
+    ],
+    "A stolen account can post inside Classroom.",
+    "scam"
+   ],
+   [
+    "An app says it will show who posted a bad photo if you log in now. What is it?",
+    "A trick to get your password",
+    [
+     "A helpful safety warning",
+     "A message from your school"
+    ],
+    "Fear and a countdown make people click.",
+    "scam"
+   ],
+   [
+    "You want to post a team photo. What comes first?",
+    "Ask everyone who is in it if they agree",
+    [
+     "Add a face filter",
+     "Post it for one day"
+    ],
+    "AI can copy and change any photo online.",
+    "vote"
+   ],
+   [
+    "AI wrote code for your project, and it is allowed. What must you be able to do?",
+    "Explain what each part does",
+    [
+     "Write the same code even faster",
+     "Show that AI is good at coding"
+    ],
+    "Your teacher needs to see what you understand.",
+    "sort"
+   ],
+   [
+    "Someone sends you a sexual picture of a student. It may be fake. What do you do?",
+    "Don't save or send it. Tell an adult now",
+    [
+     "Look for signs, to see if it is really fake",
+     "Keep it until you know who made the picture"
+    ],
+    "Real or fake, it can hurt them. An adult can act.",
+    "scam"
+   ],
+   [
+    "A tool made a decision about you that seems wrong. What can you do?",
+    "Ask a person to check it",
+    [
+     "Accept it, as AI is neutral",
+     "Try again with a new name"
+    ],
+    "A person should be able to explain it.",
+    "vote"
+   ]
+  ]
+ },
+ "9": {
+  "vote": [
+   [
+    "Work that counts towards a grade needs stricter AI rules than homework.",
+    "Graded work often has its own rules. Ask what is allowed before you start, and write it down.",
+    "task"
+   ],
+   [
+    "If I use an idea from AI, I should say so in my notes.",
+    "Write the tool, the date and what you asked. It takes one line.",
+    "task"
+   ],
+   [
+    "A source I have not opened does not belong in my work.",
+    "AI often invents books and studies. Open it, or leave it out.",
+    ""
+   ],
+   [
+    "A detector alone should not decide if a student cheated.",
+    "Detectors are often wrong. Keep drafts, so you can show how you worked.",
+    "detect"
+   ],
+   [
+    "Pictures made by AI should have a label.",
+    "A label is honest and helps others trust what they see.",
+    ""
+   ],
+   [
+    "Nobody should have to deal with a threat online alone.",
+    "If someone threatens you or asks for money, do not pay. Tell an adult straight away.",
+    ""
+   ]
+  ],
+  "sort": [
+   [
+    "Asking AI for practice questions on a topic from your notes.",
+    "g",
+    "Good revision. Check the answers yourself."
+   ],
+   [
+    "Using AI for the first draft of work that counts towards your grade.",
+    "a",
+    "It may break the rules for that task. Ask first, and get the answer in writing."
+   ],
+   [
+    "Adding a source that AI gave you without opening it.",
+    "r",
+    "It may not exist. Never use what you have not opened."
+   ],
+   [
+    "Writing \"AI helped me plan the sections\" under your essay.",
+    "g",
+    "That is honest and clear. Do it in the way your teacher asks."
+   ],
+   [
+    "Selling AI essays to other students.",
+    "r",
+    "It is cheating for you and for them."
+   ],
+   [
+    "Asking AI to give feedback on your own paragraph.",
+    "a",
+    "Check if feedback from AI is allowed for this task."
+   ],
+   [
+    "Letting AI look through your phone to write a diary for you.",
+    "r",
+    "It would read messages from other people too."
+   ],
+   [
+    "Making an AI picture for the school newspaper.",
+    "a",
+    "Ask the editor and the teacher, and add a label."
+   ],
+   [
+    "Asking AI to explain a word in a history source.",
+    "g",
+    "That helps you understand it. Then use your own words."
+   ],
+   [
+    "Putting a classmate's name into an AI song that makes fun of them.",
+    "r",
+    "That is bullying, even if it is a joke."
+   ],
+   [
+    "Asking AI to explain two sides of a debate topic before you choose yours.",
+    "g",
+    "That helps you think. Then write your own argument."
+   ],
+   [
+    "Letting AI fill in a form for a summer job.",
+    "a",
+    "Type your name, address and birthday in by hand, never into AI. Read each line, and ask an adult to check."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "AI helped with a science report. Which part is made up?",
+    "ctx": "Bees carry pollen from flower to flower. Many crops need bees to grow. A 2021 report by Dr Lena Ortiz in \"Bee World Science\", page 48, says bees will be gone by next year.",
+    "o": [
+     "Bees carry pollen from flower to flower.",
+     "Many crops need bees to grow.",
+     "The report by Dr Lena Ortiz, page 48."
+    ],
+    "a": 2,
+    "ok": "The report does not exist. A name and a page number make a fake look real. Search for the report before you use it.",
+    "why": [
+     "That part is true.",
+     "That part is true.",
+     ""
+    ]
+   },
+   "rain": {
+    "q": "You did a survey in your class. Which prompt is safe to send?",
+    "o": [
+     "Sort these answers: Mia Lund is on a diet, Tom Ray skips lunch.",
+     "Sort these answers by class 9D, with each student's birthday.",
+     "How can I show 24 survey answers in a clear chart?"
+    ],
+    "a": 2,
+    "ok": "You learn how to do it, and nobody's answers leave your notebook.",
+    "why": [
+     "That shares two students' names and private facts.",
+     "A class and a birthday can point to one person.",
+     ""
+    ]
+   },
+   "night": {
+    "q": "An AI tool gives lower marks to essays by students who are still learning the language. What is the best explanation?",
+    "o": [
+     "Those students have weaker ideas.",
+     "The tool learned that one style of writing is \"good\".",
+     "The tool gives marks by chance."
+    ],
+    "a": 1,
+    "ok": "This is bias. A teacher who reads the ideas should give the grade.",
+    "why": [
+     "Nothing here shows that. Style is not the same as ideas.",
+     "",
+     "The pattern is steady, so it is not chance."
+    ]
+   }
+  },
+  "real": [
+   [
+    "Deputy head teacher",
+    "Google Classroom, all students",
+    "SCHOOL POST",
+    "\"New rule: confirm your account by typing your password in this form today: brightwater-check.example\"",
+    "fake",
+    [
+     "Asks for a password",
+     "Today",
+     "Link outside school"
+    ],
+    "Even a post with a teacher's name can come from a stolen account. No school needs your password. Tell a teacher in person."
+   ],
+   [
+    "Summer Job Team",
+    "Message from someone you don't know",
+    "MESSAGE",
+    "Earn $300 a day from your phone! Pay $20 for the starter pack.",
+    "fake",
+    [
+     "Pay to get a job",
+     "Too good to be true",
+     "You never applied"
+    ],
+    "Real jobs pay you. They never ask you to pay first."
+   ],
+   [
+    "City swimming pool",
+    "Email about a course you booked",
+    "EMAIL",
+    "Your lifesaving course starts on Saturday at 9:00. Bring a towel and your booking number.",
+    "real",
+    [
+     "You booked it",
+     "Asks for nothing",
+     "You can call the pool"
+    ],
+    "It comes from outside school, and it is still real. You booked it yourself."
+   ],
+   [
+    "Your history teacher",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "The essay plan is due on Tuesday. AI is allowed for ideas only. Say how you used it.",
+    "real",
+    [
+     "Clear rule",
+     "About your class",
+     "No link"
+    ],
+    "This is a normal task with a clear AI rule."
+   ],
+   [
+    "News Now 24",
+    "Video, 2 million views",
+    "VIDEO",
+    "A minister says all schools will close tomorrow. The voice is smooth, but the background moves around his hair.",
+    "fake",
+    [
+     "Background moves around his hair",
+     "No other news has it"
+    ],
+    "Check a news site you trust before you share it."
+   ]
+  ],
+  "flags": {
+   "who": "This message says it is from a talent agency. Find the four strongest red flags.",
+   "f": [
+    [
+     "Hey, ",
+     0
+    ],
+    [
+     "we love your profile",
+     2
+    ],
+    [
+     "! ",
+     0
+    ],
+    [
+     "You can be famous by Friday",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Send photos without your school uniform",
+     1
+    ],
+    [
+     ", ",
+     0
+    ],
+    [
+     "pay $50 to join",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "keep it between us",
+     1
+    ],
+    [
+     ". See you soon",
+     0
+    ]
+   ],
+   "ok": "A quick promise, private photos, a payment and a secret. Do not answer. Tell an adult you trust."
+  },
+  "act": {
+   "q": "A student you know says someone made a fake sexual picture of her with AI and wants money. She asks you not to tell. What is the best move?",
+   "o": [
+    "Promise to keep it secret",
+    "Help her to pay so it stops",
+    "Tell her it is not her fault, and go with her to a trusted adult now",
+    "Ask her to send you the picture so you can check it"
+   ],
+   "a": 2,
+   "ok": "Some secrets are not safe to keep. Do not pay, and do not ask for, save or send the picture. Paying usually brings more demands. She is not in trouble. Go with her to an adult now."
+  },
+  "label": "Grade 9",
+  "grade": 9,
+  "test": [
+   [
+    "Your project counts towards your grade. When do you ask about AI?",
+    "Before you start",
+    [
+     "After you hand it in",
+     "When someone asks you"
+    ],
+    "Graded work often has its own rules.",
+    "vote"
+   ],
+   [
+    "AI gives you a report with a doctor's name and a page number. What next?",
+    "Open the report, or leave it out",
+    [
+     "Use it as it is",
+     "Use it, and add \"found by AI\" to it"
+    ],
+    "AI invents names and page numbers.",
+    "hazard"
+   ],
+   [
+    "A message offers $300 a day if you pay $20 first. What is it?",
+    "A scam",
+    [
+     "A summer job",
+     "A lucky offer"
+    ],
+    "Real jobs pay you. You never pay first.",
+    "scam"
+   ],
+   [
+    "What is a good note about AI use?",
+    "AI helped me plan the sections of this essay",
+    [
+     "I used technology in some parts of this essay",
+     "This essay is good and I worked very hard on it"
+    ],
+    "Say the tool and what it did.",
+    "vote"
+   ],
+   [
+    "A detector says AI wrote a friend's essay. Is that proof?",
+    "No, detectors are often wrong",
+    [
+     "Yes, if the score is above 80%",
+     "Yes, if two detectors agree"
+    ],
+    "Drafts are better proof than a score.",
+    "vote"
+   ],
+   [
+    "A friend says someone has a fake sexual picture of her and wants money. What is right?",
+    "Go with her to a trusted adult now",
+    [
+     "Keep it secret",
+     "Help her to pay, so that it will stop"
+    ],
+    "Some secrets are not safe to keep.",
+    "scam"
+   ],
+   [
+    "You want AI to sort a class survey. What must stay out?",
+    "Names and private facts",
+    [
+     "The number",
+     "The title of the survey"
+    ],
+    "A name with a private fact can hurt someone.",
+    "hazard"
+   ],
+   [
+    "An AI marker gives low marks to students who are learning the language. Why?",
+    "It prefers one style of writing",
+    [
+     "Their ideas are always weaker",
+     "It gives the marks by chance"
+    ],
+    "This is bias. A teacher should read the ideas.",
+    "hazard"
+   ],
+   [
+    "You make an AI picture for the school newspaper. What does it need?",
+    "A label and the teacher's OK",
+    [
+     "A funny title",
+     "A copy on your own account"
+    ],
+    "A label is honest and helps people trust.",
+    "sort"
+   ],
+   [
+    "AI wrote a song that makes fun of a classmate. What is it?",
+    "Bullying",
+    [
+     "Just a joke",
+     "Free speech"
+    ],
+    "A joke that hurts someone is not a joke.",
+    "sort"
+   ],
+   [
+    "A video says all schools close tomorrow. What do you do first?",
+    "Look for it on a trusted news site",
+    [
+     "Share it quickly",
+     "Count how many people have liked it"
+    ],
+    "Many views do not make it true.",
+    "scam"
+   ],
+   [
+    "An \"agency\" wants private photos, $50 and silence. What do you do?",
+    "Do not answer, and tell an adult",
+    [
+     "Send one photo, but do not pay them",
+     "Ask them for a bit more time to pay"
+    ],
+    "A payment and a secret are red flags.",
+    "scam"
+   ],
+   [
+    "AI filled in your job form. What do you do?",
+    "Read each line and fix what is untrue",
+    [
+     "Send it at once",
+     "Add some skills, so that it looks better"
+    ],
+    "AI can add things that are not true. Your address and birthday go in by hand, never into AI.",
+    "sort"
+   ],
+   [
+    "When may you use AI for the first draft of graded work?",
+    "When the rules for that task allow it",
+    [
+     "When you change it a lot afterwards",
+     "When you are short of time that week"
+    ],
+    "Ask first, and get the answer in writing.",
+    "sort"
+   ]
+  ]
+ },
+ "10": {
+  "label": "Grade 10",
+  "vote": [
+   [
+    "AI should support my thinking, not replace it.",
+    "Use AI to question, test and improve your own argument. You must be able to explain every line you hand in.",
+    ""
+   ],
+   [
+    "I should keep my drafts so I can show how I worked.",
+    "Drafts and version history are fair proof of your work if anyone asks.",
+    "detect"
+   ],
+   [
+    "For graded work, I should follow the exam's own AI rule, not my own judgement.",
+    "Each exam has its own rules, and breaking them can cost you the grade. Ask before you start.",
+    "task"
+   ],
+   [
+    "I should say which AI tool I used, what for, and when.",
+    "Name the tool, what you asked it for and what you changed. Use the format your teacher or the exam asks for.",
+    "task"
+   ],
+   [
+    "I should be able to explain every line I hand in.",
+    "If you cannot explain it, it is not ready. Ask AI to explain, then write it yourself.",
+    ""
+   ],
+   [
+    "AI companions are not a safe place for personal problems.",
+    "A chatbot can keep what you say and can give harmful advice. Talk to a person you trust.",
+    ""
+   ]
+  ],
+  "sort": [
+   [
+    "Asking AI to test you with practice exam questions.",
+    "g",
+    "Good revision. Check the answers against your notes or the official answers."
+   ],
+   [
+    "Handing in coursework with paragraphs written by AI, then signing that it is all your own.",
+    "r",
+    "That is a false declaration. It can cost you the grade."
+   ],
+   [
+    "Asking AI to explain a calculus step you do not understand.",
+    "g",
+    "Using AI to learn is fine. Then solve one without it."
+   ],
+   [
+    "Using AI to improve the structure of graded coursework.",
+    "a",
+    "Some exams allow it and some do not. Ask before you do it, and write down what you used."
+   ],
+   [
+    "Handing in a personal statement that AI wrote for you.",
+    "r",
+    "It is meant to be your own voice. Many schools and employers count this as dishonest."
+   ],
+   [
+    "Asking AI to check the grammar of a language essay that will be graded.",
+    "a",
+    "The grammar may be what the task tests. Ask your teacher first."
+   ],
+   [
+    "Entering your classmates' survey answers, with their names, into a chatbot.",
+    "r",
+    "They did not agree to that. Remove names and ask your teacher which tool is approved."
+   ],
+   [
+    "Using AI to turn your own notes into flashcards.",
+    "g",
+    "They are your notes and it helps you revise. Check that each card is right."
+   ],
+   [
+    "Citing a study because AI said it exists.",
+    "r",
+    "Never cite what you have not opened. AI often invents studies."
+   ],
+   [
+    "Using AI to translate a source for a history project.",
+    "a",
+    "Ask first, name the tool, and check key phrases with a second source."
+   ],
+   [
+    "Making or sharing an “undressed” AI image of anyone.",
+    "r",
+    "It causes serious harm and is a crime in many countries. Tell an adult if you see one."
+   ],
+   [
+    "Following an AI chatbot's advice about how much medicine to take.",
+    "r",
+    "It can be wrong and it does not know you. Ask a doctor, a nurse or a pharmacist."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "AI wrote this paragraph for a research project. Which part is made up?",
+    "ctx": "The Industrial Revolution began in Britain in the 18th century. Steam power changed how goods were made. As Whitcombe argues in “Steam and the Silent City” (Harlow Press, 1974, p. 212), factory noise doubled the birth rate.",
+    "o": [
+     "The Industrial Revolution began in Britain in the 18th century.",
+     "Steam power changed how goods were made.",
+     "The book by Whitcombe, with its page number."
+    ],
+    "a": 2,
+    "ok": "The book does not exist. A page number makes a fake source look real. Open every source before you cite it.",
+    "why": [
+     "That part is true, and easy to check in a textbook.",
+     "That part is true.",
+     ""
+    ]
+   },
+   "rain": {
+    "q": "You want feedback on your application essay. Which prompt is safe?",
+    "o": [
+     "Here is my essay with my full name, school and exam number. Make it better.",
+     "What makes an opening paragraph strong? Give me three questions to ask about mine.",
+     "Here is my essay about my mother's illness, with her name and hospital. Fix it."
+    ],
+    "a": 1,
+    "ok": "You keep your details and your family's private, and the writing stays yours.",
+    "why": [
+     "Your name, school and exam number together identify you.",
+     "",
+     "That shares someone else's health details. It is not yours to give away."
+    ]
+   },
+   "night": {
+    "q": "An AI tool ranks job applications for a class project. It scores people from one area lower. What is the best explanation?",
+    "o": [
+     "It learned from past choices that were unfair to that area.",
+     "People from that area are worse at the job.",
+     "The scores are random."
+    ],
+    "a": 0,
+    "ok": "This is bias. When AI helps to decide about people, ask what it learned from and who checks it.",
+    "why": [
+     "",
+     "Nothing here shows that. The tool copied an old pattern.",
+     "The pattern is steady, so it is not random. It was learned."
+    ]
+   }
+  },
+  "real": [
+   [
+    "Your principal",
+    "Voice note, unknown number",
+    "VOICE NOTE",
+    "“It's your principal. I'm in a meeting. Buy two gift cards for a guest and send me the codes. I'll pay you back.”",
+    "fake",
+    [
+     "Unknown number",
+     "Gift cards",
+     "Can't talk now"
+    ],
+    "A cloned voice needs only a few seconds of audio. Check on a number you know."
+   ],
+   [
+    "Someone in your class",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "\"The exam paper has leaked. Get it here before they delete it: exam-files.example. Log in with your school account.\"",
+    "fake",
+    [
+     "Asks you to log in",
+     "Before they delete it",
+     "A leaked paper"
+    ],
+    "A stolen account can post inside Classroom. The link takes your password. Tell your teacher."
+   ],
+   [
+    "Museum shop",
+    "Email about a job you applied for",
+    "EMAIL",
+    "Thank you for applying for the Saturday job. Please come for a talk on 14 May at 15:00. Ask for Dana at the desk.",
+    "real",
+    [
+     "You applied for it",
+     "No payment, no link",
+     "A place you can call"
+    ],
+    "It comes from outside school, and it is still real. You applied, and you can call the museum to check."
+   ],
+   [
+    "CryptoMax",
+    "Video, 3.4M views",
+    "VIDEO",
+    "A famous business owner promises to double any money you send in one day. His face is perfect, but his voice is flat and his eyes never blink.",
+    "fake",
+    [
+     "Guaranteed profit",
+     "Odd voice and eyes",
+     "Hurry"
+    ],
+    "Nobody can promise to double your money. Deepfake adverts use faces that people trust."
+   ],
+   [
+    "School library",
+    "Google Classroom, all students",
+    "SCHOOL POST",
+    "The study room is full on Monday. It is open again from Tuesday.",
+    "real",
+    [
+     "Asks for nothing",
+     "Easy to check",
+     "No rush"
+    ],
+    "It asks for nothing, and you can walk over and check."
+   ]
+  ],
+  "flags": {
+   "who": "This text says it is from someone in your family. Find the four strongest red flags.",
+   "f": [
+    [
+     "Hi, it's ",
+     0
+    ],
+    [
+     "me on a new number",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "I'm at the bank",
+     2
+    ],
+    [
+     " and I ",
+     0
+    ],
+    [
+     "need this in ten minutes",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "A code will reach your phone",
+     2
+    ],
+    [
+     ", ",
+     0
+    ],
+    [
+     "read it to me",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "don't call, I can't talk",
+     1
+    ],
+    [
+     ". Thanks",
+     0
+    ]
+   ],
+   "ok": "New number, a deadline, asking for a code, and “don't call”. The code opens your account. Call the person on the number you already have."
+  },
+  "act": {
+   "q": "A fake nude image of a student is going round. A friend sends it to you and asks if it's real. What do you do?",
+   "o": [
+    "Look closely to check if it's fake",
+    "Save it as evidence and send it to a teacher",
+    "Do not open, save or forward it. Tell the safeguarding lead or a trusted adult now, and say who has it",
+    "Post a warning with the image so people know"
+   ],
+   "a": 2,
+   "ok": "Do not save it, even as proof. Adults can deal with it without you holding a copy. If it is of you, it is not your fault and you will not be in trouble for telling. If someone threatens you or asks for money, do not pay and do not send more. Tell an adult straight away."
+  },
+  "test": [
+   [
+    "You don't know the AI rule for your graded coursework. What do you do?",
+    "Ask your teacher before you start",
+    [
+     "Use AI, and mention it if someone asks",
+     "Assume that small parts are allowed"
+    ],
+    "Each exam has its own rule, and breaking it can cost the grade.",
+    "sort"
+   ],
+   [
+    "AI gives you a perfect quote with a page number. What must you do before you use it?",
+    "Open the book and find the quote",
+    [
+     "Check the format",
+     "Ask the AI to confirm the page"
+    ],
+    "AI invents quotes and page numbers.",
+    "hazard"
+   ],
+   [
+    "You sign that coursework is your own. AI wrote one paragraph. What is this?",
+    "A false statement",
+    [
+     "Fine, as it is one paragraph",
+     "Fine, if you changed words"
+    ],
+    "The statement covers all of it. Say what AI did, or leave it out.",
+    "sort"
+   ],
+   [
+    "What belongs in an honest note about AI use?",
+    "The tool, the task and what you changed",
+    [
+     "The word \"AI\" at the end of the last page",
+     "A promise that you did nothing wrong at all"
+    ],
+    "A clear note lets the reader judge your work fairly.",
+    "vote"
+   ],
+   [
+    "A detector says AI wrote your essay, but you wrote it. What helps most?",
+    "Your drafts and version history",
+    [
+     "A better score from another detector",
+     "A simpler version"
+    ],
+    "Detectors are often wrong. Your process is better proof.",
+    "vote"
+   ],
+   [
+    "A video promises to double your money in one day. What is it?",
+    "A scam with a fake face",
+    [
+     "A good deal for students",
+     "A sign that you are lucky"
+    ],
+    "Nobody can promise to double your money.",
+    "scam"
+   ],
+   [
+    "A friend sends you a fake nude of a student. What do you do?",
+    "Don't save or forward it. Tell an adult now",
+    [
+     "Save it, so that the police can see it later",
+     "Reply that it looks fake, then leave the chat"
+    ],
+    "Holding or sharing it adds to the harm. An adult can act without your copy.",
+    "scam"
+   ],
+   [
+    "Someone threatens to post a fake image of you unless you pay. What is right?",
+    "Don't pay, and tell an adult now",
+    [
+     "Pay once, and then block them all",
+     "Send a new picture to calm them down"
+    ],
+    "Paying usually brings more demands. You are not to blame.",
+    "scam"
+   ],
+   [
+    "You can't explain a line that AI wrote in your essay. What do you do?",
+    "Learn it and write it yourself, or cut it",
+    [
+     "Keep it in the essay",
+     "Keep it, but move it to the end of the essay"
+    ],
+    "You must be able to explain every line.",
+    "vote"
+   ],
+   [
+    "You feel very low at night and only an AI companion answers. What is the best plan?",
+    "Reach a person you trust or a helpline",
+    [
+     "Follow the advice the companion gives you",
+     "Wait, and tell nobody"
+    ],
+    "A chatbot cannot keep you safe. A person can.",
+    "vote"
+   ],
+   [
+    "An AI tool scores people from one area lower. What do you ask first?",
+    "What did it learn from?",
+    [
+     "How fast does it work?",
+     "How many people use it?"
+    ],
+    "Bias often comes from old, unfair decisions.",
+    "hazard"
+   ],
+   [
+    "You collected survey answers with names. Can they go into a chatbot?",
+    "No, take the names out first",
+    [
+     "Yes, it is your own project",
+     "Yes, if you delete the chat"
+    ],
+    "People did not agree to share their details with a chatbot.",
+    "sort"
+   ],
+   [
+    "What is the best use of AI the week before an exam?",
+    "Practice questions you check yourself",
+    [
+     "A guess at the paper",
+     "Notes that AI wrote and you have not read"
+    ],
+    "Practice builds memory. Checking keeps out mistakes.",
+    "sort"
+   ],
+   [
+    "A class post says the exam paper leaked and asks you to log in. What is it?",
+    "A trick to steal your password",
+    [
+     "A lucky chance",
+     "A test by the exams office"
+    ],
+    "A stolen account can post inside Classroom.",
+    "scam"
+   ]
+  ],
+  "grade": 10
+ },
+ "11": {
+  "vote": [
+   [
+    "In a research project, I should be able to show where every claim comes from.",
+    "Keep a list of sources as you work. Open each one and note the page.",
+    ""
+   ],
+   [
+    "Writing down how I used AI protects me.",
+    "Note the tool, the date, what you asked and what you kept. Hand it in the way your exam asks for.",
+    "task"
+   ],
+   [
+    "I should not put data about other people into AI without their consent.",
+    "Remove names first, and use a tool your school has approved for this.",
+    "age"
+   ],
+   [
+    "If a tool scores my work, a person should be able to explain the score.",
+    "Ask what the score is based on and who checks it.",
+    "detect"
+   ],
+   [
+    "A polished answer is not the same as a good argument.",
+    "Look for the reason and the evidence. AI is good at sounding right.",
+    ""
+   ],
+   [
+    "I should look after a friend who depends on an AI companion.",
+    "Listen without blame. Help them talk to an adult they trust.",
+    ""
+   ]
+  ],
+  "sort": [
+   [
+    "Asking AI to list search words for your research topic.",
+    "g",
+    "It helps you search. You still choose and read the sources."
+   ],
+   [
+    "Listing an AI chatbot as the source of a scientific fact.",
+    "r",
+    "A chatbot is not a source. Find the study or the data."
+   ],
+   [
+    "Using AI to turn interview recordings into text.",
+    "a",
+    "Your interviewees must agree, and the tool must be approved. Ask first."
+   ],
+   [
+    "Asking AI to argue against your thesis, so you can find weak points.",
+    "g",
+    "A strong use of AI. You decide what to change."
+   ],
+   [
+    "Changing your results because AI said they look wrong.",
+    "r",
+    "That is false data. Report what you found."
+   ],
+   [
+    "Using AI to translate the summary of your project.",
+    "a",
+    "Ask if it is allowed, and have a speaker check it."
+   ],
+   [
+    "Letting AI rewrite each paragraph of your project in \"academic style\".",
+    "a",
+    "Many exams limit this. Ask before you do it, and write it down."
+   ],
+   [
+    "Asking AI to explain a statistics formula with an example.",
+    "g",
+    "Then work through one with your own numbers."
+   ],
+   [
+    "Uploading your group's shared folder to a free AI tool.",
+    "r",
+    "It holds other people's work and names."
+   ],
+   [
+    "Paying someone who uses AI to write your project.",
+    "r",
+    "It is cheating, and you may be asked to explain it."
+   ],
+   [
+    "Using AI to check that your source list has one style.",
+    "g",
+    "It is a format job. Check each source yourself first."
+   ],
+   [
+    "Making an AI voice of a historical person for your talk.",
+    "a",
+    "Ask your teacher, and tell the audience that it is AI."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "AI wrote notes for a biology project. Which part is made up?",
+    "ctx": "DNA carries genetic information. Cells copy their DNA before they divide. The Karlsson Test (Journal of Modern Cells, 2018, p. 77) proves that music changes DNA in one hour.",
+    "o": [
+     "DNA carries genetic information.",
+     "The Karlsson Test, with its journal and page.",
+     "Cells copy their DNA before they divide."
+    ],
+    "a": 1,
+    "ok": "The test and the article do not exist. Search the journal's own site before you use a citation.",
+    "why": [
+     "That part is true, and any textbook has it.",
+     "",
+     "That part is true."
+    ]
+   },
+   "rain": {
+    "q": "You want help with interviews for your project. Which prompt is safe?",
+    "o": [
+     "Here are my interviews with Mrs Kaya and her two sons. Find the main points.",
+     "Which open questions work well in an interview about moving to a new city?",
+     "Summarise this recording of my neighbour talking about her debts."
+    ],
+    "a": 1,
+    "ok": "You get better questions, and nobody's story leaves your notes.",
+    "why": [
+     "That shares a family's name and story.",
+     "",
+     "Money problems are private, and she did not agree to this."
+    ]
+   },
+   "night": {
+    "q": "An AI search tool shows mostly sources in one language for a topic about the whole world. What is the risk?",
+    "o": [
+     "None. That language has the best research.",
+     "Your project may miss whole regions and their views.",
+     "The tool will run more slowly."
+    ],
+    "a": 1,
+    "ok": "This is bias in what you get to see. Search in other places, and say what is missing.",
+    "why": [
+     "Good research exists in many languages.",
+     "",
+     "Speed is not the problem here."
+    ]
+   }
+  },
+  "real": [
+   [
+    "Your project teacher",
+    "Google Classroom, your class",
+    "CLASS POST",
+    "\"I moved the project folder. Sign in again with your school password here: proj3ct-folder.example\"",
+    "fake",
+    [
+     "Odd address",
+     "Asks for your password",
+     "Moved without notice"
+    ],
+    "A teacher's account can be stolen too. Ask in class before you sign in anywhere new."
+   ],
+   [
+    "Open day team",
+    "Email from a college where you signed up",
+    "EMAIL",
+    "Your place on Saturday's campus tour is booked. The meeting point is the main gate at 10:00.",
+    "real",
+    [
+     "You signed up",
+     "Asks for nothing",
+     "Same details on their site"
+    ],
+    "It comes from outside school, and it is still real. You can check the college's own site."
+   ],
+   [
+    "Your bank",
+    "Call with a calm, clear voice",
+    "PHONE CALL",
+    "\"We stopped a payment. To keep your money safe, read me the code on your screen.\"",
+    "fake",
+    [
+     "Asks for a code",
+     "Creates fear",
+     "They called you"
+    ],
+    "The code opens your account. Hang up and call the number on your card."
+   ],
+   [
+    "School nurse",
+    "Google Classroom, Grade 11",
+    "SCHOOL POST",
+    "The first-aid course still has four places. Put your name on the list by my door.",
+    "real",
+    [
+     "No link",
+     "Easy to check",
+     "No pressure"
+    ],
+    "It asks for nothing online, and the list is by the door."
+   ],
+   [
+    "Study Genius",
+    "Video advert",
+    "ADVERT",
+    "A famous scientist says: \"This AI guarantees top grades.\" His smile does not reach his eyes.",
+    "fake",
+    [
+     "Guaranteed grades",
+     "Odd face",
+     "A famous face selling something"
+    ],
+    "Nobody can guarantee a grade. Deepfake adverts borrow faces people trust."
+   ]
+  ],
+  "flags": {
+   "who": "This email says it is from an online shop. Find the four strongest red flags.",
+   "f": [
+    [
+     "Dear customer, ",
+     0
+    ],
+    [
+     "your account shows a strange order",
+     2
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Confirm in 15 minutes",
+     1
+    ],
+    [
+     " or ",
+     0
+    ],
+    [
+     "you will be charged $480",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Install our help app",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "let our agent control your screen",
+     1
+    ],
+    [
+     ". Customer Care",
+     0
+    ]
+   ],
+   "ok": "A countdown, a big charge, an unknown app and control of your screen. Close it and open the shop's real site yourself."
+  },
+  "act": {
+   "q": "Your friend tells an AI companion everything and has stopped seeing people. Last night it agreed that \"nobody would miss you\". What do you do?",
+   "o": [
+    "Tell your friend to change the app's settings",
+    "Stay with your friend and get an adult you trust now",
+    "Wait a week to see if it gets better",
+    "Write to the company that made the app"
+   ],
+   "a": 1,
+   "ok": "This is urgent. You do not have to fix it alone, and it is right to tell someone, even if your friend asked you not to. If your friend is in danger now, call your local emergency number."
+  },
+  "label": "Grade 11",
+  "grade": 11,
+  "test": [
+   [
+    "AI tells you a scientific fact for your project. What do you list as the source?",
+    "The study itself, once you have read it",
+    [
+     "The chatbot",
+     "The website of the company that made it"
+    ],
+    "A chatbot is not a source.",
+    "sort"
+   ],
+   [
+    "AI says your results look wrong. What do you do?",
+    "Report what you really found",
+    [
+     "Change them, so that they fit",
+     "Leave out the odd results"
+    ],
+    "Changing results is false data.",
+    "sort"
+   ],
+   [
+    "You want AI to turn interviews into text. What do you need first?",
+    "Consent and an approved tool",
+    [
+     "A quiet room and a fast laptop",
+     "A free tool"
+    ],
+    "The people you interviewed must agree.",
+    "sort"
+   ],
+   [
+    "AI gives you a journal, a year and a page. What proves the article is real?",
+    "Finding it on the journal's own site",
+    [
+     "The page number",
+     "The same answer when you ask it again"
+    ],
+    "Details can be invented too.",
+    "hazard"
+   ],
+   [
+    "Your search tool shows sources in one language only. What is the risk?",
+    "You miss whole regions and views",
+    [
+     "Your project will be a bit too short",
+     "An untidy list"
+    ],
+    "This is bias in what you get to see.",
+    "hazard"
+   ],
+   [
+    "Your \"bank\" calls and asks for the code on your screen. What do you do?",
+    "Hang up and call the number on your card",
+    [
+     "Read it out, because they stopped a payment",
+     "Ask for the caller's name, then read it out"
+    ],
+    "The code opens your account.",
+    "scam"
+   ],
+   [
+    "A friend's AI companion agreed that nobody would miss them. What do you do?",
+    "Stay with them and get an adult now",
+    [
+     "Change the settings of the app for them",
+     "Give it a week and see how they feel"
+    ],
+    "This is urgent. You do not have to fix it alone.",
+    "scam"
+   ],
+   [
+    "What makes an argument strong?",
+    "A clear reason and real evidence",
+    [
+     "Long words and a confident tone",
+     "A smooth text"
+    ],
+    "AI is good at sounding right.",
+    "vote"
+   ],
+   [
+    "What do you write down when AI helps with your project?",
+    "The tool, the date and what you asked",
+    [
+     "The number of minutes that you used it",
+     "The reasons why the tool is a good one"
+    ],
+    "It protects you if someone asks.",
+    "vote"
+   ],
+   [
+    "Someone will write your project with AI for money. What is it?",
+    "Cheating",
+    [
+     "A study service",
+     "A fair price"
+    ],
+    "You may be asked to explain it.",
+    "sort"
+   ],
+   [
+    "An email says: install our help app and let us control your screen. What do you do?",
+    "Close it and open the real site yourself",
+    [
+     "Install it",
+     "Reply and ask them to call you on the phone"
+    ],
+    "Control of your screen is control of your accounts.",
+    "scam"
+   ],
+   [
+    "Which prompt is safe for an interview project?",
+    "Which questions work well in interviews?",
+    [
+     "What are the main points in Mrs Kaya's story?",
+     "What do these notes say about my neighbour?"
+    ],
+    "Nobody's story should leave your notes.",
+    "hazard"
+   ],
+   [
+    "AI argues against your main idea. What is that good for?",
+    "It helps you find weak points",
+    [
+     "It proves your idea is wrong",
+     "It gives you a new project"
+    ],
+    "You decide what to change.",
+    "vote"
+   ],
+   [
+    "A teacher's post asks you to sign in at a new address. What do you do?",
+    "Ask in class before you sign in",
+    [
+     "Sign in",
+     "Sign in with an older password"
+    ],
+    "A teacher's account can be stolen too.",
+    "scam"
+   ]
+  ]
+ },
+ "12": {
+  "vote": [
+   [
+    "My application should show who I am, not what AI can write.",
+    "Read each college's or employer's AI rule. Use your own story and your own words.",
+    ""
+   ],
+   [
+    "When I turn 18, I am responsible for what I agree to in an app.",
+    "Read what the tool keeps, who sees it and how to delete it. You can say no.",
+    ""
+   ],
+   [
+    "At work, I should ask which AI tools I may use.",
+    "A company's data is not yours to share. Ask on your first day.",
+    ""
+   ],
+   [
+    "If AI helps to decide who gets a job or a loan, people should be told.",
+    "You can ask how the decision was made and ask for a person to look again.",
+    ""
+   ],
+   [
+    "I should check a claim before I share it, most of all before an election.",
+    "Fake voices and videos spread fast. Look for the original and a second source.",
+    ""
+   ],
+   [
+    "I can use AI and still be proud of my own work.",
+    "Say what it did, know what you did, and be able to do the task without it.",
+    "task"
+   ]
+  ],
+  "sort": [
+   [
+    "Using AI to practise interview questions.",
+    "g",
+    "Good practice. Answer in your own words and keep private details out."
+   ],
+   [
+    "Letting AI invent a volunteer job for your application.",
+    "r",
+    "That is a lie, and people do check."
+   ],
+   [
+    "Asking AI to shorten your application essay.",
+    "a",
+    "Read the college's rule first. Then check that it still sounds like you."
+   ],
+   [
+    "Pasting a rental contract with your name and ID number into a free chatbot.",
+    "r",
+    "Take out the details, or ask an adult or an advice service to read it with you."
+   ],
+   [
+    "Asking AI to explain what \"interest rate\" means.",
+    "g",
+    "A general question is fine. Check numbers with the bank."
+   ],
+   [
+    "Using AI notes in your part-time job.",
+    "a",
+    "Ask your manager. The notes may hold customer details."
+   ],
+   [
+    "Letting AI choose where you invest your savings.",
+    "r",
+    "It does not know you, and it can be wrong. Talk to a person who is qualified."
+   ],
+   [
+    "Asking AI to compare two courses, then checking the colleges' own sites.",
+    "g",
+    "You checked the source. That is the right way."
+   ],
+   [
+    "Using AI to write a reference and signing it as your teacher.",
+    "r",
+    "That is fraud."
+   ],
+   [
+    "Using AI in an open-book exam that does not mention it.",
+    "a",
+    "No rule is not a yes. Ask before the exam starts."
+   ],
+   [
+    "Sending an AI copy of your voice to an online interview.",
+    "r",
+    "The interview is about you. It would be dishonest."
+   ],
+   [
+    "Asking AI for the steps to register for something, then using the official site.",
+    "g",
+    "AI gives you the idea. The official site gives you the rule."
+   ]
+  ],
+  "hazard": {
+   "fog": {
+    "q": "You asked AI about a scholarship. Which part is made up?",
+    "ctx": "Many scholarships have a closing date. Most ask for proof of your grades. The Hartwell Grant pays every student who writes to office@hartwell-grant.example.",
+    "o": [
+     "Many scholarships have a closing date.",
+     "Most ask for proof of your grades.",
+     "The Hartwell Grant pays every student who writes."
+    ],
+    "a": 2,
+    "ok": "That grant does not exist. AI can invent offers and addresses. Start from the college's own list.",
+    "why": [
+     "That part is true.",
+     "That part is true.",
+     ""
+    ]
+   },
+   "rain": {
+    "q": "You want help with a CV. Which prompt is safe?",
+    "o": [
+     "Here is my CV with my address, birthday and ID number. Make it better.",
+     "What should a first CV with one summer job look like?",
+     "Write to my old boss, Mr Novak, about why he let me go."
+    ],
+    "a": 1,
+    "ok": "You get the shape, and you fill in your own details offline.",
+    "why": [
+     "Those three details are enough to steal an identity.",
+     "",
+     "That shares another person's name and a private matter."
+    ]
+   },
+   "night": {
+    "q": "A company uses AI to sort job applications. It prefers people whose hobbies match last year's team. What is the problem?",
+    "o": [
+     "It may shut out good people who are different.",
+     "It takes too long to read hobbies.",
+     "Hobbies are always the best sign of skill."
+    ],
+    "a": 0,
+    "ok": "This is bias. You can ask an employer if AI was used and ask for a person to look.",
+    "why": [
+     "",
+     "Time is not the problem. Fairness is.",
+     "A hobby says little about how well someone works."
+    ]
+   }
+  },
+  "real": [
+   [
+    "Careers teacher",
+    "Google Classroom, Grade 12",
+    "SCHOOL POST",
+    "\"Last chance! Pay the $30 application fee here to keep your college place: apply-fast.example\"",
+    "fake",
+    [
+     "Pay here",
+     "Last chance",
+     "Link outside school"
+    ],
+    "A post in Classroom can come from a stolen account. Pay only on the college's own site, and ask the teacher in person."
+   ],
+   [
+    "Landlord",
+    "Message about a room",
+    "MESSAGE",
+    "\"I'm abroad, so you can't see the room. Send the first month's rent and I'll post the key.\"",
+    "fake",
+    [
+     "You can't see it",
+     "Pay first",
+     "The owner is away"
+    ],
+    "Never pay for a room you have not seen. AI can make the photos."
+   ],
+   [
+    "College admissions",
+    "Your own application portal, after you signed in",
+    "PORTAL MESSAGE",
+    "We received your reference. Your application is complete. There is nothing else to do.",
+    "real",
+    [
+     "You opened the portal yourself",
+     "Asks for nothing"
+    ],
+    "You went there yourself, and it asks for nothing."
+   ],
+   [
+    "Exams office",
+    "Google Classroom, Grade 12",
+    "SCHOOL POST",
+    "Your exam timetable is on the notice board. Tell us about any clash by Friday.",
+    "real",
+    [
+     "Easy to check",
+     "No link",
+     "No payment"
+    ],
+    "You can check it on the notice board."
+   ],
+   [
+    "A candidate for mayor",
+    "Voice message, sent by a friend",
+    "VOICE NOTE",
+    "\"Voting has moved to next week. Stay at home today.\"",
+    "fake",
+    [
+     "Changes a voting date",
+     "No official source",
+     "Sent by a chain of people"
+    ],
+    "Fake voices are used to stop people from voting. Check the election office's own site."
+   ]
+  ],
+  "flags": {
+   "who": "This message offers you a job. Find the four strongest red flags.",
+   "f": [
+    [
+     "Congratulations! ",
+     0
+    ],
+    [
+     "You have the job, no interview needed",
+     1
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "The pay is very good",
+     2
+    ],
+    [
+     ". ",
+     0
+    ],
+    [
+     "Send a photo of your passport",
+     1
+    ],
+    [
+     " and ",
+     0
+    ],
+    [
+     "your bank login",
+     1
+    ],
+    [
+     " today. ",
+     0
+    ],
+    [
+     "We will send you money to pass on",
+     1
+    ],
+    [
+     ". Welcome to the team",
+     0
+    ]
+   ],
+   "ok": "No interview, your passport, your bank login, and money to pass on. Moving money for others can be a crime. Do not answer, and tell an adult."
+  },
+  "act": {
+   "q": "Someone sends you a sexual picture of a student in Grade 10 and says AI made it. You may already be an adult yourself. What do you do?",
+   "o": [
+    "Keep it as proof for the police",
+    "Do not save or forward it. Report it to the safeguarding lead or a trusted adult now",
+    "Delete the whole chat and tell nobody",
+    "Ask the student if it is really them"
+   ],
+   "a": 1,
+   "ok": "It is a serious crime in many countries to have or share a sexual image of a child, even a fake one. Tell the adult first, and let them say what to do with the chat. It may show who sent it. Do not send the picture to anyone, even as proof."
+  },
+  "label": "Grade 12",
+  "grade": 12,
+  "test": [
+   [
+    "Can AI write your application essay?",
+    "No, it should be your own story and voice",
+    [
+     "Yes, if you edit it a little at the end",
+     "Yes, because most other students do it"
+    ],
+    "Many colleges treat it as dishonest.",
+    "vote"
+   ],
+   [
+    "A scholarship asks for a small fee before it pays you. What is it?",
+    "Probably a scam",
+    [
+     "Normal for big awards",
+     "A sign that you won"
+    ],
+    "Real scholarships do not charge winners.",
+    "scam"
+   ],
+   [
+    "You start a new job. May you use your own AI tool?",
+    "Ask which tools are allowed",
+    [
+     "Yes, if it makes you faster",
+     "Yes, if nobody can see it"
+    ],
+    "A company's data is not yours to share.",
+    "vote"
+   ],
+   [
+    "A voice message says that voting has moved to next week. What do you do?",
+    "Check the election office's own site",
+    [
+     "Pass it on",
+     "Trust it, if you know the voice well"
+    ],
+    "Fake voices are used to stop people from voting.",
+    "scam"
+   ],
+   [
+    "A landlord is abroad and wants rent before you see the room. What is right?",
+    "Don't pay for a room you haven't seen",
+    [
+     "Pay half now, and the rest with the key",
+     "Ask for more photos, and then pay him"
+    ],
+    "AI can make the photos.",
+    "scam"
+   ],
+   [
+    "Which prompt is safe for a CV?",
+    "What does a good first CV look like?",
+    [
+     "Where do I put my ID number?",
+     "Can you fix this CV with my address?"
+    ],
+    "Fill in your own details offline.",
+    "hazard"
+   ],
+   [
+    "AI added a volunteer job that you never had. What do you do?",
+    "Take it out",
+    [
+     "Keep it, as it helps",
+     "Make it sound smaller"
+    ],
+    "It is a lie, and people do check.",
+    "sort"
+   ],
+   [
+    "An employer used AI to turn you down. What can you ask for?",
+    "A person to look at it again",
+    [
+     "A second try with a new name",
+     "A copy of the other applications"
+    ],
+    "You can ask how the decision was made.",
+    "vote"
+   ],
+   [
+    "A job offer asks you to pass on money through your account. What is it?",
+    "A crime you could be blamed for",
+    [
+     "An easy way to earn extra money",
+     "A normal task"
+    ],
+    "Do not answer, and tell an adult.",
+    "scam"
+   ],
+   [
+    "You ask AI where to invest your savings. What is the problem?",
+    "It does not know you and can be wrong",
+    [
+     "It only knows about very large sums",
+     "It takes a long time to find an answer"
+    ],
+    "Talk to a person who is qualified.",
+    "sort"
+   ],
+   [
+    "The exam rules do not mention AI. What does that mean?",
+    "Ask before the exam starts",
+    [
+     "It is allowed, as nobody said no",
+     "It is allowed for short answers"
+    ],
+    "No rule is not a yes.",
+    "sort"
+   ],
+   [
+    "You get a sexual picture of a Grade 10 student. It may be AI. What do you do?",
+    "Report it now, and do not save or send it",
+    [
+     "Keep a copy on your phone for the police",
+     "Ask the student if the picture shows them"
+    ],
+    "In many countries it is a crime to have or share it, even if it is fake.",
+    "scam"
+   ],
+   [
+    "AI prefers applicants who share last year's hobbies. What is the problem?",
+    "It shuts out people who are different",
+    [
+     "It has to read too much about people",
+     "It should look at sports results instead"
+    ],
+    "This is bias, not skill.",
+    "hazard"
+   ],
+   [
+    "AI tells you about a grant that pays every student. What do you do first?",
+    "Look for it on the college's own list",
+    [
+     "Write to the address before it is too late",
+     "Ask AI how many students got the money"
+    ],
+    "AI can invent offers and addresses.",
+    "hazard"
+   ]
+  ]
+ }
+}

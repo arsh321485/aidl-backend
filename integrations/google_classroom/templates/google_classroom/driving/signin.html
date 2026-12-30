@@ -1,0 +1,12 @@
+{% extends "google_classroom/base.html" %}
+{% block title %}Stop {{ stop }}: {{ info.title }} · AIDL{% endblock %}
+{% block body %}
+<section class="box">
+  <p class="pill">STOP {{ stop }} OF 5</p>
+  <h1 style="margin-top:8px">{{ info.title }}</h1>
+  <p style="margin-top:8px">{{ info.hook }} It takes about {{ info.minutes }} minutes.</p>
+  <p><a class="btn go" href="{{ signin_url }}">Sign in with Google</a></p>
+  <p class="muted">Use the account you use in Google Classroom. AIDL doesn't ask Google for your email address or photo.</p>
+  <p class="muted"><b>Your teacher can see</b> your stops, road test score and licence. Nobody can see your votes.</p>
+</section>
+{% endblock %}
