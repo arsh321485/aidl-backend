@@ -1,7 +1,7 @@
 """AIDL's pages in Teams: who may see and do what, what a learner's card shows and when, and the channel's posts."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
@@ -13,7 +13,7 @@ from . import (admin_setup, aup_store, card_approval, editions, licensing, probl
                teams_bot, teams_channel, traffic_lights)
 from . import policy_cards as pc
 from .models import Acknowledgement, AIDLUser, PackageDelivery, ProblemReport
-from .teams_portal import COOKIE, _session_token
+from .teams_portal import COOKIE, _session_token, _when_note
 from .tests import make_org, make_user
 from .tests_teams_bot import _BotCase
 
@@ -278,6 +278,16 @@ class SetUpTests(_Case):
         trial.refresh_from_db()
         self.assertEqual(sorted(aup_store.cards(trial)), sorted(pc.free_topics(trial)))
 
+    def test_the_note_after_approving_says_it_or_them(self):
+        self.assertEqual(_when_note(self.org, "", 1), " Your team gets it when you start the programme.")
+        page = _client(self.admin).post(f"{APP}admin/policy/approve-all/", follow=True)
+        self.assertContains(page, "Your team gets them when you start the programme.")
+        admin_setup.update(self.org, flow_started=timezone.now().isoformat())
+        self.org.refresh_from_db()
+        self.assertEqual(_when_note(self.org, "", 1), " It's in your Teams channel.")
+        self.assertEqual(_when_note(self.org, "", 2), " They're in your Teams channel.")
+        self.assertIn(" They go out ", _when_note(self.org, "2027-01-04", 2))
+
     def test_a_trial_can_go_from_set_up_to_start(self):
         trial = self._org("Trial Co", "3", plan="trial", seats_purchased=0)
         client = _client(make_user(trial))
@@ -326,6 +336,19 @@ class LearnerTests(_Case):
         self.assertIn("Traffic Light Check", self._me(self.cook))
         AIDLUser.objects.filter(pk=self.cook.pk).update(avatar_data="x")
         self.assertIn("This is your provisional licence, Cleo.", self._me(self.cook))
+
+    def test_the_next_card_shows_the_companys_own_time(self):
+        self._licence(self.cook)
+        PackageDelivery.objects.filter(user_id=str(self.cook.pk)).delete()
+        for minutes in (330, 180, -300):  # India, Bahrain, New York: always 10:00 on Monday 4 January there
+            admin_setup.update(self.org, tz_offset_min=minutes)
+            PackageDelivery.objects.filter(user_id=str(self.cook.pk)).delete()
+            PackageDelivery.objects.create(
+                organization_id=str(self.org.pk), user_id=str(self.cook.pk), card_no="003", post_order=1,
+                status=PackageDelivery.Status.SCHEDULED,
+                post_at=datetime(2100, 1, 4, 10, tzinfo=dt_timezone.utc) - timedelta(minutes=minutes))
+            with patch("api.teams_portal._awareness_waiting", return_value=[]):
+                self.assertIn("arrives on Monday 4 January at 10:00.", self._me(self.cook))
 
     def test_the_answer_is_never_in_the_page_before_it_is_chosen(self):
         self._act(self.cook, action="later")

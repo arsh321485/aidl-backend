@@ -271,7 +271,8 @@ def approve_all(request, user, org):
     done = pc.approve_recommended(org, user)
     if not done:
         return _flash(request, "There was nothing left to approve.", reverse("teams-app-policy"))
-    return _flash(request, f"Approved {teams_screens.count(len(done), 'card')}." + _when_note(org, ""), reverse("teams-app-policy"))
+    return _flash(request, f"Approved {teams_screens.count(len(done), 'card')}." + _when_note(org, "", len(done)),
+                  reverse("teams-app-policy"))
 
 
 # ---------- 4: people ----------

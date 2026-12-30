@@ -477,7 +477,9 @@ def me(request, user, org):
         ctx["licence"] = _licence_context(user, org)
         nxt = _next_card(user)
         if nxt is not None:
-            ctx["next_at"] = nxt.post_at + timedelta(seconds=teams_channel._tz_offset(org))  # noqa: SLF001
+            # The company's own clock, with no time zone left on it, or the template would convert it again.
+            clock = dt_timezone(timedelta(seconds=teams_channel._tz_offset(org)))  # noqa: SLF001
+            ctx["next_at"] = nxt.post_at.astimezone(clock).replace(tzinfo=None)
     ctx["expired_can_renew"] = status == "EXPIRED" and not trial.is_trial(org) and now == "licence"
     return _render(request, user, org, "me.html", tab="me", **ctx)
 
@@ -838,10 +840,13 @@ def _read_policy(org: Organization, post) -> tuple[dict, str, str]:
             post.get("day", ""))
 
 
-def _when_note(org: Organization, send_on: str) -> str:
+def _when_note(org: Organization, send_on: str, cards: int = 1) -> str:
+    one = cards == 1
     if not admin_setup.started(org):
-        return " Your team gets it when you start the programme."
-    return f" It goes out {_day(send_on)} at 10:00." if send_on else " It's in your Teams channel."
+        return f" Your team gets {'it' if one else 'them'} when you start the programme."
+    if send_on:
+        return f" {'It goes' if one else 'They go'} out {_day(send_on)} at 10:00."
+    return (" It's" if one else " They're") + " in your Teams channel."
 
 
 @_admin_page
@@ -903,7 +908,8 @@ def upload_publish(request, user, org):
         aup_upload.publish(org, upload, user, send_on)
     except aup_upload.UploadError as exc:
         return _flash(request, exc.message, back)
-    return _flash(request, f"The {aup_store.point_count(org)} policy cards from {upload.file_name} are approved." + _when_note(org, send_on),
+    return _flash(request, f"The {aup_store.point_count(org)} policy cards from {upload.file_name} are approved."
+                  + _when_note(org, send_on, aup_store.point_count(org)),
                   reverse("teams-app-policy"))
 
 
