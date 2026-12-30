@@ -437,6 +437,49 @@ class AtollsRunTests(TestCase):
         self.assertTrue(RewardOffer.objects.get(code="DEONLY").is_active)
         self.assertEqual(RewardOffer.objects.filter(is_active=True).count(), 2)
 
+    def _drop_very_from_the_main_page(self):
+        self.pages[self.uk.index] = atolls_page(atolls_voucher("X", "x", shop="Boots", slug="boots.com"))
+        self.pages["https://www.hotukdeals.com/vouchers/boots.com"] = atolls_page(
+            atolls_voucher("BOOTS5", "5 off", shop="Boots", slug="boots.com"))
+
+    def test_a_shop_no_longer_popular_is_still_checked_every_day(self):
+        self._run(sources=[self.uk])
+        yesterday = timezone.now() - timedelta(days=1)
+        RewardOffer.objects.update(last_seen_at=yesterday)
+        self._drop_very_from_the_main_page()
+        self.pages["https://www.hotukdeals.com/vouchers/very.co.uk"] = atolls_page(atolls_voucher("NEW20", "20% off"))
+        report = self._run(sources=[self.uk])
+        self.assertEqual((report["sites"]["hotukdeals"]["pages"], report["switched_off"]), (2, 1))
+        self.assertGreater(RewardOffer.objects.get(code="NEW20").last_seen_at, yesterday)
+        self.assertFalse(RewardOffer.objects.get(code="TEMU30").is_active)  # gone from its shop's page
+
+    def test_a_shop_page_that_now_shows_another_shop_adds_nothing(self):
+        self._run(sources=[self.uk])
+        self._drop_very_from_the_main_page()
+        self.pages["https://www.hotukdeals.com/vouchers/very.co.uk"] = atolls_page(
+            atolls_voucher("OTHER1", "x", shop="Argos", slug="argos.co.uk"))
+        self._run(sources=[self.uk])
+        self.assertFalse(RewardOffer.objects.filter(code="OTHER1").exists())
+
+    def test_expired_and_long_unseen_codes_are_switched_off_but_not_after_one_missed_day(self):
+        now = timezone.now()
+
+        def row(code, seen_hours, ends=None, source="mydealz"):
+            RewardOffer.objects.create(brand="Gone", code=code, title="x", countries="DE", source=source, ends_at=ends,
+                                       last_seen_at=now - timedelta(hours=seen_hours) if source else None)
+
+        row("EXPIRED", 1, now - timedelta(hours=1))
+        row("ONEDAY", 24)
+        row("TWODAYS", 48)
+        row("BYHAND", 0, now - timedelta(days=1), source="")
+        active = lambda: sorted(RewardOffer.objects.filter(brand="Gone", is_active=True).values_list("code", flat=True))
+        self.assertEqual(self._run(sources=[self.uk])["switched_off"], 1)  # one website: the others' codes stay
+        self.assertEqual(active(), ["BYHAND", "ONEDAY", "TWODAYS"])
+        with mock.patch.object(rs, "SOURCES", [self.uk, self.de]), \
+                mock.patch.object(rs, "fetch", side_effect=lambda url: self.pages.get(url)):
+            self.assertEqual(rs.run(pause=0)["switched_off"], 1)
+        self.assertEqual(active(), ["BYHAND", "ONEDAY"])
+
     def test_a_main_page_that_cant_be_read_changes_nothing(self):
         self._run()
         del self.pages[self.uk.index]

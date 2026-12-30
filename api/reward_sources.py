@@ -16,11 +16,14 @@ people in that country:
 * no duplicates: one row per shop + code, whichever website found it; a code seen again is updated (and gets
   that website's country too, when another country's website lists the same code; each country keeps the title
   from its own website, so Bahrain reads BHD and Qatar QAR).
-* a code gone from every page that was read today is switched off; expired codes disappear by their end date.
+* every code shown is checked every day: shops that left a website's popular list are read again as long as we
+  show codes of theirs (known_shops).
+* a code gone from every page that was read today is switched off, and so are expired codes and codes no page
+  has shown for STALE_AFTER (their page is gone, or the website can't be read any more).
 * codes the AIDL team added by hand (source "") are never changed.
 * codes made for the coupon website itself (GRABX15, GURUNHK…) are left out: they rarely work from our page.
-* a page that can't be read (site down, blocked, new layout) changes nothing for that shop, and the report says
-  so: a website whose readers find 0 codes needs its reader looked at.
+* a page that can't be read (site down, blocked, new layout) changes nothing for that shop that day, and the report
+  says so: a website whose readers find 0 codes needs its reader looked at.
 
 Only websites whose robots.txt allows these pages are used, with a pause between pages of one website (the
 websites are read side by side, each one page at a time).
@@ -47,6 +50,7 @@ logger = logging.getLogger(__name__)
 PER_STORE = 10  # codes kept per shop and website: the websites list their best codes first
 SHOPS_PER_SITE = 12  # shops read each day on a website that picks its own popular shops (ATOLLS_SITES)
 MAX_AGE_DAYS = 30  # on websites that say when they last checked a code: older ones are left out
+STALE_AFTER = timedelta(hours=36)  # a code not seen for longer is hidden: one missed day is fine, two are not
 PAUSE_SECONDS = 2.0  # between pages, to be polite to the websites
 TIMEOUT = 25
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -595,6 +599,33 @@ def switch_off_gone(read: set[tuple[str, str]], started: datetime) -> int:
     return gone
 
 
+def switch_off_expired(now: datetime) -> int:
+    """The agent's codes past their end date. (The rewards page hides them from that moment anyway.)"""
+    return RewardOffer.objects.filter(is_active=True, ends_at__lte=now).exclude(source="").update(is_active=False)
+
+
+def switch_off_stale(now: datetime) -> int:
+    """The agent's codes no page has shown for STALE_AFTER: we can't tell whether they still work."""
+    return (RewardOffer.objects.filter(is_active=True, last_seen_at__lt=now - STALE_AFTER)
+            .exclude(source="").update(is_active=False))
+
+
+def known_shops(sources: list[Source], now: datetime) -> dict[str, dict[str, set[str]]]:
+    """The shop pages behind the codes we show now, for the websites that pick their own shops:
+    {website name: {shop page: its shop names}}. Read again even when they aren't popular any more."""
+    picking = {s.name: s for s in sources if s.index}
+    out: dict[str, dict[str, set[str]]] = {name: {} for name in picking}
+    for o in RewardOffer.objects.filter(is_active=True, source__in=list(picking)).order_by("source_url"):
+        start, end = picking[o.source].page.split("{slug}")
+        url = o.source_url
+        if (o.ends_at and o.ends_at <= now) or not (url.startswith(start) and url.endswith(end)):
+            continue
+        slug = url[len(start):len(url) - len(end)]
+        if slug:
+            out[o.source].setdefault(slug, set()).add(o.brand)
+    return out
+
+
 def shops_for(source: Source, stores: list[str] | None) -> list[str] | None:
     """The shop pages to read on this website today; None when its main page can't be read."""
     if source.shops:
@@ -605,8 +636,10 @@ def shops_for(source: Source, stores: list[str] | None) -> list[str] | None:
     return None if page is None else (source.find_shops or atolls_shops)(page)[:source.max_shops or SHOPS_PER_SITE]
 
 
-def collect(source: Source, stores: list[str] | None, started: datetime, pause: float) -> tuple[dict, list]:
-    """Read one website (one page at a time, with a pause): (its report, [(shop page, codes picked)])."""
+def collect(source: Source, stores: list[str] | None, started: datetime, pause: float,
+            known: dict[str, set[str]] | None = None) -> tuple[dict, list]:
+    """Read one website (one page at a time, with a pause): (its report, [(shop page, codes picked)]).
+    `known`: shop pages to read as well when they aren't among today's shops (known_shops)."""
     site = {"pages": 0, "failed": [], "codes": 0}
     pages: list[tuple[str, list[Found]]] = []
     try:
@@ -617,7 +650,8 @@ def collect(source: Source, stores: list[str] | None, started: datetime, pause: 
     if slugs is None:
         site["failed"].append("main page")
         return site, pages
-    for i, slug in enumerate(slugs):
+    again = {slug: brands for slug, brands in (known or {}).items() if slug not in slugs}
+    for i, slug in enumerate([*slugs, *again]):
         if (i or source.index) and pause:
             time.sleep(pause)
         page = fetch(source.url(slug))
@@ -625,7 +659,10 @@ def collect(source: Source, stores: list[str] | None, started: datetime, pause: 
             site["failed"].append(slug)
             continue
         try:
-            found = pick(source.read(page), started, source)
+            found = source.read(page)
+            if slug in again:  # a shop page that is gone may lead to another page: only this shop's codes count
+                found = [f for f in found if f.brand in again[slug]]
+            found = pick(found, started, source)
         except Exception:  # a reader that breaks on a new layout mustn't stop the others
             logger.exception("rewards agent: %s reader failed on %s", source.name, slug)
             site["failed"].append(slug)
@@ -640,12 +677,14 @@ def run(sources: list[Source] | None = None, stores: list[str] | None = None, pa
     """Read every website's page for every shop, save the codes, switch off the ones gone. Returns a report:
     {"added", "updated", "switched_off", "sites": {name: {"pages", "failed", "codes"}}}.
     `stores` limits India's websites to those STORES shops (the others pick their own shops)."""
+    everything = not sources and not stores
     sources = sources or SOURCES
     started = django_timezone.now()
+    known = known_shops(sources, started)
     report = {"added": 0, "updated": 0, "switched_off": 0, "sites": {}}
     read: set[tuple[str, str]] = set()
     with ThreadPoolExecutor(max_workers=min(8, len(sources))) as pool:  # websites side by side
-        results = list(pool.map(lambda s: collect(s, stores, started, pause), sources))
+        results = list(pool.map(lambda s: collect(s, stores, started, pause, known.get(s.name)), sources))
     for source, (site, pages) in zip(sources, results):  # saving stays on this thread (one database connection)
         report["sites"][source.name] = site
         for slug, found in pages:
@@ -655,5 +694,7 @@ def run(sources: list[Source] | None = None, stores: list[str] | None = None, pa
             added, updated = save(source, slug, found, started)
             report["added"] += added
             report["updated"] += updated
-    report["switched_off"] = switch_off_gone(read, started)
+    report["switched_off"] = switch_off_gone(read, started) + switch_off_expired(started)
+    if everything:  # a run of some websites or shops says nothing about the others
+        report["switched_off"] += switch_off_stale(started)
     return report
