@@ -13,7 +13,7 @@
 <p>Nothing reaches your team until it's approved. A card that is still waiting is postponed and follows once you approve it.</p>
 {% if full %}
 <p style="margin-top:8px"><b>{{ total }} cards</b>, {{ cadence }}. {% if waiting %}{{ waiting }} waiting for you{% else %}All approved{% endif %}{% if skipped %}, {{ skipped }} skipped{% endif %}.</p>
-{% if waiting %}<form method="post" action="{% url 'teams-app-cards-action' %}" class="row top" onsubmit="return confirm('All waiting cards will be sent to your team on schedule.')">{% csrf_token %}<input type="hidden" name="action" value="approve_all"><input type="hidden" name="job" value="{{ job }}"><button class="btn go">Approve all waiting cards</button></form>{% endif %}
+{% if waiting %}<form method="post" action="{% url 'teams-app-cards-action' %}" class="row top">{% csrf_token %}<input type="hidden" name="action" value="approve_all"><input type="hidden" name="job" value="{{ job }}"><button class="btn go">Approve all waiting cards</button><span class="muted">They'll be sent to your team on schedule.</span></form>{% endif %}
 
 <h3 class="sect">Card times</h3>
 <p class="muted">Set each person's shift on the <a href="{% url 'teams-app-team' %}">Team</a> screen.</p>

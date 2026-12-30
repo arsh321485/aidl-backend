@@ -5845,6 +5845,19 @@ class TeamsWithoutBotTests(TestCase):
         resp = client.post("/api/teams/app/admin/cards/action/", {"action": "approve_all"})
         self.assertEqual(resp.status_code, 403)
 
+    def test_approve_all_cards_works_inside_teams(self):
+        """The Teams app doesn't support browser pop-ups: a confirm() there stops the form without a word."""
+        client = self._client(self.admin)
+        self.assertContains(client.get("/api/teams/app/admin/cards/"), "Approve all waiting cards")
+        client.post("/api/teams/app/admin/cards/action/", {"action": "approve_all"})
+        page = client.get("/api/teams/app/admin/cards/")
+        self.assertContains(page, "All approved")
+        self.assertNotContains(page, "Approve all waiting cards")
+        self.assertNotContains(page, " waiting</span>")
+        folder = settings.BASE_DIR / "api" / "templates" / "teams_app"
+        for template in folder.glob("*.html"):
+            self.assertNotRegex(template.read_text(encoding="utf-8"), r"\b(confirm|alert|prompt)\(", template.name)
+
     def test_one_companys_data_stays_out_of_anothers(self):
         other = make_org(name="Other Co", teams_team_id="team-2", ms_tenant_id="tenant-2")
         stranger = make_user(other, role=AIDLUser.Role.LEARNER)
