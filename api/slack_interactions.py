@@ -25,7 +25,7 @@ from .auth_jwt import create_access_token
 from .models import AIDLUser
 from . import billing, org_deletion, org_deletion_slack, slack_promo
 from . import (admin_home, admin_setup, app_requests, aup_slack, aup_store, aup_upload, aup_upload_slack, card_ack, card_approval,
-               card_review_slack, editions, employee_flow, policy_cards_slack, problem_reports, programme, quick_checks, slack_client, slack_modals,
+               card_review_slack, employee_flow, policy_cards_slack, problem_reports, programme, quick_checks, slack_client, slack_modals,
                slack_programme, slack_team)
 from .org_service import get_organization_for_user
 from .slack_blocks import admin_card_blocks, admin_card_text, highway_code_full_view, publish_admin_center, rating_blocks
@@ -955,12 +955,8 @@ def _programme_popup(request, org, user, payload: dict, action: dict, action_id:
         sent, total = employee_flow.remind_everyone(org, slack_programme.to_remind(org, user, meta))
         redraw(progress(meta, f"🔔 Reminder sent to {sent} of {total} people who haven't finished yet."))
     elif action_id == "aidl_edition":
-        try:
-            if value not in (editions.COMPANY, editions.HOSPITAL):
-                raise ValueError("Choose an edition from the list.")
-            editions.set_sector(org, value)
-        except ValueError as exc:
-            _reply(payload.get("response_url", ""), text=str(exc))
+        # An Admin Center sent before the website's sign-up asked this: say so, and redraw it without the button.
+        _reply(payload.get("response_url", ""), text="AIDL now asks this once, when you sign up on the website.")
         publish_admin_center(org, user)
 
 

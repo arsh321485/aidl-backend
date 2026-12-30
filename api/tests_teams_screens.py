@@ -22,7 +22,7 @@ APP = "/api/teams/app/"
 ADMIN_ONLY = ("admin/", "admin/traffic-light/", "admin/highway-code/", "admin/policy/", "admin/start/", "admin/cards/", "admin/admins/",
               "admin/apps/", "admin/plans/", "admin/alerts/", "admin/logo/", "admin/regulators/", "admin/policy/upload/",
               "admin/coverage.csv")
-ADMIN_POSTS = ("admin/edition/", "admin/traffic-light/", "admin/highway-code/", "admin/policy/4/", "admin/policy/approve-all/",
+ADMIN_POSTS = ("admin/traffic-light/", "admin/highway-code/", "admin/policy/4/", "admin/policy/approve-all/",
                "admin/team/departments/", "admin/cards/times/", "admin/cards/action/", "admin/action/")
 
 
@@ -206,20 +206,11 @@ class SetUpTests(_Case):
         self.org.refresh_from_db()
         self.assertFalse(admin_setup.started(self.org))
 
-    def test_the_edition_can_change_until_the_first_card_is_approved(self):
+    def test_teams_does_not_ask_company_or_hospital(self):
+        """The website's sign-up asks it, once (tests_signup_sector.py)."""
         admin = _client(self.admin)
-        self.assertContains(admin.get(f"{APP}admin/"), "What kind of organization are you?")
-        admin.post(f"{APP}admin/edition/", {"sector": "school"})
-        self.org.refresh_from_db()
-        self.assertEqual(editions.of(self.org), "company")
-        admin.post(f"{APP}admin/edition/", {"sector": "hospital"})
-        self.org.refresh_from_db()
-        self.assertTrue(editions.is_hospital(self.org))
-        admin.post(f"{APP}admin/highway-code/")
         self.assertNotContains(admin.get(f"{APP}admin/"), "What kind of organization are you?")
-        admin.post(f"{APP}admin/edition/", {"sector": "company"})
-        self.org.refresh_from_db()
-        self.assertTrue(editions.is_hospital(self.org))
+        self.assertEqual(admin.post(f"{APP}admin/edition/", {"sector": "hospital"}).status_code, 404)
 
     def test_every_page_works_for_both_editions(self):
         for sector in ("company", "hospital"):

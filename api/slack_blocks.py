@@ -299,7 +299,6 @@ def _home(d: dict) -> list:
             f"Give everyone at *{d['org_name']}* an AI driving licence, without leaving Slack. Five steps, then your team "
             "gets its first card.") + "\n\n" + "🟩" * done + "⬜" * (5 - done) + f"  *{done} of 5 setup steps done*"),
         *_plan_line(d),
-        *([d["edition"]] if d.get("edition") and d.get("can_policy") else []),
         *whats_new_blocks(d),
         {"type": "divider"},
         *needs_blocks(d),

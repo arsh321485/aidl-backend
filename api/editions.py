@@ -77,6 +77,25 @@ def set_sector(org: Organization, sector: str) -> None:
     org.save(update_fields=["sector", "updated_at"])
 
 
+SIGNUP = (COMPANY, HOSPITAL)  # what the website's sign-up asks, once (schools use Google Classroom)
+
+
+def signup_choice(value) -> str:
+    """The website's answer to "What kind of organization are you?", or "" when it wasn't asked."""
+    return value if value in SIGNUP else ""
+
+
+def from_signup(org: Organization | None, user: AIDLUser, choice: str) -> None:
+    """Save the sign-up's answer. Signing in again never changes an organization that has approved a card,
+    and only an admin who looks after the policy can set it."""
+    from .slack_cards import light_admin_context
+
+    if org is None or not signup_choice(choice) or choice == of(org) or of(org) == SCHOOL:
+        return
+    if user.role == AIDLUser.Role.ADMIN and light_admin_context(user)["can_policy"] and can_change(org):
+        set_sector(org, choice)
+
+
 # ---------- jobs (hospital only) ----------
 
 def jobs(org: Organization | None) -> list[tuple[str, bool]]:

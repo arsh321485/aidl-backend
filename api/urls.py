@@ -126,7 +126,6 @@ urlpatterns = [
     path("teams/app/admin/plans/", teams_portal.plans_link, name="teams-app-plans"),
     path("teams/app/admin/coverage.csv", teams_portal.coverage, name="teams-app-coverage"),
     path("teams/app/admin/policy/", teams_programme_views.policy, name="teams-app-policy"),
-    path("teams/app/admin/edition/", teams_programme_views.edition, name="teams-app-edition"),
     path("teams/app/admin/traffic-light/", teams_programme_views.traffic, name="teams-app-traffic"),
     path("teams/app/admin/highway-code/", teams_programme_views.highway, name="teams-app-highway"),
     path("teams/app/admin/start/", teams_programme_views.start, name="teams-app-start"),

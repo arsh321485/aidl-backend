@@ -679,7 +679,7 @@ def _install_banner(org: Organization) -> str:
 
 @_admin_page
 def admin_home(request, user, org):
-    from . import editions, teams_bot
+    from . import teams_bot
 
     can = _can(user)
     return _render(request, user, org, "admin.html", tab="welcome", can=can, first=_first(user),
@@ -690,7 +690,6 @@ def admin_home(request, user, org):
                    no_home_card=bool(org.teams_team_id and not org.teams_welcome_message_id),
                    teams_app=_teams_app_notice(org), install_banner=_install_banner(org),
                    tz_known=admin_setup.state(org).get("tz_offset_min") is not None,
-                   edition=editions.of(org), can_change_edition=can["can_policy"] and editions.can_change(org),
                    pending_apps=AppRequest.objects.filter(organization_id=str(org.pk),
                                                           status=AppRequest.Status.PENDING).count(),
                    upload_allowed=aup_upload.can_upload(org), logo_allowed=org.plan in ("basic", "enterprise"))

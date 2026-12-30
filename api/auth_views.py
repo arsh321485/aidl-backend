@@ -31,7 +31,7 @@ from .microsoft_auth import (
     tenant_display_name,
 )
 from .slack_auth import build_slack_auth_url, exchange_slack_code, fetch_slack_profile, slack_configured
-from . import auth_verification, slack_client
+from . import auth_verification, editions, slack_client
 from .org_policy import PolicyAnswersError, clean_answers, policy_completed, save_answers
 from .teams_cards import org_display_name
 from .teams_channel_tabs import is_aidl_teams_landing_url
@@ -236,7 +236,9 @@ def teams_login_redirect(request):
 
 @extend_schema(
     summary="Start Microsoft / Teams login (returns auth_url)",
-    parameters=[OpenApiParameter("enroll_as", str, enum=["individual", "organization"], default="individual")],
+    parameters=[OpenApiParameter("enroll_as", str, enum=["individual", "organization"], default="individual"),
+                OpenApiParameter("sector", str, enum=["company", "hospital"],
+                                 description="Organizations: the kind chosen at sign-up")],
     responses={200: OpenApiTypes.OBJECT, 503: OpenApiTypes.OBJECT},
 )
 @api_view(["GET"])
@@ -264,7 +266,7 @@ def teams_login(request):
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    data = build_auth_url(enroll_as)
+    data = build_auth_url(enroll_as, _signup_payload(request))
     data["mode"] = "microsoft"
     data["after_login"] = {
         "open_teams": True,
@@ -390,6 +392,7 @@ def teams_callback(request):
 
         logging.getLogger(__name__).warning("ensure organization failed: %s", exc)
 
+    editions.from_signup(org, user, _signup_state(state_payload).get("sector", ""))
     _accept_pending_invitation(user)
 
     channel_url = (channel_info or {}).get("teams_url") or ""
@@ -527,6 +530,21 @@ def _slack_error_redirect(error: str, description: str = ""):
     return HttpResponseRedirect(f"{settings.AUTH_SUCCESS_REDIRECT}?{urlencode(query)}")
 
 
+def _signup_payload(request, policy_answers: dict | None = None) -> str:
+    """What the website's sign-up already asked, carried through the login in the OAuth state."""
+    kept = {"policy_answers": policy_answers, "sector": editions.signup_choice(request.query_params.get("sector"))}
+    kept = {k: v for k, v in kept.items() if v}
+    return json.dumps(kept) if kept else ""
+
+
+def _signup_state(payload: str) -> dict:
+    try:
+        data = json.loads(payload) if payload else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _already_set_up(profile: dict) -> str:
     """"" when this person may set AIDL up for their Slack workspace, else why not.
     One workspace = one organization. Once it has an admin, only its own admins may
@@ -652,7 +670,9 @@ def _setup_slack_workspace(org: Organization, user: AIDLUser, install: dict, pro
 
 @extend_schema(
     summary="Start Sign in with Slack (returns auth_url)",
-    parameters=[OpenApiParameter("enroll_as", str, enum=["individual", "organization"], default="individual")],
+    parameters=[OpenApiParameter("enroll_as", str, enum=["individual", "organization"], default="individual"),
+                OpenApiParameter("sector", str, enum=["company", "hospital"],
+                                 description="Organizations: the kind chosen at sign-up")],
     responses={200: OpenApiTypes.OBJECT, 503: ErrorDoc},
 )
 @api_view(["GET"])
@@ -662,11 +682,11 @@ def slack_login(request):
     enroll_as = _normalize_enroll_as(request.query_params.get("enroll_as"))
     # Guide 4.7: the admin isn't logged in while answering the policy
     # questions, so the answers ride along in the OAuth state.
-    payload = ""
+    answers = None
     raw_policy = request.query_params.get("policy")
     if raw_policy:
         try:
-            payload = json.dumps({"policy_answers": clean_answers(json.loads(raw_policy))})
+            answers = clean_answers(json.loads(raw_policy))
         except (ValueError, PolicyAnswersError):
             return Response({"policy": "Answer all 8 policy questions first."}, status=status.HTTP_400_BAD_REQUEST)
     if not slack_configured():
@@ -680,7 +700,7 @@ def slack_login(request):
     # Organizations install the AIDL app ("Add to Slack") so the backend can
     # create #aidl and post the Admin cards; individuals just sign in.
     if enroll_as == AIDLUser.EnrollAs.ORGANIZATION:
-        data = slack_client.build_install_url(enroll_as, payload)
+        data = slack_client.build_install_url(enroll_as, _signup_payload(request, answers))
     else:
         data = build_slack_auth_url(enroll_as)
     data["mode"] = "slack"
@@ -707,10 +727,8 @@ def slack_callback(request):
     if state_error == "state_not_found" or state_error == "state_expired":
         return _slack_error_redirect(state_error, "Sign-in session expired. Please try again.")
     enroll_as = _normalize_enroll_as(enroll_as or "individual")
-    try:
-        policy_answers = json.loads(state_payload).get("policy_answers") if state_payload else None
-    except ValueError:
-        policy_answers = None
+    signup = _signup_state(state_payload)
+    policy_answers = signup.get("policy_answers")
 
     if not slack_configured():
         return _slack_error_redirect("slack_not_configured")
@@ -741,6 +759,7 @@ def slack_callback(request):
         try:
             org = _ensure_slack_organization(user, profile)
             user.refresh_from_db()
+            editions.from_signup(org, user, signup.get("sector", ""))
             if policy_answers:
                 save_answers(org, policy_answers)
             slack_url = _setup_slack_workspace(org, user, token_result, profile)

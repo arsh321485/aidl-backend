@@ -28,25 +28,6 @@ def _is_trial(org: Organization) -> bool:
     return (org.plan or "trial") == "trial"
 
 
-# ---------- edition ----------
-
-@require_POST
-@_admin_page
-def edition(request, user, org):
-    """Company or hospital, until the first card is approved. (Schools use Google Classroom.)"""
-    back = reverse("teams-app-admin")
-    if not _can(user)["can_policy"]:
-        return _denied(request, user, org)
-    sector = request.POST.get("sector", "")
-    if sector not in (editions.COMPANY, editions.HOSPITAL):
-        return _flash(request, "Choose an edition from the list.", back)
-    try:
-        editions.set_sector(org, sector)
-    except ValueError as exc:
-        return _flash(request, str(exc), back)
-    return _flash(request, "Saved. The cards now match your organization.", back)
-
-
 # ---------- 1: the Traffic Light Check ----------
 
 _LIGHT_TEXT = {"r": ("Red: stop", "Never goes into AI", "Merger plans"),

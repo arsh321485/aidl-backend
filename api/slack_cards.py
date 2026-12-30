@@ -524,7 +524,7 @@ def _programme_context(org, data: dict) -> dict:
 
     data["team"]["policy_total"] = len(policy_cards.available(org))
     out = {"noun": editions.noun(org), "open_reports": len(problem_reports.open_reports(org)), "stages": {},
-           "edition": slack_programme.edition_block(org), "upgraded": False}
+           "upgraded": False}
     if data["setup"]["cards_done"]:
         at = list(slack_programme.stages(org, list(learners(org))).values())
         out["stages"] = {k: at.count(k) for k in slack_programme.STAGES}

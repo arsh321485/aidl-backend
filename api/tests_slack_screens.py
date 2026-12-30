@@ -398,25 +398,15 @@ class SetupTests(SlackCase):
         self.org = self.make("company", "basic")
         self.admin = self.person(self.org, "U1", "Priya Shah", ADMIN)
 
-    def test_the_edition_can_change_until_a_card_is_approved(self):
-        home = dump(admin_home.admin_home_blocks(build_admin_cards_context(self.admin), self.admin))
-        self.assertIn("Use the hospital edition", home)
-        self.press("U1", "aidl_edition", "hospital")
+    def test_slack_does_not_ask_company_or_hospital(self):
+        """The website's sign-up asks it, once (tests_signup_sector.py)."""
+        d = build_admin_cards_context(self.admin)
+        for blocks in (admin_home.admin_home_blocks(d, self.admin), slack_blocks.admin_card_blocks(d)):
+            self.assertNotIn("aidl_edition", dump(blocks))
+        self.press("U1", "aidl_edition", "hospital")                    # the button of an old message
         self.org.refresh_from_db()
-        self.assertEqual(self.org.sector, "hospital")
-        self.assertEqual(aup_store.policy_set(self.org), "hospital")
-        a = aup_store.answers(self.org)["answers"]
-        best = aup_builder.recommended_answers("hospital")
-        self.assertEqual({k: a.get(k) for k in best}, best)              # what the button's question says
-        self.press("U1", "aidl_edition", "school")                      # not one of the choices
-        self.org.refresh_from_db()
-        self.assertEqual(self.org.sector, "hospital")
-        card_approval.approve_onboarding(self.org, "highway_code", self.admin)
-        self.assertIsNone(slack_programme.edition_block(self.org))
-        self.press("U1", "aidl_edition", "company")                     # an old button explains itself
-        self.org.refresh_from_db()
-        self.assertEqual(self.org.sector, "hospital")
-        self.assertIn("already approved", dump(self.replies))
+        self.assertEqual(self.org.sector, "company")
+        self.assertIn("when you sign up on the website", dump(self.replies))
 
     def test_start_waits_for_what_only_the_company_can_fill_in(self):
         self.person(self.org, "U2", "Jordan Ellis")

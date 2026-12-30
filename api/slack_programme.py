@@ -26,21 +26,6 @@ _STAGE_OF = {"welcome": "new", "avatar": "make", "traffic_light": "rules", "high
              "licence": "wait"}
 
 
-# ---------- the edition ----------
-
-def edition_block(org: Organization) -> dict | None:
-    """Company or hospital, until the first card is approved."""
-    if editions.of(org) == editions.SCHOOL or not editions.can_change(org):
-        return None
-    hospital = editions.is_hospital(org)
-    to, name = (editions.COMPANY, "company") if hospital else (editions.HOSPITAL, "hospital")
-    what = ("*AIDL for a hospital*\nHospital policy cards, and awareness cards for each job." if hospital else
-            "*AIDL for a company*\nWork in a hospital? There is an edition with its own policy and cards for each job.")
-    return section(what, button(f"Use the {name} edition", "aidl_edition", to, confirm=confirm(
-        f"Use the {name} edition?", "Your policy answers start again from our recommendations. You can't change the "
-        "edition once you have approved a card.", "Use it")), block_id="aidl_edition")
-
-
 # ---------- Traffic Light Check ----------
 
 _ROWS = (("r", "🔴 Red: stop", "Never goes into AI", "Merger plans"),

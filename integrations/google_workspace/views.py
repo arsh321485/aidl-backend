@@ -40,6 +40,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from api import editions
 from api.microsoft_auth import consume_oauth_state_with_payload, create_oauth_state
 from api.models import AIDLUser
 from api.org_service import get_organization_for_user
@@ -98,7 +99,8 @@ def login(request):
         return JsonResponse({"error": "google_not_configured",
                              "message": "Google Workspace sign-in isn't set up on the server yet "
                                         "(GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)."}, status=503)
-    state = create_oauth_state("organization", payload=MODE)
+    sector = editions.signup_choice(request.GET.get("sector"))
+    state = create_oauth_state("organization", payload=f"{MODE}:{sector}" if sector else MODE)
     url = google_auth.auth_url(state)
     if request.GET.get("redirect") == "1":
         return HttpResponseRedirect(url)
@@ -135,6 +137,10 @@ def callback(request):
     (Not the website's /auth/callback: that page is shared by every platform,
     and this folder leaves it alone.)"""
     _enroll_as, payload, state_error = consume_oauth_state_with_payload(request.GET.get("state", ""))
+    # what the website's sign-up asked (never another platform's state)
+    sector = editions.signup_choice(payload.removeprefix(f"{MODE}:")) if payload.startswith(f"{MODE}:") else ""
+    if sector:
+        payload = MODE
     if request.GET.get("error"):
         return _error(request, "Google sign-in was cancelled.")
     if state_error or payload not in (MODE, JOIN):  # unknown, expired, reused, or another platform's state
@@ -147,6 +153,7 @@ def callback(request):
         user, org = accounts.sign_in(profile)
     except GoogleError as exc:
         return _error(request, str(exc), exc.code)
+    editions.from_signup(org, user, sector)
     logger.info("google workspace sign-in: user %s org %s (%s)", user.pk, org.pk, payload)
     if user.role == AIDLUser.Role.ADMIN:
         sent = mail.admin_center(user, org)

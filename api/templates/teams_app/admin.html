@@ -18,17 +18,6 @@
 </ol>
 {% if list.running %}<div class="row top"><a class="btn go" href="{% url 'teams-app-progress' %}">See progress</a></div>{% endif %}
 
-{% if can_change_edition %}
-<form method="post" action="{% url 'teams-app-edition' %}" class="sect">
-  {% csrf_token %}
-  <h3>What kind of organization are you?</h3>
-  <p class="muted">Each edition has its own cards. You can change this until you approve your first card.</p>
-  <div class="row top">
-    <button class="btn" name="sector" value="company"{% if edition == "company" %} disabled{% endif %}>{% if edition == "company" %}✓ {% endif %}Organization</button>
-    <button class="btn" name="sector" value="hospital"{% if edition == "hospital" %} disabled{% endif %}>{% if edition == "hospital" %}✓ {% endif %}Hospital</button>
-  </div>
-</form>
-{% endif %}
 {% endblock %}
 
 {% block below %}

@@ -474,8 +474,6 @@ def admin_home_blocks(d: dict, user: AIDLUser, *, returning: bool = True) -> lis
     `returning`: they have opened the Home tab before ("Welcome back")."""
     all_steps = steps(d)
     blocks = _overview(d, user, all_steps, returning) + [{"type": "divider"}]
-    if d.get("edition") and d.get("can_policy"):
-        blocks += [d["edition"], {"type": "divider"}]
     blocks += whats_new_blocks(d)
     blocks += _next_step(d, all_steps)
     attention = _attention(d)
