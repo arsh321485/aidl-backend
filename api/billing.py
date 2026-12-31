@@ -27,7 +27,7 @@ import json
 from django.conf import settings
 from django.utils import timezone
 
-from . import plans
+from . import editions, plans
 from .models import AIDLUser, Organization
 
 
@@ -53,7 +53,12 @@ def _save(org: Organization, data: dict) -> None:
     org.save(update_fields=["billing", "updated_at"])
 
 
-def _price(plan: str) -> str:
+SCHOOL_PLAN = "basic"  # a school has one plan, "School"; it is stored under this code
+
+
+def _price(plan: str, org: Organization | None = None) -> str:
+    if editions.is_school(org) and plan != "trial":
+        plan = "school"
     return (settings.PLAN_PRICES.get(plan) or "").strip() or "Price on request"
 
 
@@ -61,6 +66,8 @@ def _price(plan: str) -> str:
 
 def plan_label(org: Organization, plan: str) -> str:
     """The plan's name. The stored plan code stays "enterprise"; people see Advanced, everywhere (Dec 2026)."""
+    if editions.is_school(org):
+        return "No plan yet" if plan == "trial" else "School"
     return plans.PLANS[plan]["label"]
 
 
@@ -68,15 +75,16 @@ def catalog(org: Organization) -> dict:
     current = plans.plan_key(org)
     data = _load(org)
     items = []
-    for key in plans.ORDER:
+    school = editions.is_school(org)
+    for key in (SCHOOL_PLAN,) if school else plans.ORDER:
         p = plans.PLANS[key]
         items.append({
-            "key": key, "label": p["label"], "price": _price(key),
+            "key": key, "label": plan_label(org, key), "price": _price(key, org),
             "cards": plans.total_cards(key),
-            "cadence": p["cadence"], "users": p["max_users"] or "As many as you buy",
+            "cadence": plans.cadence(org) if school else p["cadence"], "users": p["max_users"] or "As many as you buy",
             "picks_topics": p["picks_topics"], "all_topics": p["all_topics"],
             "custom_schedule": bool(p.get("custom_schedule")),
-            "current": key == current, "available": plans.rank(key) >= plans.rank(current),
+            "current": key == current or (school and current != "trial"), "available": plans.rank(key) >= plans.rank(current),
         })
     return {
         "organization": org.name,
@@ -90,7 +98,7 @@ def catalog(org: Organization) -> dict:
         "pending": data.get("pending"),
         "test_mode": settings.BILLING_TEST_MODE,
         "provider": settings.BILLING_PROVIDER,
-        "payment_ready": {k: _stripe_ready(k) and not on_promo(org) for k in ("basic", "enterprise")},
+        "payment_ready": {k: _stripe_ready(k, org) and not on_promo(org) for k in ("basic", "enterprise")},
         "sales_email": settings.BILLING_SALES_EMAIL,
         "preview_cards": PREVIEW_CARDS,
         "weekdays": list(plans.WEEKDAYS),
@@ -119,7 +127,7 @@ def preview(org: Organization, plan: str, topics: list[str]) -> dict:
 
 def validate(org: Organization, plan: str, topics: list[str], schedule: dict | None, seats: int | None) -> dict:
     errors = {}
-    if plan not in plans.ORDER:
+    if plan not in plans.ORDER or (editions.is_school(org) and plan == "enterprise"):
         errors["plan"] = "Choose a plan."
     elif plans.rank(plan) < plans.rank(plans.plan_key(org)):
         errors["plan"] = "To move to a smaller plan, contact the AIDL team."
@@ -197,15 +205,16 @@ def activate(org: Organization, plan: str, topics: list[str], schedule: dict | N
     _settle(org, None)
 
 
-def _stripe_ready(plan: str) -> bool:
+def _stripe_ready(plan: str, org: Organization | None = None) -> bool:
+    """The connected Stripe prices are the company plans': a school is never sent to them, or it would pay the wrong price."""
     from . import stripe_billing
 
-    return settings.BILLING_PROVIDER == "stripe" and stripe_billing.ready(plan)
+    return not editions.is_school(org) and settings.BILLING_PROVIDER == "stripe" and stripe_billing.ready(plan)
 
 
 def create_checkout(org: Organization, request_data: dict, by: AIDLUser) -> str:
     """The payment provider's checkout URL (activated later by its webhook)."""
-    if settings.BILLING_PROVIDER == "stripe" and _stripe_ready(request_data["plan"]):
+    if settings.BILLING_PROVIDER == "stripe" and _stripe_ready(request_data["plan"], org):
         from . import stripe_billing
 
         return stripe_billing.create_checkout_session(org, by, request_data)

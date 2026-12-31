@@ -111,8 +111,8 @@ class WhichSetTests(TestCase):
         company, hospital = make_org(plan="basic"), make_org(plan="basic", sector="hospital")
         school = make_org(plan="basic", sector="school")
         self.assertEqual([aup_store.policy_set(o) for o in (None, company, hospital, school)],
-                         [b.FINAL, b.FINAL, b.HOSPITAL, b.AI])
-        self.assertEqual([aup_store.point_count(o) for o in (company, hospital, school)], [13, 15, 14])
+                         [b.FINAL, b.FINAL, b.HOSPITAL, b.SCHOOL])
+        self.assertEqual([aup_store.point_count(o) for o in (company, hospital, school)], [13, 15, 16])
         self.assertEqual([pc.free_topics(o) for o in (company, hospital, school)], [(4, 7), (4, 5), (5, 8)])
         self.assertEqual(pc.topics(hospital), list(range(1, 16)))
         self.assertEqual((pc.short(company, 13), pc.short(company, 14), pc.icon(company, 14)),

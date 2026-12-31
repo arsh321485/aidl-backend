@@ -311,6 +311,7 @@ PLAN_PRICES = {
     "trial": os.getenv("PLAN_PRICE_TRIAL", "Free"),
     "basic": os.getenv("PLAN_PRICE_BASIC", "$6 per user / year"),
     "enterprise": os.getenv("PLAN_PRICE_ENTERPRISE", "$12 per user / year"),
+    "school": os.getenv("PLAN_PRICE_SCHOOL", "$2 per student or teacher / year"),
 }
 AUTH_CAPTCHA = os.getenv("AUTH_CAPTCHA", "True").lower() in ("1", "true", "yes")
 AUTH_EMAIL_OTP = os.getenv("AUTH_EMAIL_OTP", "True").lower() in ("1", "true", "yes")

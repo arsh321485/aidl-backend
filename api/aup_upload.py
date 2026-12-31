@@ -72,7 +72,7 @@ def cards_set(cards: list[dict]) -> str:
     """The question set an upload's cards were written for, from their titles. The organization may have moved
     to another set in between, and the cards must keep the topics they were written for."""
     have = {c["no"]: c["title"] for c in cards}
-    for name in (aup_builder.FINAL, aup_builder.HOSPITAL):
+    for name in (aup_builder.FINAL, aup_builder.HOSPITAL, aup_builder.SCHOOL):
         if have and have.items() <= {p["no"]: p["title"] for p in point_titles(name)}.items():
             return name
     ai = {p["no"]: p["title"] for p in point_titles(aup_builder.AI)}

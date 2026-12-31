@@ -6,7 +6,8 @@
 A step's button says "Open" until the step is done, then "View". Cards open on top of the first card.
 
 It opens for the organization's edition (api.editions, chosen at sign-up). A hospital also has a job and a shift for
-each person, cards for each job, a card time for each shift, and licences by staff group.
+each person, cards for each job, a card time for each shift, and licences by staff group. A school has the same, and its
+own details and Students cards (addon_school.py).
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from . import progress
 from .models import WorkspaceInvite
 
 VIEWS = {"policy", "team", "start", "progress", "cards", "plan"}
+SCHOOL_VIEWS = {"school", "students"}
 TEAM_ROWS = 40  # people listed in the side panel (the CSV has everyone)
 PROGRESS_ROWS = 20  # Progress has more on it, and a card takes 100 rows
 DEPARTMENT_ROWS = 10
@@ -33,6 +35,10 @@ LATEST = 3
 
 def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
+
+
+def views(org: Organization) -> set[str]:
+    return VIEWS | SCHOOL_VIEWS if editions.is_school(org) else VIEWS
 
 
 def _open(name: str, text: str = "Open") -> dict:
@@ -53,14 +59,14 @@ def _policy_step(org: Organization) -> tuple[str, bool]:
         up = aup_upload.latest(org)
         if up is not None and up.status == AupUpload.Status.READY:
             return "Your policy file is ready. Check the cards", False
-    return f"{done} of {len(topics)} cards approved{' on the Trial' if trial.is_trial(org) else ''}", done > 0
+    return f"{done} of {len(topics)} cards approved{' on the Trial' if trial.is_trial(org) and not editions.is_school(org) else ''}", done > 0
 
 
 def _without_job(org: Organization) -> int:
-    """A hospital's people who joined but have no job yet: they get the general cards."""
+    """A hospital's or school's people who joined but have no job yet: they get the general cards."""
     from api.licensing import learners
 
-    return learners(org).filter(job="").count() if editions.is_hospital(org) else 0
+    return learners(org).filter(job="").count() if editions.has_jobs(org) else 0
 
 
 def _steps(org: Organization, t: dict, people: int) -> list[dict]:
@@ -70,6 +76,11 @@ def _steps(org: Organization, t: dict, people: int) -> list[dict]:
         steps.append((ui._esc(c["label"]), f"Approved{' by ' + ui._esc(c['by']) if c.get('by') else ''}" if done
                       else "Read the card and approve it", done,
                       ui._button("View" if done else "Open", "card_preview", item=c["item"])))
+    if editions.is_school(org):
+        from . import addon_school
+
+        text, done = addon_school.line(org)
+        steps.append(("🏫 School details", ui._esc(text), done, _open("school", "View" if done else "Open")))
     text, done = _policy_step(org)
     steps.append(("📄 Your AI policy", text, done, _open("policy", "View" if done else "Open")))
     jobless = _without_job(org)
@@ -143,8 +154,10 @@ def home_card(user: AIDLUser, org: Organization, notice: str = "", extra: list |
         ui._section(ui._listed(rows), ("✅ " if all(s[2] for s in steps) else "") + "Get your team started"),
         ui._section(ui._listed([
             ui._item("📊 Progress", "Who has done what", button=_open("progress")),
-            ui._item("🗂️ Cards", "Cards for each job and shift" if editions.is_hospital(org) else
+            ui._item("🗂️ Cards", "Cards for each job and shift" if editions.has_jobs(org) else
                      "Card days and the library", button=_open("cards")),
+            *([ui._item("🎓 Students", "They drive in Google Classroom", button=_open("students"))]
+              if editions.is_school(org) else []),
             ui._item("💳 Your plan", ui._esc(plan or f"{ui.plan_label(org)} plan"), button=_open("plan")),
         ]), "Manage"),
         ui._section(_latest(org), "Latest"),
@@ -154,9 +167,14 @@ def home_card(user: AIDLUser, org: Organization, notice: str = "", extra: list |
 
 # ---------- the cards it opens ----------
 
-def view(name: str, user: AIDLUser, org: Organization, notice: str = "", stage: str = "") -> dict:
+def view(name: str, user: AIDLUser, org: Organization, notice: str = "", stage: str = "", typed: dict | None = None) -> dict:
     if name == "progress":
         title, sections = _progress(user, org, stage)
+    elif name in SCHOOL_VIEWS:
+        from . import addon_school
+
+        title, sections = (("School details", addon_school.details(user, org, typed)) if name == "school" else
+                           ("Students", addon_school.students(user, org)))
     else:
         title, sections = {"policy": _policy, "team": _team, "start": _start, "cards": _cards,
                            "plan": _plan}[name](user, org)
@@ -183,7 +201,7 @@ def _plan(user, org):
 
 
 def _people(team: list[dict], remind: bool, limit: int = TEAM_ROWS, places: dict | None = None,
-            hospital: bool = False) -> list[dict]:
+            by_job: bool = False) -> list[dict]:
     """`places` {row key: where they work}: each person's, with Edit (the Team card)."""
     rows = []
     for r in team[:limit]:
@@ -192,12 +210,12 @@ def _people(team: list[dict], remind: bool, limit: int = TEAM_ROWS, places: dict
         color = ui.MUTED if invited else {"ok": ui.GREEN, "go": ui.BLUE, "bad": ui.RED}.get(r["tone"], ui.AMBER)
         place = ui._esc((places or {}).get(r["key"], ""))
         email = ui._esc(r["email"]) if r["name"] != r["email"] else ""
-        # A hospital's job, department and shift go in the text, which wraps: Gmail cuts a long top label off.
-        name = f"{icon} {ui._esc(r['name'])}" + (f"</b><br>{place}<b>" if hospital and place else "")
+        # A hospital's or school's job, department and shift go in the text, which wraps: Gmail cuts a long top label off.
+        name = f"{icon} {ui._esc(r['name'])}" + (f"</b><br>{place}<b>" if by_job and place else "")
         rows.append(ui._item(name, ui._esc(r["status"]), color,
                              ui._button("Remind", "remind", who=r["key"]) if remind and r["can_remind"] else
                              ui._button("Edit", "person_open", who=r["key"]) if r["key"] in (places or {}) else None,
-                             top=email if hospital else ", ".join(x for x in (email, place) if x)))
+                             top=email if by_job else ", ".join(x for x in (email, place) if x)))
     rows = ui._listed(rows)
     if len(team) > limit:
         rows.append(ui._muted(f"…and {len(team) - limit} more."))
@@ -253,7 +271,7 @@ def _choice(name: str, label: str, options: list[tuple[str, str]], now: str) -> 
 
 
 def person_card(org: Organization, key: str, notice: str = "") -> dict | None:
-    """Team → Edit: where this person works (a hospital: also their job and shift). None when they aren't in the team any more."""
+    """Team → Edit: where this person works (a hospital or school: also their job and shift). None when they aren't in the team any more."""
     from api import programme
 
     person = progress.member(org, key)
@@ -262,16 +280,16 @@ def person_card(org: Organization, key: str, notice: str = "") -> dict | None:
     names = programme.departments(org)
     if person.department and person.department not in names:
         names.insert(0, person.department)
-    hospital = editions.is_hospital(org)
+    by_job = editions.has_jobs(org)
     jobs = [("No job yet", "")] + [(j, j) for j, _clinical in editions.jobs(org)]
     shifts = [(f"{label}, cards at {when} UTC", key) for key, label, when in programme.shifts(org)]
     return ui._card(ui._esc(person.full_name or person.email), f"{org.name} · Your team", [ui._section([
         ui._muted(ui._esc(person.email)),
-        _choice("job", "Job", jobs, person.job) if hospital else None,
-        ui._muted("The job decides which cards they get and which policy points they read first.") if hospital else None,
+        _choice("job", "Job", jobs, person.job) if by_job else None,
+        ui._muted("The job decides which cards they get and which policy points they read first.") if by_job else None,
         _choice("department", "Department", [("No department", "")] + [(d, d) for d in names], person.department),
         ui._muted("Progress shows the valid licences in each department."),
-        _choice("shift", "Shift", shifts, person.shift or "d") if hospital else None,
+        _choice("shift", "Shift", shifts, programme.shift_of(org, person)) if by_job else None,
         ui._buttons(ui._button("Save", "person_save", who=key, filled=True),
                     ui._button("← Back", "open", v="team", back=1)),
     ])], notice)
@@ -281,7 +299,7 @@ def _team(user, org):
     from api.licensing import learners
 
     team = progress.rows(org)
-    noun, hospital = editions.noun(org), editions.is_hospital(org)
+    noun, by_job = editions.noun(org), editions.has_jobs(org)
     places = {f"u:{p.pk}": progress.place(org, p) for p in learners(org)}
     jobless = _without_job(org)
     domain = user.email.rsplit("@", 1)[-1] if "@" in user.email else ""
@@ -301,7 +319,7 @@ def _team(user, org):
         ui._row(f'<font color="{ui.MUTED}">Need someone without an @{ui._esc(domain)} address?</font>',
                 button=ui._button("Add from outside", "outside_open")),
     ]
-    people = _people(team, remind=False, places=places, hospital=hospital) or [
+    people = _people(team, remind=False, places=places, by_job=by_job) or [
         ui._muted("Nobody added yet. Invite your colleagues above.")]
     if jobless:
         people.insert(0, ui._text(f"⚠️ <b>{_count(jobless, 'person has', 'people have')} no job yet.</b> Press Edit and choose "
@@ -319,9 +337,22 @@ def _start(user, org):
             ui._muted("New people get their Welcome card when they join."),
             ui._buttons(_open("progress", "See progress"))])]
     text, has_policy = _policy_step(org)
-    ready = bool(t["ready"] and has_policy and team)
+    from . import ops
+
+    waiting = ops.before_start(org)
+    ready = bool(t["ready"] and has_policy and team and not waiting)
     rows = [ui._item(ui._esc(c["label"]), "✅ Approved" if c["status"] == "approved" else "Not approved yet",
                      ui.GREEN if c["status"] == "approved" else ui.AMBER) for c in t["onboarding"]]
+    if editions.is_school(org):
+        from api import trial
+
+        from . import addon_school
+
+        text_, done = addon_school.line(org)
+        ordered = not trial.is_trial(org)
+        rows += [ui._item("🏫 School details", f"✅ {ui._esc(text_)}" if done else ui._esc(text_), ui.GREEN if done else ui.AMBER),
+                 ui._item("💳 The School plan", "✅ Active" if ordered else "Order it to start", ui.GREEN if ordered else ui.AMBER,
+                          None if ordered else _open("plan"))]
     rows.append(ui._item("📄 Your AI policy", f"✅ {text}" if has_policy else text,
                          ui.GREEN if has_policy else ui.MUTED))
     rows.append(ui._item("👥 Your team", f"✅ {_count(len(team), 'person', 'people')} added" if team
@@ -331,5 +362,6 @@ def _start(user, org):
         ui._section([
             ui._muted("When you start, everyone in your team gets their Welcome card and creates a provisional "
                       "licence with their own avatar. It becomes valid once they've finished every card." if ready else
+                      "The programme can start once everything above is done." if editions.is_school(org) else
                       "The programme can start once the first four steps are done."),
             ui._buttons(ui._button("Start the programme", "start", filled=True, disabled=not ready))])]

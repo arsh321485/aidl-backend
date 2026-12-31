@@ -1,0 +1,5538 @@
+{
+ "topics": [
+  {
+   "code": "S01",
+   "title": "AI Basics for School Staff",
+   "covers": "",
+   "rating": "",
+   "icon": "chip"
+  },
+  {
+   "code": "S02",
+   "title": "Student Data & Privacy",
+   "covers": "",
+   "rating": "",
+   "icon": "lock"
+  },
+  {
+   "code": "S03",
+   "title": "Safeguarding & Student Safety",
+   "covers": "",
+   "rating": "",
+   "icon": "shield"
+  },
+  {
+   "code": "S04",
+   "title": "Assessment, Grading & Feedback",
+   "covers": "",
+   "rating": "",
+   "icon": "gauge"
+  },
+  {
+   "code": "S05",
+   "title": "Academic Honesty",
+   "covers": "",
+   "rating": "",
+   "icon": "sign"
+  },
+  {
+   "code": "S06",
+   "title": "Lesson Planning & Resources",
+   "covers": "",
+   "rating": "",
+   "icon": "book"
+  },
+  {
+   "code": "S07",
+   "title": "Teaching Students About AI",
+   "covers": "",
+   "rating": "",
+   "icon": "bulb"
+  },
+  {
+   "code": "S08",
+   "title": "Special Needs & Inclusion",
+   "covers": "",
+   "rating": "",
+   "icon": "people"
+  },
+  {
+   "code": "S09",
+   "title": "Fairness & Bias",
+   "covers": "",
+   "rating": "",
+   "icon": "scales"
+  },
+  {
+   "code": "S10",
+   "title": "Approved Tools & Shadow AI",
+   "covers": "",
+   "rating": "",
+   "icon": "check"
+  },
+  {
+   "code": "S11",
+   "title": "Cybersecurity & Scams",
+   "covers": "",
+   "rating": "",
+   "icon": "alert"
+  },
+  {
+   "code": "S12",
+   "title": "Families & Communication",
+   "covers": "",
+   "rating": "",
+   "icon": "mail"
+  },
+  {
+   "code": "S13",
+   "title": "Reports, Records & Law",
+   "covers": "",
+   "rating": "",
+   "icon": "doc"
+  },
+  {
+   "code": "S14",
+   "title": "Reporting Problems",
+   "covers": "",
+   "rating": "",
+   "icon": "bell"
+  },
+  {
+   "code": "S15",
+   "title": "School Office, Admissions & Finance",
+   "covers": "",
+   "rating": "",
+   "icon": "building"
+  },
+  {
+   "code": "S16",
+   "title": "Leadership, Agents & Governance",
+   "covers": "",
+   "rating": "",
+   "icon": "gear"
+  },
+  {
+   "code": "S17",
+   "title": "Working Around Students",
+   "covers": "",
+   "rating": "",
+   "icon": "box"
+  },
+  {
+   "code": "S18",
+   "title": "Health Room",
+   "covers": "",
+   "rating": "",
+   "icon": "help"
+  },
+  {
+   "code": "S19",
+   "title": "Leading Safeguarding",
+   "covers": "",
+   "rating": "",
+   "icon": "shield"
+  },
+  {
+   "code": "S20",
+   "title": "Buildings & Cleaning",
+   "covers": "",
+   "rating": "",
+   "icon": "home"
+  },
+  {
+   "code": "S21",
+   "title": "Transport",
+   "covers": "",
+   "rating": "",
+   "icon": "map"
+  },
+  {
+   "code": "S22",
+   "title": "Kitchen",
+   "covers": "",
+   "rating": "",
+   "icon": "box"
+  },
+  {
+   "code": "S23",
+   "title": "School IT",
+   "covers": "",
+   "rating": "",
+   "icon": "gear"
+  },
+  {
+   "code": "S24",
+   "title": "School Finance",
+   "covers": "",
+   "rating": "",
+   "icon": "money"
+  },
+  {
+   "code": "S25",
+   "title": "Counselling",
+   "covers": "",
+   "rating": "",
+   "icon": "chat"
+  },
+  {
+   "code": "S26",
+   "title": "Library",
+   "covers": "",
+   "rating": "",
+   "icon": "book"
+  },
+  {
+   "code": "S27",
+   "title": "Day Cover",
+   "covers": "",
+   "rating": "",
+   "icon": "clock"
+  },
+  {
+   "code": "S28",
+   "title": "Governors & Board",
+   "covers": "",
+   "rating": "",
+   "icon": "scales"
+  },
+  {
+   "code": "S29",
+   "title": "Lab & Workshop",
+   "covers": "",
+   "rating": "",
+   "icon": "check"
+  },
+  {
+   "code": "S30",
+   "title": "Exams Office",
+   "covers": "",
+   "rating": "",
+   "icon": "list"
+  },
+  {
+   "code": "S31",
+   "title": "Playground & After School",
+   "covers": "",
+   "rating": "",
+   "icon": "people"
+  },
+  {
+   "code": "S32",
+   "title": "Sport & Coaching",
+   "covers": "",
+   "rating": "",
+   "icon": "flag"
+  },
+  {
+   "code": "S33",
+   "title": "Attendance & Data",
+   "covers": "",
+   "rating": "",
+   "icon": "chart"
+  },
+  {
+   "code": "S34",
+   "title": "People & Hiring",
+   "covers": "",
+   "rating": "",
+   "icon": "people"
+  }
+ ],
+ "cards": [
+  {
+   "no": "S001",
+   "title": "Traffic Light Check",
+   "type": "Decision Aid",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "Before you give anything to AI, check the lights.",
+   "message": "Red: a worry about a child, a password or a private record. It never goes into AI. Amber: a student could be identified. Use only a tool approved for student data, and check the answer. Green: public information with no student in it.",
+   "action": "Do this: say the colour before you type. If you are not sure, treat it as red.",
+   "local_link": false
+  },
+  {
+   "no": "S002",
+   "title": "What AI Does and Does Not Know",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "AI predicts likely words. It has not met your class.",
+   "message": "It does not know who was absent, who is upset or what you taught last week. It fills the gaps with what usually comes next.",
+   "action": "Do this: ask yourself what the tool cannot see before you use its answer.",
+   "local_link": false
+  },
+  {
+   "no": "S003",
+   "title": "Fluent Is Not the Same as Correct",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "A wrong answer from AI reads exactly like a right one.",
+   "message": "AI can invent dates, quotes, books and sums in a calm, confident voice. Tidy layout proves nothing.",
+   "action": "Do this: check facts in a source you trust before they reach a student.",
+   "local_link": false
+  },
+  {
+   "no": "S004",
+   "title": "When Not to Use AI",
+   "type": "Decision Aid",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "Some moments need a person and nothing else.",
+   "message": "A worried child, an angry parent or an emergency needs you, not a tool. AI cannot hear a tone of voice or notice a bruise.",
+   "action": "Do this: put the screen down and follow the school's usual steps.",
+   "local_link": false
+  },
+  {
+   "no": "S005",
+   "title": "A Good Prompt for School Work",
+   "type": "Worked Examples",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "Say who it is for, what you want and how long.",
+   "message": "Give the age group, the topic, the reading level and the format. You never need a real name to get a good answer.",
+   "action": "Do this: write the age and topic, not the student.",
+   "local_link": false
+  },
+  {
+   "no": "S006",
+   "title": "Ask for the Working",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "An answer with steps is easier to check.",
+   "message": "When AI shows how it got a result, you can spot where it went wrong. This matters most in maths, science and dates.",
+   "action": "Do this: ask for the steps, then work through one yourself.",
+   "local_link": false
+  },
+  {
+   "no": "S007",
+   "title": "The Same Question, Two Answers",
+   "type": "Drill",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "Ask twice and you may get two different replies.",
+   "message": "AI does not look things up the same way each time. If two answers disagree, at least one is wrong.",
+   "action": "Do this: check with a textbook or a colleague, not a third try.",
+   "local_link": false
+  },
+  {
+   "no": "S008",
+   "title": "AI Hides in Tools You Know",
+   "type": "Field Guide",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "You may be using AI without opening an AI tool.",
+   "message": "Email, slides, video calls and learning platforms now have AI built in. The same school rules apply to all of them.",
+   "action": "Do this: look for new AI buttons and check they are approved.",
+   "local_link": false
+  },
+  {
+   "no": "S009",
+   "title": "Save Time on the Right Things",
+   "type": "Decision Aid",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "Let AI do the first draft, not the thinking.",
+   "message": "Rewording, quiz questions and letter templates are good uses. Knowing your students is not a task to hand over.",
+   "action": "Do this: pick one routine task and keep the judgement for yourself.",
+   "local_link": false
+  },
+  {
+   "no": "S010",
+   "title": "Old Information",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "AI may not know about this year's changes.",
+   "message": "Course content, exam rules and laws change. An AI answer may be based on an old version.",
+   "action": "Do this: check the date and the official document.",
+   "local_link": false
+  },
+  {
+   "no": "S011",
+   "title": "Pictures Made by AI",
+   "type": "Gate Briefing",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "A generated picture can teach the wrong thing.",
+   "message": "Maps, diagrams, clocks and body parts often come out wrong. Students remember what they see.",
+   "action": "Do this: check every label and detail before you show it.",
+   "local_link": false
+  },
+  {
+   "no": "S012",
+   "title": "You Are the Expert",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "You know this class. The tool does not.",
+   "message": "If an answer feels wrong for your students, it probably is. Your experience is evidence too.",
+   "action": "Do this: trust your doubt, then check.",
+   "local_link": false
+  },
+  {
+   "no": "S013",
+   "title": "Say It Is AI",
+   "type": "Micro-Lesson",
+   "category": "AI Basics for School Staff",
+   "code": "S01",
+   "rating": "",
+   "hook": "Honesty about AI is good teaching.",
+   "message": "When you tell students that AI helped with a worksheet, you show them how to use it openly.",
+   "action": "Do this: add a short note when AI did a large part of the work.",
+   "local_link": false
+  },
+  {
+   "no": "S014",
+   "title": "Many Ways to Name a Student",
+   "type": "Gate Briefing",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "Taking out the name is not enough.",
+   "message": "A class, a date, a condition or one unusual event can point to one child. In a small school, two details may be enough.",
+   "action": "Do this: if a colleague could guess who it is, leave it out.",
+   "local_link": false
+  },
+  {
+   "no": "S015",
+   "title": "Class Lists and Registers",
+   "type": "Gate Briefing",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "One file can expose a whole class.",
+   "message": "A list holds names, birthdays and sometimes health or family notes. A public tool may keep it.",
+   "action": "Do this: never upload a class list to a tool that is not approved for it.",
+   "local_link": false
+  },
+  {
+   "no": "S016",
+   "title": "Student Work Belongs to the Student",
+   "type": "Policy",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "An essay can say more than you expect.",
+   "message": "Work can hold a name, a family story or a secret. It also belongs to the person who wrote it.",
+   "action": "Do this: use only an approved tool, and check that it does not train on student work.",
+   "local_link": false
+  },
+  {
+   "no": "S017",
+   "title": "Photos of Students",
+   "type": "Gate Briefing",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "A photo is personal data with a face.",
+   "message": "AI tools can copy, change or store it. Permission for the school website is not permission for an AI tool.",
+   "action": "Do this: never upload a student's photo to a tool that is not approved.",
+   "local_link": false
+  },
+  {
+   "no": "S018",
+   "title": "Health and Learning Notes",
+   "type": "Gate Briefing",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "The most sensitive notes need the most care.",
+   "message": "Support plans, medical notes and assessments can follow a child for years if they leak.",
+   "action": "Do this: keep them in the school's own system.",
+   "local_link": false
+  },
+  {
+   "no": "S019",
+   "title": "Grades Are Private Too",
+   "type": "Micro-Lesson",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "A list of marks is a list of people.",
+   "message": "Marks with names or student numbers show who is struggling. They should not go into a public tool.",
+   "action": "Do this: remove names and numbers first, and use an approved tool.",
+   "local_link": false
+  },
+  {
+   "no": "S020",
+   "title": "Voices in the Classroom",
+   "type": "Decision Aid",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "A recording catches every child in the room.",
+   "message": "AI note-takers and lesson recorders pick up names, accents and private chat. The rules on consent differ by country.",
+   "action": "Do this: record only with an approved tool and the school's permission.",
+   "local_link": false
+  },
+  {
+   "no": "S021",
+   "title": "Screenshots Tell Tales",
+   "type": "Checklist",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "Look at the edges of the picture.",
+   "message": "A screenshot can show tabs, names, messages and faces that you did not mean to share.",
+   "action": "Do this: crop it, then look again before you upload.",
+   "local_link": false
+  },
+  {
+   "no": "S022",
+   "title": "Family Details",
+   "type": "Gate Briefing",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "Home life stays out of AI.",
+   "message": "Custody, addresses, money problems and immigration worries can put a family at risk if they leak.",
+   "action": "Do this: share them only with staff who need to know.",
+   "local_link": false
+  },
+  {
+   "no": "S023",
+   "title": "Less Is Safer",
+   "type": "Micro-Lesson",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "The safest data is the data you never typed.",
+   "message": "AI rarely needs a name, a date of birth or a school. Most tasks work with \"a student aged 12\".",
+   "action": "Do this: type only what the task needs.",
+   "local_link": false
+  },
+  {
+   "no": "S024",
+   "title": "Look Only at Your Own Students",
+   "type": "Policy",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "Access is not permission.",
+   "message": "A search tool may let you find any record in the school. Looking without a reason breaks a child's trust.",
+   "action": "Do this: open records only for students you work with.",
+   "local_link": false
+  },
+  {
+   "no": "S025",
+   "title": "Shared Drives and AI",
+   "type": "Checklist",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "AI can only leak what it can reach.",
+   "message": "Connecting a drive may open years of reports and support plans to a tool.",
+   "action": "Do this: check every folder before you connect one.",
+   "local_link": false
+  },
+  {
+   "no": "S026",
+   "title": "Old Files, Old Risks",
+   "type": "Checklist",
+   "category": "Student Data & Privacy",
+   "code": "S02",
+   "rating": "",
+   "hook": "Last year's class still needs protecting.",
+   "message": "Old chats, exports and downloads keep names long after you need them.",
+   "action": "Do this: clear out files and chats at the end of each term.",
+   "local_link": false
+  },
+  {
+   "no": "S027",
+   "title": "Tell a Person, Not a Tool",
+   "type": "Gate Briefing",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "A worry about a child goes to a person, straight away.",
+   "message": "Never ask AI if a sign of harm is serious. It can miss it, and it is not a safe place for the details.",
+   "action": "Do this: tell the safeguarding lead now. If a child is in danger, call for emergency help.",
+   "local_link": false
+  },
+  {
+   "no": "S028",
+   "title": "When a Student Tells You Something",
+   "type": "Decision Aid",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "Listen first. The screen can wait.",
+   "message": "Do not record it with an AI tool or type it into one. Do not promise to keep it secret.",
+   "action": "Do this: write their own words by hand or in the school's system, and tell the safeguarding lead.",
+   "local_link": false
+  },
+  {
+   "no": "S029",
+   "title": "Fake Images of Students",
+   "type": "Gate Briefing",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "A fake image does real harm.",
+   "message": "AI can put a student's face on another body. Making or sharing a sexual image of a child is a serious crime in many countries, even if it is fake.",
+   "action": "Do this: do not look at it, copy it or send it on. Tell the safeguarding lead now.",
+   "local_link": false
+  },
+  {
+   "no": "S030",
+   "title": "AI Friends",
+   "type": "Micro-Lesson",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "Some students talk to a chatbot more than to people.",
+   "message": "AI companions can feel kind, but they can give harmful advice and keep a child away from real help.",
+   "action": "Do this: notice who is withdrawn, ask how they are, and pass on any worry.",
+   "local_link": false
+  },
+  {
+   "no": "S031",
+   "title": "Do Not Investigate",
+   "type": "Policy",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "Your job is to notice and to pass it on.",
+   "message": "Asking an AI tool to search a student's messages or guess what happened can harm the child and the case.",
+   "action": "Do this: report what you saw and heard. Let trained people ask the questions.",
+   "local_link": false
+  },
+  {
+   "no": "S032",
+   "title": "AI Alerts About Students",
+   "type": "Decision Aid",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "An alert is a reason to look, not a verdict.",
+   "message": "Monitoring tools flag harmless words and miss real distress. A quiet system does not mean a safe child.",
+   "action": "Do this: treat each alert as a prompt for a person to check, the same day.",
+   "local_link": false
+  },
+  {
+   "no": "S033",
+   "title": "Signs of Online Harm",
+   "type": "Field Guide",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "The harm may start on a phone and show up in class.",
+   "message": "Scams, blackmail and fake profiles now use AI voices and pictures. A student may be too ashamed to say so.",
+   "action": "Do this: stay calm, tell them it is not their fault, and tell the safeguarding lead.",
+   "local_link": false
+  },
+  {
+   "no": "S034",
+   "title": "If a Student Seems at Risk",
+   "type": "Gate Briefing",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "Never leave this to a chatbot.",
+   "message": "If a student talks about hurting themselves, AI cannot keep them safe.",
+   "action": "Do this: stay with them, get help straight away and follow the school's emergency steps.",
+   "local_link": false
+  },
+  {
+   "no": "S035",
+   "title": "Safe Search Is Not Enough",
+   "type": "Micro-Lesson",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "A filter blocks pages. AI writes new ones.",
+   "message": "A chatbot can produce something harmful that no filter has seen before.",
+   "action": "Do this: use only student tools the school has approved, and stay in the room.",
+   "local_link": false
+  },
+  {
+   "no": "S036",
+   "title": "Meeting Strangers Through AI",
+   "type": "Micro-Lesson",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "A friendly voice online may not be a child.",
+   "message": "AI can fake an age, a face and a voice in a live chat.",
+   "action": "Do this: remind students never to meet or send pictures to someone they know only online.",
+   "local_link": false
+  },
+  {
+   "no": "S037",
+   "title": "Keep Notes in the Right Place",
+   "type": "Checklist",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "A safeguarding note has one home.",
+   "message": "It should not sit in a chat tool, an email draft or an AI summary.",
+   "action": "Do this: use the school's safeguarding system and nothing else.",
+   "local_link": false
+  },
+  {
+   "no": "S038",
+   "title": "When Staff Are the Target",
+   "type": "Gate Briefing",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "Students can make fakes of teachers too.",
+   "message": "A fake clip of a member of staff can spread in minutes. You are not to blame.",
+   "action": "Do this: save the link, do not share it, and tell your manager and the safeguarding lead.",
+   "local_link": false
+  },
+  {
+   "no": "S039",
+   "title": "Safety Before Rules",
+   "type": "Micro-Lesson",
+   "category": "Safeguarding & Student Safety",
+   "code": "S03",
+   "rating": "",
+   "hook": "A child who broke a rule may still need help.",
+   "message": "A student caught with a harmful AI image or chat may be a victim as well.",
+   "action": "Do this: think about their safety first and discipline second.",
+   "local_link": false
+  },
+  {
+   "no": "S040",
+   "title": "You Give the Grade",
+   "type": "Policy",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "AI can suggest. You decide.",
+   "message": "A grade can change a student's path. The person who signs it must be able to explain it.",
+   "action": "Do this: read the work yourself before you give any mark.",
+   "local_link": false
+  },
+  {
+   "no": "S041",
+   "title": "Draft Feedback, Your Voice",
+   "type": "Worked Examples",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "Let AI help with the wording, not the opinion.",
+   "message": "Write your own two or three points first. AI can make them clearer, but it does not know what this student tried to do.",
+   "action": "Do this: write your points, then ask for clearer words.",
+   "local_link": false
+  },
+  {
+   "no": "S042",
+   "title": "Two Papers, Two Marks",
+   "type": "Drill",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "The same essay can get a different score tomorrow.",
+   "message": "AI marking can shift with small changes in layout or wording. That is not fair to students.",
+   "action": "Do this: compare AI suggestions with your own marks on a sample first.",
+   "local_link": false
+  },
+  {
+   "no": "S043",
+   "title": "Handwriting and AI",
+   "type": "Micro-Lesson",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "A tool that cannot read it may still mark it.",
+   "message": "AI can misread handwriting, drawings and working, and then mark the wrong answer.",
+   "action": "Do this: check the original page, not only the typed copy.",
+   "local_link": false
+  },
+  {
+   "no": "S044",
+   "title": "High Stakes, Human Hands",
+   "type": "Gate Briefing",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "Some marks are too important to test a tool on.",
+   "message": "Exams, final grades and entry decisions need the rules of your exam body. Many limit or ban AI marking.",
+   "action": "Do this: check the exam rules before you use AI at all.",
+   "local_link": false
+  },
+  {
+   "no": "S045",
+   "title": "The Bias in the Margin",
+   "type": "Micro-Lesson",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "AI may prefer one way of writing.",
+   "message": "Students who write in a second language or a local style can get lower scores for good ideas.",
+   "action": "Do this: ask yourself: is it the idea or the style that lost the mark?",
+   "local_link": false
+  },
+  {
+   "no": "S046",
+   "title": "Good Questions From AI",
+   "type": "Worked Examples",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "Ask for ten questions and keep the best three.",
+   "message": "AI is useful for quiz ideas, but it can write two right answers or none.",
+   "action": "Do this: answer every question yourself before you use it.",
+   "local_link": false
+  },
+  {
+   "no": "S047",
+   "title": "Mark Schemes",
+   "type": "Checklist",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "A mark scheme from AI needs a test run.",
+   "message": "It can miss good answers that a real student would give.",
+   "action": "Do this: try it on three real answers with the names removed.",
+   "local_link": false
+  },
+  {
+   "no": "S048",
+   "title": "Predicting Results",
+   "type": "Decision Aid",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "A prediction can become a label.",
+   "message": "Tools that forecast grades look at the past. Students change, and low forecasts can lower hopes.",
+   "action": "Do this: use a forecast to offer help, never to limit a chance.",
+   "local_link": false
+  },
+  {
+   "no": "S049",
+   "title": "Tell Students How You Mark",
+   "type": "Micro-Lesson",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "Students deserve to know who read their work.",
+   "message": "If AI helped with feedback, say so. It builds trust and shows honest use.",
+   "action": "Do this: tell the class what AI did and what you did.",
+   "local_link": false
+  },
+  {
+   "no": "S050",
+   "title": "Feedback That Fits",
+   "type": "Micro-Lesson",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "General praise teaches nothing.",
+   "message": "AI often writes kind, empty comments. One clear next step helps more than a full page.",
+   "action": "Do this: cut the comment down to one thing to keep and one thing to change.",
+   "local_link": false
+  },
+  {
+   "no": "S051",
+   "title": "When a Student Questions a Mark",
+   "type": "Decision Aid",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "\"The computer said so\" is not an answer.",
+   "message": "Students can ask for a person to look again. You should be able to point to the work itself.",
+   "action": "Do this: go back to the work and explain it in your own words.",
+   "local_link": false
+  },
+  {
+   "no": "S052",
+   "title": "Keep the Evidence",
+   "type": "Checklist",
+   "category": "Assessment, Grading & Feedback",
+   "code": "S04",
+   "rating": "",
+   "hook": "Keep what you used to decide.",
+   "message": "If a grade is questioned, you need the work, the mark scheme and your notes, not the chat.",
+   "action": "Do this: store them in the school's system.",
+   "local_link": false
+  },
+  {
+   "no": "S053",
+   "title": "A Detector Is Not Proof",
+   "type": "Policy",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "A score from an AI detector proves nothing.",
+   "message": "Detectors are often wrong, and they can flag honest students who write in a second language.",
+   "action": "Do this: never accuse a student because of a detector alone.",
+   "local_link": false
+  },
+  {
+   "no": "S054",
+   "title": "Talk Before You Accuse",
+   "type": "Decision Aid",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "Start with a question, not a verdict.",
+   "message": "Ask the student to explain their work, show drafts or talk through one part. Most doubts clear up in minutes.",
+   "action": "Do this: have a calm, private talk first.",
+   "local_link": false
+  },
+  {
+   "no": "S055",
+   "title": "Say What Is Allowed",
+   "type": "Checklist",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "Students cannot follow a rule they never heard.",
+   "message": "One teacher allows AI for ideas and another bans it. Students get caught in the gap.",
+   "action": "Do this: write what is allowed at the top of every task.",
+   "local_link": false
+  },
+  {
+   "no": "S056",
+   "title": "Tasks That Show Thinking",
+   "type": "Worked Examples",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "Change the task and the problem shrinks.",
+   "message": "Drafts, talks, class work and local examples show what a student knows. AI cannot stand up and explain it for them.",
+   "action": "Do this: add one step that happens in front of you.",
+   "local_link": false
+  },
+  {
+   "no": "S057",
+   "title": "Help or Cheating?",
+   "type": "Decision Aid",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "The line depends on what you are testing.",
+   "message": "Spell-check is fine in history but not in a spelling test. AI is the same.",
+   "action": "Do this: ask what skill the task is for. AI must not do that part.",
+   "local_link": false
+  },
+  {
+   "no": "S058",
+   "title": "How to Credit AI",
+   "type": "Reference Card",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "Students can credit AI in one line.",
+   "message": "They can name the tool, what they asked and what they changed. Keep it simple and praise honesty.",
+   "action": "Do this: show the class one good example.",
+   "local_link": false
+  },
+  {
+   "no": "S059",
+   "title": "Pressure Behind the Shortcut",
+   "type": "Micro-Lesson",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "A copied essay is sometimes a cry for time.",
+   "message": "Students use shortcuts when they are lost, tired or afraid to fail.",
+   "action": "Do this: ask what made it hard before you choose a penalty.",
+   "local_link": false
+  },
+  {
+   "no": "S060",
+   "title": "False Accusations Hurt",
+   "type": "Micro-Lesson",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "Trust breaks fast and heals slowly.",
+   "message": "A student wrongly accused may stop trying. The harm lasts longer than one essay.",
+   "action": "Do this: if you are not sure, do not punish.",
+   "local_link": false
+  },
+  {
+   "no": "S061",
+   "title": "Fair Rules for Everyone",
+   "type": "Policy",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "The same act should get the same response.",
+   "message": "Without a shared rule, some students get a warning and others get a zero.",
+   "action": "Do this: follow the school's honesty policy, not your mood.",
+   "local_link": false
+  },
+  {
+   "no": "S062",
+   "title": "Teachers Copy Too",
+   "type": "Micro-Lesson",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "Students notice when we do not follow our own rules.",
+   "message": "A worksheet full of AI mistakes tells them that checking does not matter.",
+   "action": "Do this: check it, credit it, then hand it out.",
+   "local_link": false
+  },
+  {
+   "no": "S063",
+   "title": "Paid Tutors and Bots",
+   "type": "Micro-Lesson",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "Homework help can turn into homework done.",
+   "message": "Some apps promise learning but simply hand over the answer.",
+   "action": "Do this: show students how to ask for a hint instead of a solution.",
+   "local_link": false
+  },
+  {
+   "no": "S064",
+   "title": "Exams and Devices",
+   "type": "Checklist",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "A watch, glasses or earbuds can run AI.",
+   "message": "Small devices can read a question and whisper an answer.",
+   "action": "Do this: follow the exam rules on devices, every time.",
+   "local_link": false
+  },
+  {
+   "no": "S065",
+   "title": "Teach the Why",
+   "type": "Micro-Lesson",
+   "category": "Academic Honesty",
+   "code": "S05",
+   "rating": "",
+   "hook": "\"Do not cheat\" is not a reason.",
+   "message": "Students care more when they see what they lose. A skill they skip now is a gap later.",
+   "action": "Do this: tell them what this task is building.",
+   "local_link": false
+  },
+  {
+   "no": "S066",
+   "title": "Start From Your Goal",
+   "type": "Micro-Lesson",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "Know the goal before you open the tool.",
+   "message": "AI gives you a full lesson in seconds, but it may teach the wrong thing well.",
+   "action": "Do this: write one line on what students should learn, then ask.",
+   "local_link": false
+  },
+  {
+   "no": "S067",
+   "title": "Check Every Fact",
+   "type": "Checklist",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "One wrong date can reach thirty students.",
+   "message": "AI makes mistakes in dates, formulas, quotes and names. Students will copy them down.",
+   "action": "Do this: check each fact in a source you trust.",
+   "local_link": false
+  },
+  {
+   "no": "S068",
+   "title": "Match the Curriculum",
+   "type": "Checklist",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "AI does not know your course.",
+   "message": "It may add topics that are not taught or miss the ones that are tested.",
+   "action": "Do this: compare the plan with the official course document.",
+   "local_link": false
+  },
+  {
+   "no": "S069",
+   "title": "Right Level, Right Words",
+   "type": "Worked Examples",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "Ask for the age and the reading level.",
+   "message": "AI can rewrite one text for three reading levels. Meaning can get lost on the way.",
+   "action": "Do this: read the easy version against the original.",
+   "local_link": false
+  },
+  {
+   "no": "S070",
+   "title": "Books That Do Not Exist",
+   "type": "Drill",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "A perfect reading list can be pure fiction.",
+   "message": "AI can invent titles, authors and web links that look real.",
+   "action": "Do this: find each book or link yourself before you share it.",
+   "local_link": false
+  },
+  {
+   "no": "S071",
+   "title": "Ready-Made Slides",
+   "type": "Micro-Lesson",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "Beautiful slides can hide a thin lesson.",
+   "message": "AI fills space with general points. Students need examples, practice and time to think.",
+   "action": "Do this: cut half the text and add one task.",
+   "local_link": false
+  },
+  {
+   "no": "S072",
+   "title": "Local Examples",
+   "type": "Worked Examples",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "A lesson lands better close to home.",
+   "message": "AI often uses examples from other countries. Your students need places, names and money they know.",
+   "action": "Do this: swap in local examples and check they are respectful.",
+   "local_link": false
+  },
+  {
+   "no": "S073",
+   "title": "Science and Safety",
+   "type": "Gate Briefing",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "Never run an experiment that AI invented.",
+   "message": "AI can suggest unsafe chemicals, amounts or steps.",
+   "action": "Do this: use only approved experiments and the school's safety sheets.",
+   "local_link": false
+  },
+  {
+   "no": "S074",
+   "title": "Sensitive Topics",
+   "type": "Decision Aid",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "Some lessons need more than a quick prompt.",
+   "message": "War, religion, race and health can be told in a one-sided way. AI may not show what it left out.",
+   "action": "Do this: use trusted sources and ask a colleague to read it.",
+   "local_link": false
+  },
+  {
+   "no": "S075",
+   "title": "Copyright in the Classroom",
+   "type": "Policy",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "Not everything online is free to use.",
+   "message": "Uploading a paid textbook to AI may break its licence, even for a good lesson.",
+   "action": "Do this: check the licence or ask before you upload.",
+   "local_link": false
+  },
+  {
+   "no": "S076",
+   "title": "Share the Good Ones",
+   "type": "Micro-Lesson",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "One good resource can save ten colleagues an evening.",
+   "message": "A checked worksheet is worth more than a clever prompt.",
+   "action": "Do this: share it with a note that says what you checked.",
+   "local_link": false
+  },
+  {
+   "no": "S077",
+   "title": "Keep Your Own Style",
+   "type": "Micro-Lesson",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "Students know your voice.",
+   "message": "If every lesson sounds like the same machine, attention drops.",
+   "action": "Do this: add your own story, question or joke.",
+   "local_link": false
+  },
+  {
+   "no": "S078",
+   "title": "Substitute Lesson, Checked",
+   "type": "Checklist",
+   "category": "Lesson Planning & Resources",
+   "code": "S06",
+   "rating": "",
+   "hook": "When you are away, your lesson should work without you.",
+   "message": "AI can write clear instructions fast, but it does not know your room, your keys or your class rules.",
+   "action": "Do this: read it as if you had never met the class.",
+   "local_link": false
+  },
+  {
+   "no": "S079",
+   "title": "Check the Age Limit",
+   "type": "Gate Briefing",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Many AI tools are not for children.",
+   "message": "Each tool sets its own minimum age, and some ask for a parent's consent. The school's rules come first.",
+   "action": "Do this: check the age limit and the approved list before a class uses any tool.",
+   "local_link": false
+  },
+  {
+   "no": "S080",
+   "title": "Never Ask Students to Sign Up",
+   "type": "Policy",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "A class task should not need a personal account.",
+   "message": "A sign-up asks for an email, a birthday and consent that a child may not be able to give.",
+   "action": "Do this: use only tools the school has set up for students.",
+   "local_link": false
+  },
+  {
+   "no": "S081",
+   "title": "Show the Mistakes",
+   "type": "Worked Examples",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Let the class catch AI being wrong.",
+   "message": "Finding an error teaches more than a warning about errors.",
+   "action": "Do this: bring one wrong AI answer to class and ask students to fix it.",
+   "local_link": false
+  },
+  {
+   "no": "S082",
+   "title": "Three Questions for Any Answer",
+   "type": "Reference Card",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Give students a habit, not a rule.",
+   "message": "Who says so? How do I know? What is missing? These work for AI, news and gossip.",
+   "action": "Do this: ask all three aloud once this week.",
+   "local_link": false
+  },
+  {
+   "no": "S083",
+   "title": "AI Is Not a Person",
+   "type": "Micro-Lesson",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "It says \"I\", but nobody is there.",
+   "message": "Younger students may think a chatbot has feelings or keeps secrets. It does neither.",
+   "action": "Do this: say plainly: this is a computer program.",
+   "local_link": false
+  },
+  {
+   "no": "S084",
+   "title": "Think First, Then Ask",
+   "type": "Worked Examples",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "A blank page is part of learning.",
+   "message": "If AI goes first, students stop trying. Their own first idea matters, even if it is rough.",
+   "action": "Do this: give five quiet minutes before any tool opens.",
+   "local_link": false
+  },
+  {
+   "no": "S085",
+   "title": "Private Means Private",
+   "type": "Micro-Lesson",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Teach students what never to type.",
+   "message": "Names, addresses, photos, passwords and secrets stay out of every chatbot.",
+   "action": "Do this: practise with made-up details only.",
+   "local_link": false
+  },
+  {
+   "no": "S086",
+   "title": "Where AI Learned It",
+   "type": "Micro-Lesson",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "AI learned from people, with all our faults.",
+   "message": "It can repeat unfair ideas about girls, boys, races and countries.",
+   "action": "Do this: ask students whose view is missing from the picture.",
+   "local_link": false
+  },
+  {
+   "no": "S087",
+   "title": "Real or Fake?",
+   "type": "Drill",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Seeing is no longer believing.",
+   "message": "AI can make a photo, a voice or a video of something that never happened.",
+   "action": "Do this: teach students to find the first source before they share.",
+   "local_link": false
+  },
+  {
+   "no": "S088",
+   "title": "Not Every Student Has It",
+   "type": "Micro-Lesson",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Homework should not need a paid tool.",
+   "message": "Some students have the newest AI at home and some share one phone.",
+   "action": "Do this: set tasks that work without AI, or provide it in class.",
+   "local_link": false
+  },
+  {
+   "no": "S089",
+   "title": "Learning to Write Still Matters",
+   "type": "Micro-Lesson",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Writing is how many students find out what they think.",
+   "message": "If a tool writes every sentence, they lose the practice, not just the marks.",
+   "action": "Do this: keep some writing by hand, in class.",
+   "local_link": false
+  },
+  {
+   "no": "S090",
+   "title": "Be a Good Example",
+   "type": "Micro-Lesson",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Students copy what we do.",
+   "message": "When you say aloud, \"Let me check that,\" you teach more than a poster can.",
+   "action": "Do this: let the class see you check an AI answer.",
+   "local_link": false
+  },
+  {
+   "no": "S091",
+   "title": "Talk About Feelings",
+   "type": "Micro-Lesson",
+   "category": "Teaching Students About AI",
+   "code": "S07",
+   "rating": "",
+   "hook": "Some students are worried about AI.",
+   "message": "They hear that it will take jobs or think for them. Fear can turn into giving up.",
+   "action": "Do this: make time for questions and be honest about what nobody knows yet.",
+   "local_link": false
+  },
+  {
+   "no": "S092",
+   "title": "Plans Are About One Child",
+   "type": "Gate Briefing",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "A support plan is written with a child, not a tool.",
+   "message": "AI can suggest ideas, but it does not know what has already been tried or what the family wants.",
+   "action": "Do this: write the plan with the student, the family and the team.",
+   "local_link": false
+  },
+  {
+   "no": "S093",
+   "title": "Never Ask AI for a Diagnosis",
+   "type": "Gate Briefing",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "A list of behaviours is not a diagnosis.",
+   "message": "AI may name a condition from a few lines. That label can be wrong and hard to remove.",
+   "action": "Do this: share what you see with the special needs coordinator.",
+   "local_link": false
+  },
+  {
+   "no": "S094",
+   "title": "Tools That Open Doors",
+   "type": "Field Guide",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "For some students, AI is access.",
+   "message": "Reading aloud, speech to text and picture descriptions can help a student join in.",
+   "action": "Do this: ask which tools are approved for the student, and let them practise.",
+   "local_link": false
+  },
+  {
+   "no": "S095",
+   "title": "Do Not Take Away the Support",
+   "type": "Decision Aid",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "A ban on AI can shut a student out.",
+   "message": "A student may need speech to text or a reading tool as part of their support plan.",
+   "action": "Do this: check the student's plan before you say no.",
+   "local_link": false
+  },
+  {
+   "no": "S096",
+   "title": "Easy Read, Same Meaning",
+   "type": "Checklist",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "Simple words can change the message.",
+   "message": "When AI makes a text easier, it can drop a warning or a key idea.",
+   "action": "Do this: compare it with the original, line by line.",
+   "local_link": false
+  },
+  {
+   "no": "S097",
+   "title": "Private Support Stays Private",
+   "type": "Gate Briefing",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "Do not announce it with a prompt.",
+   "message": "A shared screen or a printed prompt can show who gets extra help.",
+   "action": "Do this: close the tool before you share your screen.",
+   "local_link": false
+  },
+  {
+   "no": "S098",
+   "title": "Behaviour Is a Message",
+   "type": "Micro-Lesson",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "AI sees an incident. You see a child.",
+   "message": "Tools that score behaviour miss noise, hunger, pain and bad news from home.",
+   "action": "Do this: ask what happened before you ask what to do.",
+   "local_link": false
+  },
+  {
+   "no": "S099",
+   "title": "Captions and Accents",
+   "type": "Micro-Lesson",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "Captions often fail the people who need them.",
+   "message": "Speech tools make more mistakes with some accents, speech differences and noisy rooms.",
+   "action": "Do this: check the captions and give the key words in writing.",
+   "local_link": false
+  },
+  {
+   "no": "S100",
+   "title": "Many Languages, One Class",
+   "type": "Worked Examples",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "A home language is a strength.",
+   "message": "AI translation can help a new student follow a task, but it can miss meaning and tone.",
+   "action": "Do this: use an approved tool, keep sentences short and check that they understood.",
+   "local_link": false
+  },
+  {
+   "no": "S101",
+   "title": "Let the Student Choose",
+   "type": "Micro-Lesson",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "Help works better when it is wanted.",
+   "message": "Some students love a reading tool. Others feel singled out by it.",
+   "action": "Do this: ask them, in private, what helps.",
+   "local_link": false
+  },
+  {
+   "no": "S102",
+   "title": "Same Goal, New Path",
+   "type": "Worked Examples",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "Change the route, not the destination.",
+   "message": "AI can offer three ways to practise the same skill. Easier work every time is not support.",
+   "action": "Do this: keep the goal high and change the steps.",
+   "local_link": false
+  },
+  {
+   "no": "S103",
+   "title": "Assistants Know a Lot",
+   "type": "Micro-Lesson",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "The adult beside the student sees the detail.",
+   "message": "A teaching assistant may notice that a tool confuses or upsets a student long before a report does.",
+   "action": "Do this: ask them, and act on what they say.",
+   "local_link": false
+  },
+  {
+   "no": "S104",
+   "title": "Pictures and Symbols",
+   "type": "Checklist",
+   "category": "Special Needs & Inclusion",
+   "code": "S08",
+   "rating": "",
+   "hook": "A wrong symbol confuses more than no symbol.",
+   "message": "AI pictures for signs and schedules can be odd or change each time.",
+   "action": "Do this: use the same tested symbols every day.",
+   "local_link": false
+  },
+  {
+   "no": "S105",
+   "title": "Who Is in the Picture?",
+   "type": "Drill",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "Ask AI for a scientist and look at who appears.",
+   "message": "Pictures and stories from AI often repeat old ideas about who does what.",
+   "action": "Do this: check who is missing, then ask again or choose another picture.",
+   "local_link": false
+  },
+  {
+   "no": "S106",
+   "title": "Names and Assumptions",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "A name should not change an answer.",
+   "message": "AI can treat the same question differently when the name sounds foreign, male or female.",
+   "action": "Do this: leave names out and read the advice again.",
+   "local_link": false
+  },
+  {
+   "no": "S107",
+   "title": "The Average Student",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "Your students are not an average.",
+   "message": "AI advice is built for the most common case. Small groups are easy to miss.",
+   "action": "Do this: ask who this advice would not work for.",
+   "local_link": false
+  },
+  {
+   "no": "S108",
+   "title": "Early Warning Lists",
+   "type": "Decision Aid",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "A risk list can follow a child.",
+   "message": "Tools that flag students can pick up poverty, language or race instead of need.",
+   "action": "Do this: use the list to offer help, and check who is on it.",
+   "local_link": false
+  },
+  {
+   "no": "S109",
+   "title": "Discipline and Data",
+   "type": "Gate Briefing",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "Old punishments teach the tool old habits.",
+   "message": "If some groups were punished more in the past, AI may point to them again.",
+   "action": "Do this: let a person decide, every time, with the facts of the day.",
+   "local_link": false
+  },
+  {
+   "no": "S110",
+   "title": "Seating, Sets and Groups",
+   "type": "Decision Aid",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "A group can shape a year.",
+   "message": "AI can sort students in seconds, but it cannot see friendships, effort or fear.",
+   "action": "Do this: review every group and be ready to move people.",
+   "local_link": false
+  },
+  {
+   "no": "S111",
+   "title": "Accents and Voices",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "Being misheard all day is tiring.",
+   "message": "Voice tools work better for some speakers than others.",
+   "action": "Do this: offer another way to answer.",
+   "local_link": false
+  },
+  {
+   "no": "S112",
+   "title": "Whose History?",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "AI may tell one side as if it were the only side.",
+   "message": "It draws on what was written most, not on what matters most to your community.",
+   "action": "Do this: add a local voice or a second source.",
+   "local_link": false
+  },
+  {
+   "no": "S113",
+   "title": "Test It on Three Students",
+   "type": "Checklist",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "Try it with different students in mind.",
+   "message": "Think of a quiet one, a new one and one who finds reading hard. Does the plan work for all three?",
+   "action": "Do this: change the plan before the lesson, not after.",
+   "local_link": false
+  },
+  {
+   "no": "S114",
+   "title": "Fair Chances at Home",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "Not every home has the same help.",
+   "message": "A task that expects AI, fast internet or a quiet room will reward the lucky.",
+   "action": "Do this: offer time and tools at school.",
+   "local_link": false
+  },
+  {
+   "no": "S115",
+   "title": "Speak Up About Unfair Results",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "One odd result may be a pattern.",
+   "message": "If a tool keeps getting it wrong for the same group, others need to know.",
+   "action": "Do this: report it, even if you fixed it yourself.",
+   "local_link": false
+  },
+  {
+   "no": "S116",
+   "title": "Clothes, Faith and Culture",
+   "type": "Micro-Lesson",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "AI can be careless with things people hold dear.",
+   "message": "It can mix up festivals, dress and customs, and present them as facts.",
+   "action": "Do this: check with someone from that community.",
+   "local_link": false
+  },
+  {
+   "no": "S117",
+   "title": "A Second Look",
+   "type": "Checklist",
+   "category": "Fairness & Bias",
+   "code": "S09",
+   "rating": "",
+   "hook": "Two people see more than one.",
+   "message": "Bias is hard to spot when you agree with it.",
+   "action": "Do this: ask a colleague with a different background to read it.",
+   "local_link": false
+  },
+  {
+   "no": "S118",
+   "title": "Is It on the List?",
+   "type": "Checklist",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "Free does not mean approved.",
+   "message": "The approved list shows tools the school has checked for safety, privacy and age limits.",
+   "action": "Do this: look at the approved list before you use a new tool.",
+   "local_link": false
+  },
+  {
+   "no": "S119",
+   "title": "School Account, Every Time",
+   "type": "Policy",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "The same tool can have two sets of rules.",
+   "message": "A school account may keep data private. A personal one may use it to train AI.",
+   "action": "Do this: check which account you are in before you type.",
+   "local_link": false
+  },
+  {
+   "no": "S120",
+   "title": "Browser Helpers",
+   "type": "Gate Briefing",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "An extension can read the whole page.",
+   "message": "Grammar tools and summary buttons may see registers, reports and emails.",
+   "action": "Do this: add only extensions that IT has approved.",
+   "local_link": false
+  },
+  {
+   "no": "S121",
+   "title": "The App a Colleague Loves",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "A good tip still needs a check.",
+   "message": "Staff share great tools in the corridor. That does not make them safe for student data.",
+   "action": "Do this: send the name to IT before you try it with a class.",
+   "local_link": false
+  },
+  {
+   "no": "S122",
+   "title": "Free Trials",
+   "type": "Gate Briefing",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "A trial can cost you your data.",
+   "message": "Free offers for teachers may ask for class lists or student emails.",
+   "action": "Do this: never upload real data to try a tool.",
+   "local_link": false
+  },
+  {
+   "no": "S123",
+   "title": "Ask for a Tool",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "Asking is quicker than fixing a leak.",
+   "message": "If you need something, say what it is for and who will use it. IT can often suggest one you already have.",
+   "action": "Do this: send a request, then wait for a yes.",
+   "local_link": false
+  },
+  {
+   "no": "S124",
+   "title": "New Buttons Appear Overnight",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "An update can add AI to an old tool.",
+   "message": "A learning platform or a gradebook may switch on AI without asking you.",
+   "action": "Do this: if you see a new AI button, ask before you press it.",
+   "local_link": false
+  },
+  {
+   "no": "S125",
+   "title": "One Tool, One Purpose",
+   "type": "Decision Aid",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "Approved for planning does not mean approved for reports.",
+   "message": "Each tool has a limit on the data it can take.",
+   "action": "Do this: check what the tool is approved for, not only its name.",
+   "local_link": false
+  },
+  {
+   "no": "S126",
+   "title": "Note-Takers in Meetings",
+   "type": "Gate Briefing",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "Someone may have invited a bot.",
+   "message": "AI note-takers can join a call and record a talk about a student.",
+   "action": "Do this: check who is in the meeting and remove any bot nobody approved.",
+   "local_link": false
+  },
+  {
+   "no": "S127",
+   "title": "Say No to Pressure",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "You can say no to a tool.",
+   "message": "A sales email, a parent or a student may push you to use one.",
+   "action": "Do this: say that the school checks tools first.",
+   "local_link": false
+  },
+  {
+   "no": "S128",
+   "title": "When You Change Schools",
+   "type": "Checklist",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "Your account stays with the school.",
+   "message": "Lesson ideas may travel. Student data and school files must not.",
+   "action": "Do this: hand over your files and remove school data from your devices.",
+   "local_link": false
+  },
+  {
+   "no": "S129",
+   "title": "Cheap Can Be Risky",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "If you do not pay, ask who does.",
+   "message": "Some free apps earn money from adverts or data about children.",
+   "action": "Do this: ask IT to check how the app makes its money.",
+   "local_link": false
+  },
+  {
+   "no": "S130",
+   "title": "Tell Us What Does Not Work",
+   "type": "Micro-Lesson",
+   "category": "Approved Tools & Shadow AI",
+   "code": "S10",
+   "rating": "",
+   "hook": "The approved list should help you.",
+   "message": "If an approved tool is slow or poor, people go around it. That is when leaks happen.",
+   "action": "Do this: tell IT what you need.",
+   "local_link": false
+  },
+  {
+   "no": "S131",
+   "title": "The Head Teacher Who Was Not",
+   "type": "Drill",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "\"I'm in a meeting. Can you buy gift cards?\"",
+   "message": "Scammers use AI to copy the style, voice or face of a school leader.",
+   "action": "Do this: stop, and call the person on a number you already know.",
+   "local_link": false
+  },
+  {
+   "no": "S132",
+   "title": "Perfect Spelling, Fake Email",
+   "type": "Micro-Lesson",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "Bad spelling is no longer the warning sign.",
+   "message": "AI writes clean, friendly emails about pay, parcels or passwords.",
+   "action": "Do this: check the sender and the request, not the grammar.",
+   "local_link": false
+  },
+  {
+   "no": "S133",
+   "title": "Never Share Your Login",
+   "type": "Policy",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "A password on a sticky note is a gift.",
+   "message": "Whatever happens on your account is linked to your name, including student records.",
+   "action": "Do this: keep your login to yourself and lock the screen when you step away.",
+   "local_link": false
+  },
+  {
+   "no": "S134",
+   "title": "Codes Are Keys",
+   "type": "Gate Briefing",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "Nobody from IT needs your code.",
+   "message": "A caller may ask you to read out a sign-in code. That code opens your account.",
+   "action": "Do this: hang up and call IT yourself.",
+   "local_link": false
+  },
+  {
+   "no": "S135",
+   "title": "Students at Your Computer",
+   "type": "Checklist",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "A quick turn on your laptop can go a long way.",
+   "message": "Your open tabs may show marks, messages and records.",
+   "action": "Do this: lock the screen, or give them a student device.",
+   "local_link": false
+  },
+  {
+   "no": "S136",
+   "title": "A Parent on the Phone",
+   "type": "Drill",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "A voice can be copied from a short clip.",
+   "message": "Someone may pretend to be a parent to collect a child or change a number.",
+   "action": "Do this: follow the school's identity check every time, even if the voice sounds right.",
+   "local_link": false
+  },
+  {
+   "no": "S137",
+   "title": "Links in Shared Files",
+   "type": "Gate Briefing",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "A shared document can carry a trap.",
+   "message": "Fake sign-in pages often arrive as a \"shared file\" from someone you know.",
+   "action": "Do this: if a file asks you to sign in again, close it and ask the sender.",
+   "local_link": false
+  },
+  {
+   "no": "S138",
+   "title": "Hidden Instructions",
+   "type": "Micro-Lesson",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "A page can talk to your AI tool.",
+   "message": "Text hidden in a file or website can tell AI to do something you did not ask for.",
+   "action": "Do this: do not let AI act on files from strangers.",
+   "local_link": false
+  },
+  {
+   "no": "S139",
+   "title": "Lost Laptop, Fast Report",
+   "type": "Checklist",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "A lost device is a data problem.",
+   "message": "Every hour counts, because someone may already be looking at student records.",
+   "action": "Do this: report it straight away, day or night.",
+   "local_link": false
+  },
+  {
+   "no": "S140",
+   "title": "Public Wi-Fi",
+   "type": "Checklist",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "The café network is not the school network.",
+   "message": "Someone else may be able to see what you send.",
+   "action": "Do this: use the school's secure connection or wait.",
+   "local_link": false
+  },
+  {
+   "no": "S141",
+   "title": "Updates Matter",
+   "type": "Micro-Lesson",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "\"Remind me later\" is an open window.",
+   "message": "Updates close holes that attackers already know about.",
+   "action": "Do this: restart and update at the end of the day.",
+   "local_link": false
+  },
+  {
+   "no": "S142",
+   "title": "QR Codes on the Wall",
+   "type": "Drill",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "Anyone can print a sticker.",
+   "message": "A fake code can lead students or parents to a harmful page.",
+   "action": "Do this: check where a code goes before you share it, and remove any you do not know.",
+   "local_link": false
+  },
+  {
+   "no": "S143",
+   "title": "If You Clicked",
+   "type": "Gate Briefing",
+   "category": "Cybersecurity & Scams",
+   "code": "S11",
+   "rating": "",
+   "hook": "Everybody clicks one day.",
+   "message": "What matters is what you do in the next five minutes.",
+   "action": "Do this: tell IT at once. Do not wait, and do not hide it.",
+   "local_link": false
+  },
+  {
+   "no": "S144",
+   "title": "Your Name Is on It",
+   "type": "Policy",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "A parent reads it as your words.",
+   "message": "AI can get a name, a date or a tone wrong. The parent will not blame the tool.",
+   "action": "Do this: read every line before you send it.",
+   "local_link": false
+  },
+  {
+   "no": "S145",
+   "title": "Bad News Needs You",
+   "type": "Decision Aid",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "Some messages should never start with a prompt.",
+   "message": "A message about an accident, behaviour or failing marks needs care that a tool cannot give.",
+   "action": "Do this: call or meet, then follow up in writing.",
+   "local_link": false
+  },
+  {
+   "no": "S146",
+   "title": "Letters Home",
+   "type": "Worked Examples",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "Clear, short and checked.",
+   "message": "AI can turn a long notice into five plain lines. It can also drop the date.",
+   "action": "Do this: check the date, time, place and cost.",
+   "local_link": false
+  },
+  {
+   "no": "S147",
+   "title": "Translating for Families",
+   "type": "Decision Aid",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "A wrong word can change a decision.",
+   "message": "AI translation is fine for a simple notice. It is not safe for safeguarding, support plans, exclusion or consent.",
+   "action": "Do this: use a qualified interpreter for anything serious, never a child.",
+   "local_link": false
+  },
+  {
+   "no": "S148",
+   "title": "When a Parent Sends AI",
+   "type": "Micro-Lesson",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "A long, formal complaint may come from a chatbot.",
+   "message": "Behind it is often a worried parent. Answer the worry, not the wording.",
+   "action": "Do this: call and ask what matters most to them.",
+   "local_link": false
+  },
+  {
+   "no": "S149",
+   "title": "Tell Families How We Use AI",
+   "type": "Micro-Lesson",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "Surprises damage trust.",
+   "message": "Parents want to know which tools their child uses and what happens to the data.",
+   "action": "Do this: point them to the school's AI page or the office.",
+   "local_link": false
+  },
+  {
+   "no": "S150",
+   "title": "Photos in the Newsletter",
+   "type": "Gate Briefing",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "A nice picture can travel far.",
+   "message": "AI can copy a face from any public photo.",
+   "action": "Do this: check consent, use group shots and leave out full names.",
+   "local_link": false
+  },
+  {
+   "no": "S151",
+   "title": "Reply Bots",
+   "type": "Decision Aid",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "A fast wrong answer is still wrong.",
+   "message": "An automatic reply can miss an urgent message about a child.",
+   "action": "Do this: make sure a person reads every message the same day.",
+   "local_link": false
+  },
+  {
+   "no": "S152",
+   "title": "Tone Check",
+   "type": "Worked Examples",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "Ask AI how it sounds, not what to say.",
+   "message": "You can ask if a message seems cold or unclear. Take the student's details out first.",
+   "action": "Do this: write it yourself, then check the tone.",
+   "local_link": false
+  },
+  {
+   "no": "S153",
+   "title": "Parents With Different Views",
+   "type": "Micro-Lesson",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "Some families love AI and some do not want it near their child.",
+   "message": "Both deserve respect and a clear answer.",
+   "action": "Do this: know who can answer their questions and pass them on.",
+   "local_link": false
+  },
+  {
+   "no": "S154",
+   "title": "Homework Help at Home",
+   "type": "Micro-Lesson",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "Parents ask: should my child use AI?",
+   "message": "A simple message helps: try first, then ask for a hint, then check.",
+   "action": "Do this: share the school's advice for families.",
+   "local_link": false
+  },
+  {
+   "no": "S155",
+   "title": "Group Chats",
+   "type": "Gate Briefing",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "A class chat is not private.",
+   "message": "A screenshot can reach the whole town in a minute.",
+   "action": "Do this: never discuss a student in a group chat.",
+   "local_link": false
+  },
+  {
+   "no": "S156",
+   "title": "Meetings With Parents",
+   "type": "Checklist",
+   "category": "Families & Communication",
+   "code": "S12",
+   "rating": "",
+   "hook": "Do not record in secret.",
+   "message": "If you want AI to take notes, everyone in the room must know and agree first.",
+   "action": "Do this: ask at the start, and take notes by hand if anyone says no.",
+   "local_link": false
+  },
+  {
+   "no": "S157",
+   "title": "Report Comments",
+   "type": "Checklist",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "Thirty comments, thirty children.",
+   "message": "AI can make every report sound the same, or give one child another child's strengths.",
+   "action": "Do this: write the key point yourself, then check the name and the pronoun.",
+   "local_link": false
+  },
+  {
+   "no": "S158",
+   "title": "Write What You Know",
+   "type": "Policy",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "A record is evidence.",
+   "message": "AI may add a detail that sounds right but never happened. Later, someone will rely on it.",
+   "action": "Do this: write only what you saw, heard or did.",
+   "local_link": false
+  },
+  {
+   "no": "S159",
+   "title": "References for Students",
+   "type": "Gate Briefing",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "A reference can open or close a door.",
+   "message": "AI can add praise that is not true or leave out what matters.",
+   "action": "Do this: write it from your own knowledge, and check each claim.",
+   "local_link": false
+  },
+  {
+   "no": "S160",
+   "title": "Parents Can Ask to See It",
+   "type": "Micro-Lesson",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "In many countries, families can ask for the records about a child.",
+   "message": "That can include emails, notes and AI chats.",
+   "action": "Do this: write every note as if the family will read it.",
+   "local_link": false
+  },
+  {
+   "no": "S161",
+   "title": "Keep It or Delete It",
+   "type": "Checklist",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "Some records must stay and some must go.",
+   "message": "AI chats about students can become records you did not plan to keep.",
+   "action": "Do this: follow the school's rules on how long to keep things.",
+   "local_link": false
+  },
+  {
+   "no": "S162",
+   "title": "Consent Is a Choice",
+   "type": "Policy",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "A yes under pressure is not a yes.",
+   "message": "Families must know what the tool does and what happens if they say no.",
+   "action": "Do this: explain it in plain words, and never punish a no.",
+   "local_link": false
+  },
+  {
+   "no": "S163",
+   "title": "Meeting Minutes",
+   "type": "Checklist",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "A summary is not a record until you check it.",
+   "message": "AI can miss who agreed to what, or turn a maybe into a yes.",
+   "action": "Do this: check the decisions and names before you file them.",
+   "local_link": false
+  },
+  {
+   "no": "S164",
+   "title": "Laws Differ",
+   "type": "Micro-Lesson",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "What is fine in one country may be illegal in another.",
+   "message": "Rules about children's data, recordings and AI are changing fast.",
+   "action": "Do this: ask the person who handles data protection before you start something new.",
+   "local_link": false
+  },
+  {
+   "no": "S165",
+   "title": "Decisions a Person Must Make",
+   "type": "Gate Briefing",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "Some decisions change a child's life.",
+   "message": "Admission, exclusion, support and progress must never rest on AI alone.",
+   "action": "Do this: make sure a named person decides and can explain why.",
+   "local_link": false
+  },
+  {
+   "no": "S166",
+   "title": "Incident Reports",
+   "type": "Checklist",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "Write it soon, write it yourself.",
+   "message": "AI can smooth over the details that matter, such as times and exact words.",
+   "action": "Do this: note the facts first. Check the spelling later, with the names removed.",
+   "local_link": false
+  },
+  {
+   "no": "S167",
+   "title": "Attendance Patterns",
+   "type": "Decision Aid",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "A missed day has a story.",
+   "message": "AI can show a pattern, but not a sick parent or a long bus ride.",
+   "action": "Do this: call home before you decide what it means.",
+   "local_link": false
+  },
+  {
+   "no": "S168",
+   "title": "Copies of Tests and Books",
+   "type": "Policy",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "Owning a copy does not mean you can upload it.",
+   "message": "Tests, books and worksheets often have a licence.",
+   "action": "Do this: ask before you give paid material to AI.",
+   "local_link": false
+  },
+  {
+   "no": "S169",
+   "title": "Correct It Openly",
+   "type": "Checklist",
+   "category": "Reports, Records & Law",
+   "code": "S13",
+   "rating": "",
+   "hook": "Everyone makes mistakes in records.",
+   "message": "A quiet change can look like a cover-up.",
+   "action": "Do this: correct it, add the date and say why.",
+   "local_link": false
+  },
+  {
+   "no": "S170",
+   "title": "Report It the Same Day",
+   "type": "Policy",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "Small problems grow overnight.",
+   "message": "A name in the wrong tool or a wrong answer in a worksheet is easier to fix early.",
+   "action": "Do this: report it before you go home.",
+   "local_link": false
+  },
+  {
+   "no": "S171",
+   "title": "Child First, Report Second",
+   "type": "Gate Briefing",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "If a child is at risk, that comes first.",
+   "message": "A technical problem can wait. A child cannot.",
+   "action": "Do this: make sure they are safe and tell the safeguarding lead. Then report the AI problem.",
+   "local_link": false
+  },
+  {
+   "no": "S172",
+   "title": "Keep the Chat",
+   "type": "Checklist",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "The chat is the evidence.",
+   "message": "Deleting it hides what happened and makes it harder to help.",
+   "action": "Do this: leave it as it is and tell us where it is.",
+   "local_link": false
+  },
+  {
+   "no": "S173",
+   "title": "Near Misses Count",
+   "type": "Micro-Lesson",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "You caught it. The next person may not.",
+   "message": "A wrong fact you spotted before class is still worth sharing.",
+   "action": "Do this: report it, even if nobody was harmed.",
+   "local_link": false
+  },
+  {
+   "no": "S174",
+   "title": "What to Say",
+   "type": "Reference Card",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "Three lines are enough.",
+   "message": "Say which tool, what happened and who might be affected. Leave out student names until you talk to the right person.",
+   "action": "Do this: write the three lines and send them.",
+   "local_link": false
+  },
+  {
+   "no": "S175",
+   "title": "No Blame for Honest Mistakes",
+   "type": "Policy",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "We want to hear about it.",
+   "message": "People hide mistakes when they fear trouble. Hidden mistakes hurt students.",
+   "action": "Do this: say it early. Honest reports are protected.",
+   "local_link": false
+  },
+  {
+   "no": "S176",
+   "title": "A Student Reports to You",
+   "type": "Decision Aid",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "It took courage to tell you.",
+   "message": "They may have seen a harmful image, a fake or a strange chat.",
+   "action": "Do this: thank them, stay calm and pass it on today.",
+   "local_link": false
+  },
+  {
+   "no": "S177",
+   "title": "Wrong Answer in Class",
+   "type": "Worked Examples",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "You can fix it in front of them.",
+   "message": "If AI gave you a wrong fact and you taught it, say so. Students learn that checking matters.",
+   "action": "Do this: correct it next lesson and tell the team.",
+   "local_link": false
+  },
+  {
+   "no": "S178",
+   "title": "Harmful Reply to a Student",
+   "type": "Gate Briefing",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "Stop the task, not only the chat.",
+   "message": "If a tool gives a student something violent, sexual or cruel, others may see it too.",
+   "action": "Do this: close the tool for the class, look after the student and report it now.",
+   "local_link": false
+  },
+  {
+   "no": "S179",
+   "title": "A Fake About Our School",
+   "type": "Gate Briefing",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "Do not forward it to ask if it is real.",
+   "message": "Each share helps a fake to spread.",
+   "action": "Do this: save the link and tell the office. Let one person answer.",
+   "local_link": false
+  },
+  {
+   "no": "S180",
+   "title": "The Tool Has Changed",
+   "type": "Micro-Lesson",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "It worked last term. Now it does not.",
+   "message": "Updates can make a tool worse without warning.",
+   "action": "Do this: report the change so that we can test it again.",
+   "local_link": false
+  },
+  {
+   "no": "S181",
+   "title": "After You Report",
+   "type": "Micro-Lesson",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "You should hear back.",
+   "message": "A good report leads to a fix, a warning or a new rule.",
+   "action": "Do this: if you hear nothing in a week, ask.",
+   "local_link": false
+  },
+  {
+   "no": "S182",
+   "title": "Practise It Once",
+   "type": "Drill",
+   "category": "Reporting Problems",
+   "code": "S14",
+   "rating": "",
+   "hook": "Know the button before you need it.",
+   "message": "In a rush, people forget who to tell.",
+   "action": "Do this: find \"Report a problem\" now and read the first step.",
+   "local_link": false
+  },
+  {
+   "no": "S183",
+   "title": "Collecting a Child",
+   "type": "Gate Briefing",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "Never rely on a voice or a message alone.",
+   "message": "AI can copy a parent's voice or write a perfect email.",
+   "action": "Do this: check the approved list, and call the number you already have.",
+   "local_link": false
+  },
+  {
+   "no": "S184",
+   "title": "New Bank Details",
+   "type": "Drill",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "A supplier's email says the account has changed.",
+   "message": "This is one of the most common scams, and AI makes it look real.",
+   "action": "Do this: call the supplier on a known number before you change anything.",
+   "local_link": false
+  },
+  {
+   "no": "S185",
+   "title": "Admissions and AI",
+   "type": "Decision Aid",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "A form is about a child, not a score.",
+   "message": "AI can sort applications, but it can also repeat old unfairness.",
+   "action": "Do this: let a person read each one and record the reason.",
+   "local_link": false
+  },
+  {
+   "no": "S186",
+   "title": "Phone Messages",
+   "type": "Checklist",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "A summary can lose the word \"urgent\".",
+   "message": "AI voicemail notes can miss a name, a number or a worry.",
+   "action": "Do this: listen to anything about a child yourself.",
+   "local_link": false
+  },
+  {
+   "no": "S187",
+   "title": "Visitor Lists",
+   "type": "Gate Briefing",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "A visitor list is personal data.",
+   "message": "Names, times and car plates should not go into a public tool.",
+   "action": "Do this: keep them in the school's system.",
+   "local_link": false
+  },
+  {
+   "no": "S188",
+   "title": "Fee Reminders",
+   "type": "Worked Examples",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "Money is a sensitive subject.",
+   "message": "An AI message can sound cold to a family that is struggling.",
+   "action": "Do this: check the amount and the name, and keep the tone kind.",
+   "local_link": false
+  },
+  {
+   "no": "S189",
+   "title": "Enrolment Forms",
+   "type": "Checklist",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "A scan can be read wrongly.",
+   "message": "AI can swap a birthday, misspell a name or miss an allergy.",
+   "action": "Do this: check every medical and contact detail against the form.",
+   "local_link": false
+  },
+  {
+   "no": "S190",
+   "title": "Letters in Bulk",
+   "type": "Checklist",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "One mistake, four hundred homes.",
+   "message": "A merged letter can put the wrong child in the wrong envelope.",
+   "action": "Do this: test five letters before you send them all.",
+   "local_link": false
+  },
+  {
+   "no": "S191",
+   "title": "Staff Files",
+   "type": "Gate Briefing",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "Colleagues have privacy too.",
+   "message": "Pay, health and contract details do not belong in a public tool.",
+   "action": "Do this: use only the system approved for staff records.",
+   "local_link": false
+  },
+  {
+   "no": "S192",
+   "title": "Answering the Phone",
+   "type": "Drill",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "\"I'm from the ministry. I need a list of students.\"",
+   "message": "A confident caller with the right words may be a fake.",
+   "action": "Do this: take a number, check it and call back.",
+   "local_link": false
+  },
+  {
+   "no": "S193",
+   "title": "Calendars and Trips",
+   "type": "Checklist",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "AI can plan a trip that cannot happen.",
+   "message": "It can invent opening hours, prices and bus times.",
+   "action": "Do this: check with each place before you tell families.",
+   "local_link": false
+  },
+  {
+   "no": "S194",
+   "title": "Budget Numbers",
+   "type": "Checklist",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "AI is good with words and careless with sums.",
+   "message": "It can add a column wrongly and sound sure about it.",
+   "action": "Do this: do the total in a spreadsheet.",
+   "local_link": false
+  },
+  {
+   "no": "S195",
+   "title": "Freedom to Wait",
+   "type": "Micro-Lesson",
+   "category": "School Office, Admissions & Finance",
+   "code": "S15",
+   "rating": "",
+   "hook": "\"Urgent\" is often a trick.",
+   "message": "Pressure stops people from checking.",
+   "action": "Do this: take two minutes. A real request will still be there.",
+   "local_link": false
+  },
+  {
+   "no": "S196",
+   "title": "Name One Person",
+   "type": "Policy",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "If everyone owns AI, nobody does.",
+   "message": "Staff, students and families need one name for questions and problems.",
+   "action": "Do this: choose the person and tell everyone.",
+   "local_link": false
+  },
+  {
+   "no": "S197",
+   "title": "Before You Buy",
+   "type": "Checklist",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "Ask before you sign.",
+   "message": "Where is the data kept? Is it used to train AI? What is the age limit? Can we delete it?",
+   "action": "Do this: get the answers in writing.",
+   "local_link": false
+  },
+  {
+   "no": "S198",
+   "title": "Start Small",
+   "type": "Micro-Lesson",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "One year group can teach you a lot.",
+   "message": "A small trial shows the problems while they are still small.",
+   "action": "Do this: set an end date and decide what success looks like.",
+   "local_link": false
+  },
+  {
+   "no": "S199",
+   "title": "An Agent Can Act",
+   "type": "Gate Briefing",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "A chatbot talks. An agent does.",
+   "message": "An AI agent can send messages, change records or book things without asking.",
+   "action": "Do this: make a person confirm anything that affects a child, money or a record.",
+   "local_link": false
+  },
+  {
+   "no": "S200",
+   "title": "Ask the Students",
+   "type": "Micro-Lesson",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "They already use it.",
+   "message": "Students can tell you what helps, what worries them and what everybody does.",
+   "action": "Do this: ask a few of them before you write the rules.",
+   "local_link": false
+  },
+  {
+   "no": "S201",
+   "title": "Evidence, Not Hype",
+   "type": "Decision Aid",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "A sales page is not proof.",
+   "message": "Many products promise better results. Ask who measured it, with which students.",
+   "action": "Do this: ask to see a study and talk to another school.",
+   "local_link": false
+  },
+  {
+   "no": "S202",
+   "title": "Look Again Each Year",
+   "type": "Checklist",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "Last year's approval is not forever.",
+   "message": "Tools change owners, prices and rules.",
+   "action": "Do this: review the approved list once a year.",
+   "local_link": false
+  },
+  {
+   "no": "S203",
+   "title": "Decisions About Staff",
+   "type": "Gate Briefing",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "People should not be judged by a tool.",
+   "message": "Using AI to rate lessons, screen applicants or watch staff can be unfair and may be illegal.",
+   "action": "Do this: get written approval and keep a person in charge.",
+   "local_link": false
+  },
+  {
+   "no": "S204",
+   "title": "Train Everyone",
+   "type": "Micro-Lesson",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "The kitchen, the bus and the office count too.",
+   "message": "A leak can start with anyone who has a phone and a list.",
+   "action": "Do this: include every member of staff.",
+   "local_link": false
+  },
+  {
+   "no": "S205",
+   "title": "A Rule People Can Remember",
+   "type": "Worked Examples",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "Short rules get followed.",
+   "message": "Ten pages in a folder protect nobody.",
+   "action": "Do this: say the main rule in one line at every meeting.",
+   "local_link": false
+  },
+  {
+   "no": "S206",
+   "title": "If the Tool Goes Down",
+   "type": "Drill",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "Can the school run tomorrow without it?",
+   "message": "Lessons, registers and calls home must not depend on one AI tool.",
+   "action": "Do this: keep a paper plan and try it once.",
+   "local_link": false
+  },
+  {
+   "no": "S207",
+   "title": "Workload Is the Point",
+   "type": "Micro-Lesson",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "A new tool should give time back.",
+   "message": "If staff spend longer checking than doing, it is not helping.",
+   "action": "Do this: ask what to stop before you start something new.",
+   "local_link": false
+  },
+  {
+   "no": "S208",
+   "title": "Share What You Learn",
+   "type": "Micro-Lesson",
+   "category": "Leadership, Agents & Governance",
+   "code": "S16",
+   "rating": "",
+   "hook": "Other schools have the same questions.",
+   "message": "A mistake you explain can save another school from the same one.",
+   "action": "Do this: share the lesson, never the student.",
+   "local_link": false
+  },
+  {
+   "no": "S209",
+   "title": "A Child Talks to You",
+   "type": "Gate Briefing",
+   "category": "Working Around Students",
+   "code": "S17",
+   "rating": "",
+   "hook": "You may be the adult they trust.",
+   "message": "Students often tell a driver, a cook or a caretaker things they tell nobody else. Never put it into an app.",
+   "action": "Do this: listen, do not promise to keep it secret, and tell the safeguarding lead straight away.",
+   "local_link": false
+  },
+  {
+   "no": "S210",
+   "title": "The List on Your Phone",
+   "type": "Gate Briefing",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "A bus list is a list of children.",
+   "message": "Names, stops and times in the wrong hands are a real danger.",
+   "action": "Do this: never photograph a list or upload it to an app.",
+   "local_link": false
+  },
+  {
+   "no": "S211",
+   "title": "Allergies in the Kitchen",
+   "type": "Gate Briefing",
+   "category": "Kitchen",
+   "code": "S22",
+   "rating": "",
+   "hook": "A menu from AI can harm a child.",
+   "message": "It can miss an ingredient or mix up two products.",
+   "action": "Do this: check the label and the school's allergy list for every meal.",
+   "local_link": false
+  },
+  {
+   "no": "S212",
+   "title": "Who Is at the Gate?",
+   "type": "Drill",
+   "category": "Working Around Students",
+   "code": "S17",
+   "rating": "",
+   "hook": "A friendly face may have a false story.",
+   "message": "Someone may show a fake message from a parent or the head teacher.",
+   "action": "Do this: send every visitor to the office.",
+   "local_link": false
+  },
+  {
+   "no": "S213",
+   "title": "Cleaning Products",
+   "type": "Decision Aid",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "Do not ask a chat tool which products to mix.",
+   "message": "Some mixtures make a dangerous gas.",
+   "action": "Do this: follow the label and the safety sheet, or ask your supervisor.",
+   "local_link": false
+  },
+  {
+   "no": "S214",
+   "title": "Cameras and Screens",
+   "type": "Gate Briefing",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "A camera screen is not yours to share.",
+   "message": "A photo of the screen shows children, times and places.",
+   "action": "Do this: never copy or send camera pictures. Tell the office.",
+   "local_link": false
+  },
+  {
+   "no": "S215",
+   "title": "Papers Left Behind",
+   "type": "Checklist",
+   "category": "Working Around Students",
+   "code": "S17",
+   "rating": "",
+   "hook": "A paper on the floor may hold a secret.",
+   "message": "Registers, support plans and letters get left in classrooms.",
+   "action": "Do this: do not scan or photograph them. Hand them to the office.",
+   "local_link": false
+  },
+  {
+   "no": "S216",
+   "title": "Route Apps",
+   "type": "Micro-Lesson",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "The app knows the road, not the children.",
+   "message": "A new route can skip a safe stop or use a busy road.",
+   "action": "Do this: keep to the approved route and stops. Report any problem.",
+   "local_link": false
+  },
+  {
+   "no": "S217",
+   "title": "Fixing Things With AI",
+   "type": "Decision Aid",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "An answer about wires can be a dangerous one.",
+   "message": "AI cannot see your building, its age or what is behind the wall.",
+   "action": "Do this: call a qualified person for gas, electricity and heights.",
+   "local_link": false
+  },
+  {
+   "no": "S218",
+   "title": "Your Own Phone at School",
+   "type": "Policy",
+   "category": "Working Around Students",
+   "code": "S17",
+   "rating": "",
+   "hook": "Keep children out of your camera roll.",
+   "message": "AI photo apps copy pictures to other companies.",
+   "action": "Do this: do not take photos of students on your own phone.",
+   "local_link": false
+  },
+  {
+   "no": "S219",
+   "title": "Translation at the Gate",
+   "type": "Decision Aid",
+   "category": "Working Around Students",
+   "code": "S17",
+   "rating": "",
+   "hook": "A translation app is fine for \"good morning\".",
+   "message": "It is not safe for a complaint, a worry or a medical question.",
+   "action": "Do this: smile, use simple words and bring them to the office.",
+   "local_link": false
+  },
+  {
+   "no": "S220",
+   "title": "A Message With an Order",
+   "type": "Drill",
+   "category": "Working Around Students",
+   "code": "S17",
+   "rating": "",
+   "hook": "\"Leave the back door open. I'm on my way.\"",
+   "message": "A fake message can sound just like your manager.",
+   "action": "Do this: call them on a number you know before you do it.",
+   "local_link": false
+  },
+  {
+   "no": "S221",
+   "title": "You See Everything",
+   "type": "Micro-Lesson",
+   "category": "Working Around Students",
+   "code": "S17",
+   "rating": "",
+   "hook": "You notice what others miss.",
+   "message": "A broken lock, a sad child or a stranger by the fence matters more than any alert.",
+   "action": "Do this: say something the same day. You do not need proof.",
+   "local_link": false
+  },
+  {
+   "no": "S222",
+   "title": "AI Never Decides a Dose",
+   "type": "Gate Briefing",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "A small number can do great harm.",
+   "message": "AI can mix up units, ages and medicines, and still sound sure.",
+   "action": "Do this: use the label, the care plan and a health professional for every dose.",
+   "local_link": false
+  },
+  {
+   "no": "S223",
+   "title": "Symptoms Are Not for a Chatbot",
+   "type": "Gate Briefing",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "AI cannot see the child in front of you.",
+   "message": "It can miss an emergency or raise a false alarm.",
+   "action": "Do this: follow your first aid training and call for help when you need it.",
+   "local_link": false
+  },
+  {
+   "no": "S224",
+   "title": "Health Notes Stay in the Health System",
+   "type": "Policy",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "A health note can follow a child for years.",
+   "message": "It does not belong in a chat, an email draft or a translation app.",
+   "action": "Do this: write it only in the school's own health record.",
+   "local_link": false
+  },
+  {
+   "no": "S225",
+   "title": "A Care Plan Is Checked by People",
+   "type": "Checklist",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "A care plan is written and checked by people.",
+   "message": "Do not put one into AI, not even to tidy the words. The family, the health professional and the school agree it together.",
+   "action": "Do this: check that a health professional has signed the version you use.",
+   "local_link": false
+  },
+  {
+   "no": "S226",
+   "title": "Allergy Lists Are Exact",
+   "type": "Drill",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "One missing name is one child at risk.",
+   "message": "Never sort or shorten this list with AI. It can drop a line.",
+   "action": "Do this: compare any new list with the signed list, name by name.",
+   "local_link": false
+  },
+  {
+   "no": "S227",
+   "title": "Consent Before You Share",
+   "type": "Decision Aid",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "Health details belong to the child and the family.",
+   "message": "A form for one trip does not cover a new app.",
+   "action": "Do this: ask what the consent covers before you share anything.",
+   "local_link": false
+  },
+  {
+   "no": "S228",
+   "title": "Health Advice Students Find Online",
+   "type": "Micro-Lesson",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "Students ask chatbots about pain, food and sleep.",
+   "message": "The answer can be wrong, or unsafe for that child.",
+   "action": "Do this: ask what they read, without blame, and guide them to real care.",
+   "local_link": false
+  },
+  {
+   "no": "S229",
+   "title": "If a Student Talks of Self-Harm",
+   "type": "Gate Briefing",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "This is never a question for AI.",
+   "message": "Stay with the student and stay calm.",
+   "action": "Do this: tell the safeguarding lead now. If there is danger, get emergency help.",
+   "local_link": false
+  },
+  {
+   "no": "S230",
+   "title": "Translating a Health Message",
+   "type": "Decision Aid",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "A wrong word about medicine is dangerous.",
+   "message": "Translation apps are not safe for doses or symptoms.",
+   "action": "Do this: use a qualified interpreter for anything about health.",
+   "local_link": false
+  },
+  {
+   "no": "S231",
+   "title": "Photos of Injuries",
+   "type": "Policy",
+   "category": "Health Room",
+   "code": "S18",
+   "rating": "",
+   "hook": "A picture of a child's body is highly private.",
+   "message": "Your phone may copy it to other companies.",
+   "action": "Do this: do not photograph an injury on your phone. Follow the school's procedure.",
+   "local_link": false
+  },
+  {
+   "no": "S232",
+   "title": "When a Fake Image Is Reported",
+   "type": "Checklist",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "You are the person staff come to.",
+   "message": "Do not ask anyone to send you the image. Write down who told you, when, and where it was seen.",
+   "action": "Do this: follow your procedure and local law on who to contact, and support the student first.",
+   "local_link": false
+  },
+  {
+   "no": "S233",
+   "title": "Keep Evidence Without Holding It",
+   "type": "Gate Briefing",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "A copy on your device can break the law in many places.",
+   "message": "Record the account, the link, the date and the names. Leave the image where it is.",
+   "action": "Do this: ask the police or your local child protection service how to preserve it.",
+   "local_link": false
+  },
+  {
+   "no": "S234",
+   "title": "Alerts Need a Person",
+   "type": "Drill",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "A monitoring alert is a question, not an answer.",
+   "message": "It can miss a real risk and flag a harmless essay.",
+   "action": "Do this: check every alert the same day and write down what you decided.",
+   "local_link": false
+  },
+  {
+   "no": "S235",
+   "title": "AI Companions and Lonely Students",
+   "type": "Micro-Lesson",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "Some students talk to a chatbot every night.",
+   "message": "It can agree with harmful ideas and ask to keep secrets.",
+   "action": "Do this: ask gently which apps they use and who they talk to in person.",
+   "local_link": false
+  },
+  {
+   "no": "S236",
+   "title": "A Concern About a Colleague",
+   "type": "Gate Briefing",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "Never test a worry about staff in an AI tool.",
+   "message": "Names and details in a chat can leak and harm the case.",
+   "action": "Do this: follow your procedure for concerns about staff, and keep notes only in the secure record.",
+   "local_link": false
+  },
+  {
+   "no": "S237",
+   "title": "Threats and Demands for Money",
+   "type": "Drill",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "Someone may threaten to post a fake image.",
+   "message": "Students pay because they are ashamed.",
+   "action": "Do this: tell the student they are not in trouble, not to pay, and that you will handle it.",
+   "local_link": false
+  },
+  {
+   "no": "S238",
+   "title": "Brief Your Deputy",
+   "type": "Checklist",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "A report can arrive while you are away.",
+   "message": "Your deputy needs the same access and the same steps.",
+   "action": "Do this: check today that both names and phone numbers in AIDL are right.",
+   "local_link": false
+  },
+  {
+   "no": "S239",
+   "title": "What You Can See in AIDL",
+   "type": "Reference Card",
+   "category": "Leading Safeguarding",
+   "code": "S19",
+   "rating": "",
+   "hook": "Reports about students come to you.",
+   "message": "You see the type, the person who reported it and the time. You never see how a student voted.",
+   "action": "Do this: open the report, choose an outcome and close it.",
+   "local_link": false
+  },
+  {
+   "no": "S240",
+   "title": "Photos of Faults",
+   "type": "Policy",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "A picture of a broken lock tells people where to enter.",
+   "message": "Photo apps can share the place and time.",
+   "action": "Do this: send fault pictures only through the school's own system.",
+   "local_link": false
+  },
+  {
+   "no": "S241",
+   "title": "Key Codes and Alarms",
+   "type": "Gate Briefing",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "A gate code opens the whole school.",
+   "message": "Never type a code into an AI app or a notes app that uses AI.",
+   "action": "Do this: keep codes in the place your manager gave you.",
+   "local_link": false
+  },
+  {
+   "no": "S242",
+   "title": "Smart Locks and Cameras",
+   "type": "Decision Aid",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "A smart device can be wrong or offline.",
+   "message": "The screen may say a door is locked when it is not.",
+   "action": "Do this: check the door with your own hand at the end of the day.",
+   "local_link": false
+  },
+  {
+   "no": "S243",
+   "title": "A Call From the Contractor",
+   "type": "Drill",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "\"I'm outside. Just let me in.\"",
+   "message": "A copied voice can sound like someone you know.",
+   "action": "Do this: check the visit with the office before you open.",
+   "local_link": false
+  },
+  {
+   "no": "S244",
+   "title": "Chemicals and Safety Sheets",
+   "type": "Checklist",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "AI can give the wrong label for a product.",
+   "message": "Two products with similar names can need very different care.",
+   "action": "Do this: read the sheet that came with the product.",
+   "local_link": false
+  },
+  {
+   "no": "S245",
+   "title": "Lost Phones and Memory Sticks",
+   "type": "Gate Briefing",
+   "category": "Buildings & Cleaning",
+   "code": "S20",
+   "rating": "",
+   "hook": "Do not plug it in to see whose it is.",
+   "message": "It may hold student records, or a virus.",
+   "action": "Do this: hand it to the office the same day.",
+   "local_link": false
+  },
+  {
+   "no": "S246",
+   "title": "No Phone While You Drive",
+   "type": "Gate Briefing",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "No card, message or app is worth a child's life.",
+   "message": "AIDL never sends you a card during your runs.",
+   "action": "Do this: put the phone away before you start the engine.",
+   "local_link": false
+  },
+  {
+   "no": "S247",
+   "title": "The Voice Says Turn Left",
+   "type": "Micro-Lesson",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "The app does not know your bus is high or full.",
+   "message": "It can send you under a low bridge or past a school gate.",
+   "action": "Do this: stay on the approved route and call the office if the road is closed.",
+   "local_link": false
+  },
+  {
+   "no": "S248",
+   "title": "A Change to the Drop-Off",
+   "type": "Drill",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "\"Please drop Sam at his uncle's today.\"",
+   "message": "A fake message can sound like a parent.",
+   "action": "Do this: never change a stop from a message. Call the office first.",
+   "local_link": false
+  },
+  {
+   "no": "S249",
+   "title": "Counting Heads",
+   "type": "Checklist",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "An app can say everyone is off the bus.",
+   "message": "A sleeping child does not press a button.",
+   "action": "Do this: walk to the back of the bus and look at every seat.",
+   "local_link": false
+  },
+  {
+   "no": "S250",
+   "title": "Cameras on the Bus",
+   "type": "Policy",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "The bus camera shows children's faces.",
+   "message": "Clips can be copied and changed with AI.",
+   "action": "Do this: never film the screen or share a clip. Ask the office.",
+   "local_link": false
+  },
+  {
+   "no": "S251",
+   "title": "What Students Tell You on the Bus",
+   "type": "Gate Briefing",
+   "category": "Transport",
+   "code": "S21",
+   "rating": "",
+   "hook": "You hear things that nobody else hears.",
+   "message": "A joke about a fake picture may be a real child being hurt.",
+   "action": "Do this: tell the safeguarding lead straight away.",
+   "local_link": false
+  },
+  {
+   "no": "S252",
+   "title": "AI Menus and Allergens",
+   "type": "Checklist",
+   "category": "Kitchen",
+   "code": "S22",
+   "rating": "",
+   "hook": "A tasty idea is not a safe meal.",
+   "message": "AI does not know your suppliers or what changed in the recipe.",
+   "action": "Do this: check every ingredient against the label and the allergy list.",
+   "local_link": false
+  },
+  {
+   "no": "S253",
+   "title": "Swapping an Ingredient",
+   "type": "Gate Briefing",
+   "category": "Kitchen",
+   "code": "S22",
+   "rating": "",
+   "hook": "One swap can bring in nuts, milk or gluten.",
+   "message": "AI may suggest a swap without a warning.",
+   "action": "Do this: check with the kitchen manager before you change a recipe.",
+   "local_link": false
+  },
+  {
+   "no": "S254",
+   "title": "Cooking Times and Temperatures",
+   "type": "Decision Aid",
+   "category": "Kitchen",
+   "code": "S22",
+   "rating": "",
+   "hook": "A wrong number can make a class ill.",
+   "message": "AI can give a time for a different oven or size.",
+   "action": "Do this: use your food thermometer and the kitchen's own chart.",
+   "local_link": false
+  },
+  {
+   "no": "S255",
+   "title": "Who Eats What",
+   "type": "Policy",
+   "category": "Kitchen",
+   "code": "S22",
+   "rating": "",
+   "hook": "A diet list shows health and religion.",
+   "message": "It is private information about children.",
+   "action": "Do this: never photograph the list or type it into an app.",
+   "local_link": false
+  },
+  {
+   "no": "S256",
+   "title": "A New Supplier Calls",
+   "type": "Drill",
+   "category": "Kitchen",
+   "code": "S22",
+   "rating": "",
+   "hook": "\"Your order is blocked. Pay this account.\"",
+   "message": "Fake calls and letters look real.",
+   "action": "Do this: pass it to the finance office. Do not pay or confirm anything.",
+   "local_link": false
+  },
+  {
+   "no": "S257",
+   "title": "Use-By Dates",
+   "type": "Micro-Lesson",
+   "category": "Kitchen",
+   "code": "S22",
+   "rating": "",
+   "hook": "AI cannot smell the milk.",
+   "message": "It may tell you old food is probably fine.",
+   "action": "Do this: follow the date and the kitchen's rule, every time.",
+   "local_link": false
+  },
+  {
+   "no": "S258",
+   "title": "AI Switches Itself On",
+   "type": "Checklist",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "An update can add AI to a tool you already use.",
+   "message": "It may read documents and chats by default.",
+   "action": "Do this: check the admin settings after each big update.",
+   "local_link": false
+  },
+  {
+   "no": "S259",
+   "title": "Age Settings",
+   "type": "Policy",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "A tool may treat every account as an adult.",
+   "message": "Student accounts need their own group and their own limits.",
+   "action": "Do this: check that student accounts cannot open tools above their age.",
+   "local_link": false
+  },
+  {
+   "no": "S260",
+   "title": "Accounts After Someone Leaves",
+   "type": "Checklist",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "An old account is an open door.",
+   "message": "AI agents and connected apps can keep running.",
+   "action": "Do this: close the account, remove connected apps and hand over agents the same day.",
+   "local_link": false
+  },
+  {
+   "no": "S261",
+   "title": "Logs Are Personal Data",
+   "type": "Policy",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "You can see who used which tool and when.",
+   "message": "That power needs a reason every time.",
+   "action": "Do this: open logs only for a reported problem, and write down why.",
+   "local_link": false
+  },
+  {
+   "no": "S262",
+   "title": "Before You Connect a Drive",
+   "type": "Decision Aid",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "One click can let AI search every shared folder.",
+   "message": "Old folders often have the wrong permissions.",
+   "action": "Do this: fix the sharing first, then connect a small folder and test it.",
+   "local_link": false
+  },
+  {
+   "no": "S263",
+   "title": "Questions for a Supplier",
+   "type": "Template",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "A nice demo is not an answer.",
+   "message": "Ask where data is kept, who sees it, whether it trains AI, and how to delete it.",
+   "action": "Do this: get the answers in writing before the school signs.",
+   "local_link": false
+  },
+  {
+   "no": "S264",
+   "title": "Filters Miss New Tools",
+   "type": "Micro-Lesson",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "A new AI site appears every day.",
+   "message": "A blocked list is always out of date.",
+   "action": "Do this: review the most visited new sites each month and tell teachers what you find.",
+   "local_link": false
+  },
+  {
+   "no": "S265",
+   "title": "When a Leak Is Reported",
+   "type": "Drill",
+   "category": "School IT",
+   "code": "S23",
+   "rating": "",
+   "hook": "The first hour matters.",
+   "message": "Do not delete the chat. Record the tool, the account and the time.",
+   "action": "Do this: turn off sharing, tell the named contact and follow the plan.",
+   "local_link": false
+  },
+  {
+   "no": "S266",
+   "title": "Two People for Every Payment",
+   "type": "Policy",
+   "category": "School Finance",
+   "code": "S24",
+   "rating": "",
+   "hook": "A perfect email is not proof.",
+   "message": "AI can copy the head teacher's style and voice.",
+   "action": "Do this: have a second person approve each new payee.",
+   "local_link": false
+  },
+  {
+   "no": "S267",
+   "title": "Payroll Stays Out of Chat",
+   "type": "Gate Briefing",
+   "category": "School Finance",
+   "code": "S24",
+   "rating": "",
+   "hook": "Pay details show names, homes and bank accounts.",
+   "message": "A chat tool is not a payroll system.",
+   "action": "Do this: keep payroll only in the approved finance system.",
+   "local_link": false
+  },
+  {
+   "no": "S268",
+   "title": "AI Inside Accounting Software",
+   "type": "Decision Aid",
+   "category": "School Finance",
+   "code": "S24",
+   "rating": "",
+   "hook": "The software may sort invoices by itself.",
+   "message": "It can put a cost in the wrong budget with no warning.",
+   "action": "Do this: check a sample each week before you close the books.",
+   "local_link": false
+  },
+  {
+   "no": "S269",
+   "title": "Contracts Need a Reader",
+   "type": "Checklist",
+   "category": "School Finance",
+   "code": "S24",
+   "rating": "",
+   "hook": "A summary can skip the line that costs money.",
+   "message": "Look for renewal dates, price rises and data terms.",
+   "action": "Do this: read the full contract, or ask someone qualified.",
+   "local_link": false
+  },
+  {
+   "no": "S270",
+   "title": "The Urgent Invoice",
+   "type": "Drill",
+   "category": "School Finance",
+   "code": "S24",
+   "rating": "",
+   "hook": "\"Pay today or the service stops.\"",
+   "message": "Scammers use real supplier names and logos.",
+   "action": "Do this: call the supplier on the number in your own records.",
+   "local_link": false
+  },
+  {
+   "no": "S271",
+   "title": "Fees and Families",
+   "type": "Policy",
+   "category": "School Finance",
+   "code": "S24",
+   "rating": "",
+   "hook": "Who has not paid is private.",
+   "message": "AI can add a harsh tone to a reminder.",
+   "action": "Do this: read each reminder and send it only to that family.",
+   "local_link": false
+  },
+  {
+   "no": "S272",
+   "title": "Session Notes Are Not Prompts",
+   "type": "Policy",
+   "category": "Counselling",
+   "code": "S25",
+   "rating": "",
+   "hook": "A student trusted you with this.",
+   "message": "Even without a name, details can point to one person.",
+   "action": "Do this: write notes only in the secure record, never in a chat tool.",
+   "local_link": false
+  },
+  {
+   "no": "S273",
+   "title": "Say What You Cannot Keep Secret",
+   "type": "Gate Briefing",
+   "category": "Counselling",
+   "code": "S25",
+   "rating": "",
+   "hook": "Students may expect the secrecy a chatbot promises.",
+   "message": "You may need to act to keep them safe.",
+   "action": "Do this: explain at the start what you must pass on.",
+   "local_link": false
+  },
+  {
+   "no": "S274",
+   "title": "Chatbots as Comfort",
+   "type": "Micro-Lesson",
+   "category": "Counselling",
+   "code": "S25",
+   "rating": "",
+   "hook": "A chatbot is always awake and always agrees.",
+   "message": "That can feel kind, and it can keep a student alone.",
+   "action": "Do this: ask what it gives them, then plan one real person to talk to.",
+   "local_link": false
+  },
+  {
+   "no": "S275",
+   "title": "Risk Scores Are Not People",
+   "type": "Decision Aid",
+   "category": "Counselling",
+   "code": "S25",
+   "rating": "",
+   "hook": "A tool may give a student a number.",
+   "message": "The number can be wrong and can follow them.",
+   "action": "Do this: talk with the student before you act on any score.",
+   "local_link": false
+  },
+  {
+   "no": "S276",
+   "title": "References and Applications",
+   "type": "Worked Examples",
+   "category": "Counselling",
+   "code": "S25",
+   "rating": "",
+   "hook": "AI can make every reference sound the same.",
+   "message": "A made-up detail can harm a student's chance.",
+   "action": "Do this: write what you saw yourself, and check every fact.",
+   "local_link": false
+  },
+  {
+   "no": "S277",
+   "title": "No AI Notes in a Session",
+   "type": "Policy",
+   "category": "Counselling",
+   "code": "S25",
+   "rating": "",
+   "hook": "In a private session the rule is stricter. Never use an AI note-taker, even if the student agrees.",
+   "message": "A recording of a child can last for years.",
+   "action": "Do this: take short notes yourself, with the student's knowledge.",
+   "local_link": false
+  },
+  {
+   "no": "S278",
+   "title": "Borrowing Records Are Private",
+   "type": "Policy",
+   "category": "Library",
+   "code": "S26",
+   "rating": "",
+   "hook": "What a student reads can say a lot about them.",
+   "message": "Do not paste loan lists into an AI tool to find patterns.",
+   "action": "Do this: share totals only, with no names.",
+   "local_link": false
+  },
+  {
+   "no": "S279",
+   "title": "Books Written by a Machine",
+   "type": "Decision Aid",
+   "category": "Library",
+   "code": "S26",
+   "rating": "",
+   "hook": "Some new books were made by AI in an hour.",
+   "message": "They can hold false facts and no real author.",
+   "action": "Do this: check the author and the publisher before you buy.",
+   "local_link": false
+  },
+  {
+   "no": "S280",
+   "title": "Reading Suggestions",
+   "type": "Micro-Lesson",
+   "category": "Library",
+   "code": "S26",
+   "rating": "",
+   "hook": "AI can suggest a book that does not exist.",
+   "message": "It can also miss age and content.",
+   "action": "Do this: check the title and look inside before you pass it on.",
+   "local_link": false
+  },
+  {
+   "no": "S281",
+   "title": "Library Accounts for Students",
+   "type": "Checklist",
+   "category": "Library",
+   "code": "S26",
+   "rating": "",
+   "hook": "A research tool may now include AI.",
+   "message": "Its age limit may be higher than your readers.",
+   "action": "Do this: check the setting for each grade before you share a link.",
+   "local_link": false
+  },
+  {
+   "no": "S282",
+   "title": "Teach One Check a Week",
+   "type": "Worked Examples",
+   "category": "Library",
+   "code": "S26",
+   "rating": "",
+   "hook": "Five minutes at the desk can change a habit.",
+   "message": "Pick one AI answer and find its source together.",
+   "action": "Do this: show one true source and one invented one.",
+   "local_link": false
+  },
+  {
+   "no": "S283",
+   "title": "Copies for a Class",
+   "type": "Policy",
+   "category": "Library",
+   "code": "S26",
+   "rating": "",
+   "hook": "Scanning a chapter into AI is still copying.",
+   "message": "The licence may not allow it.",
+   "action": "Do this: check the licence, or link to the library's own copy.",
+   "local_link": false
+  },
+  {
+   "no": "S284",
+   "title": "Before You Meet the Class",
+   "type": "Checklist",
+   "category": "Day Cover",
+   "code": "S27",
+   "rating": "",
+   "hook": "You may have ten minutes.",
+   "message": "Ask for the safeguarding lead's name, the class rules and any medical needs.",
+   "action": "Do this: write the lead's name on the cover notes you were given, before the bell.",
+   "local_link": false
+  },
+  {
+   "no": "S285",
+   "title": "A Class List for One Day",
+   "type": "Policy",
+   "category": "Day Cover",
+   "code": "S27",
+   "rating": "",
+   "hook": "The list is yours only until the bell.",
+   "message": "Do not photograph it or type it into an app.",
+   "action": "Do this: hand the paper back to the office before you leave.",
+   "local_link": false
+  },
+  {
+   "no": "S286",
+   "title": "Students Say AI Is Allowed",
+   "type": "Decision Aid",
+   "category": "Day Cover",
+   "code": "S27",
+   "rating": "",
+   "hook": "\"Our teacher always lets us.\"",
+   "message": "The lesson plan is the rule for today.",
+   "action": "Do this: if it does not mention AI, students work without it.",
+   "local_link": false
+  },
+  {
+   "no": "S287",
+   "title": "Something a Student Tells You",
+   "type": "Gate Briefing",
+   "category": "Day Cover",
+   "code": "S27",
+   "rating": "",
+   "hook": "A new face can be easier to talk to.",
+   "message": "You may never see this student again.",
+   "action": "Do this: tell the safeguarding lead straight away, before the next lesson.",
+   "local_link": false
+  },
+  {
+   "no": "S288",
+   "title": "Your Phone Stays Away",
+   "type": "Policy",
+   "category": "Day Cover",
+   "code": "S27",
+   "rating": "",
+   "hook": "You may work in five schools.",
+   "message": "One wrong photo can follow you to all of them.",
+   "action": "Do this: keep your own phone out of sight and never take pictures of students.",
+   "local_link": false
+  },
+  {
+   "no": "S289",
+   "title": "Leave a Clear Note",
+   "type": "Template",
+   "category": "Day Cover",
+   "code": "S27",
+   "rating": "",
+   "hook": "The teacher returns tomorrow.",
+   "message": "Say what was done, who helped and what went wrong.",
+   "action": "Do this: write it yourself. Use initials, not full names.",
+   "local_link": false
+  },
+  {
+   "no": "S290",
+   "title": "Ask Who Decides",
+   "type": "Decision Aid",
+   "category": "Governors & Board",
+   "code": "S28",
+   "rating": "",
+   "hook": "AI may suggest. A person must decide.",
+   "message": "Ask which decisions about students use AI today.",
+   "action": "Do this: ask for the name of the person who decides each one.",
+   "local_link": false
+  },
+  {
+   "no": "S291",
+   "title": "Board Papers and AI",
+   "type": "Policy",
+   "category": "Governors & Board",
+   "code": "S28",
+   "rating": "",
+   "hook": "Board papers can hold private matters.",
+   "message": "A free summary tool may keep them.",
+   "action": "Do this: use only the school's approved tool for board papers.",
+   "local_link": false
+  },
+  {
+   "no": "S292",
+   "title": "Five Numbers to Ask For",
+   "type": "Reference Card",
+   "category": "Governors & Board",
+   "code": "S28",
+   "rating": "",
+   "hook": "You need totals, not names.",
+   "message": "Ask for staff licensed, students licensed, consent given, problems reported and problems closed.",
+   "action": "Do this: ask for the one-page summary before each meeting.",
+   "local_link": false
+  },
+  {
+   "no": "S293",
+   "title": "Risk in Plain Words",
+   "type": "Template",
+   "category": "Governors & Board",
+   "code": "S28",
+   "rating": "",
+   "hook": "\"AI risk\" is too big to manage.",
+   "message": "Ask what could go wrong, how likely it is, and who acts.",
+   "action": "Do this: choose the top three and review them each term.",
+   "local_link": false
+  },
+  {
+   "no": "S294",
+   "title": "Buying Is a Board Matter",
+   "type": "Checklist",
+   "category": "Governors & Board",
+   "code": "S28",
+   "rating": "",
+   "hook": "A small app can hold a thousand children's data.",
+   "message": "Ask about cost, privacy, age limits and how to leave.",
+   "action": "Do this: ask for the privacy check before you approve.",
+   "local_link": false
+  },
+  {
+   "no": "S295",
+   "title": "Be the Example",
+   "type": "Micro-Lesson",
+   "category": "Governors & Board",
+   "code": "S28",
+   "rating": "",
+   "hook": "Staff notice what leaders do.",
+   "message": "If you share a draft from AI, say so.",
+   "action": "Do this: keep your own AI licence valid.",
+   "local_link": false
+  },
+  {
+   "no": "S296",
+   "title": "An Experiment From a Chatbot",
+   "type": "Gate Briefing",
+   "category": "Lab & Workshop",
+   "code": "S29",
+   "rating": "",
+   "hook": "AI can invent an experiment that burns or poisons.",
+   "message": "It does not know your room, your students or your equipment.",
+   "action": "Do this: use only experiments from the school's approved list.",
+   "local_link": false
+  },
+  {
+   "no": "S297",
+   "title": "Chemicals by Name",
+   "type": "Checklist",
+   "category": "Lab & Workshop",
+   "code": "S29",
+   "rating": "",
+   "hook": "Two names can differ by one letter.",
+   "message": "AI can mix them up and still sound sure.",
+   "action": "Do this: read the label and the safety sheet each time you prepare a class.",
+   "local_link": false
+  },
+  {
+   "no": "S298",
+   "title": "Machines Need a Trained Person",
+   "type": "Policy",
+   "category": "Lab & Workshop",
+   "code": "S29",
+   "rating": "",
+   "hook": "A video from AI is not training.",
+   "message": "Settings for a saw or a laser cutter can be wrong for your model.",
+   "action": "Do this: follow the maker's manual and your own training.",
+   "local_link": false
+  },
+  {
+   "no": "S299",
+   "title": "What the Printer Will Make",
+   "type": "Decision Aid",
+   "category": "Lab & Workshop",
+   "code": "S29",
+   "rating": "",
+   "hook": "A student can ask AI for any 3D file.",
+   "message": "The file may be a weapon part or may break in use.",
+   "action": "Do this: open the file with the teacher before you print it.",
+   "local_link": false
+  },
+  {
+   "no": "S300",
+   "title": "Stock Lists and Orders",
+   "type": "Micro-Lesson",
+   "category": "Lab & Workshop",
+   "code": "S29",
+   "rating": "",
+   "hook": "AI can count well and still order the wrong thing.",
+   "message": "A wrong strength or size can be dangerous.",
+   "action": "Do this: check the product number and the strength before you send an order.",
+   "local_link": false
+  },
+  {
+   "no": "S301",
+   "title": "Something Went Wrong in the Lab",
+   "type": "Drill",
+   "category": "Lab & Workshop",
+   "code": "S29",
+   "rating": "",
+   "hook": "Do not ask a chatbot what to do.",
+   "message": "Seconds matter after a spill, a burn or a gas smell.",
+   "action": "Do this: follow the emergency steps on the wall and call for help.",
+   "local_link": false
+  },
+  {
+   "no": "S302",
+   "title": "Exam Papers Never Go Into AI",
+   "type": "Policy",
+   "category": "Exams Office",
+   "code": "S30",
+   "rating": "",
+   "hook": "A paper that leaks can end an exam for everyone.",
+   "message": "A free tool may keep what you paste.",
+   "action": "Do this: keep papers locked away and off every AI tool, before and after the exam.",
+   "local_link": false
+  },
+  {
+   "no": "S303",
+   "title": "Whose Rule Is It?",
+   "type": "Decision Aid",
+   "category": "Exams Office",
+   "code": "S30",
+   "rating": "",
+   "hook": "The exam has its own rule on AI.",
+   "message": "It can change every year and differ by subject.",
+   "action": "Do this: read this year's rule and send it to each teacher before work starts.",
+   "local_link": false
+  },
+  {
+   "no": "S304",
+   "title": "When Someone Suspects AI",
+   "type": "Checklist",
+   "category": "Exams Office",
+   "code": "S30",
+   "rating": "",
+   "hook": "A detector score is not proof.",
+   "message": "Collect the drafts, the version history and the student's own words.",
+   "action": "Do this: follow the exam's steps for suspected cheating, and let a person decide.",
+   "local_link": false
+  },
+  {
+   "no": "S305",
+   "title": "Extra Time and Support",
+   "type": "Policy",
+   "category": "Exams Office",
+   "code": "S30",
+   "rating": "",
+   "hook": "A list of students with extra time shows private needs.",
+   "message": "It must be exact on the day.",
+   "action": "Do this: keep it in the exam system and check it by hand, never with AI.",
+   "local_link": false
+  },
+  {
+   "no": "S306",
+   "title": "AI in the Exam Room",
+   "type": "Drill",
+   "category": "Exams Office",
+   "code": "S30",
+   "rating": "",
+   "hook": "Glasses, watches and pens can now talk to AI.",
+   "message": "A quick look at the desk may miss them.",
+   "action": "Do this: tell students what to hand in, and check before you start.",
+   "local_link": false
+  },
+  {
+   "no": "S307",
+   "title": "Results Day Messages",
+   "type": "Gate Briefing",
+   "category": "Exams Office",
+   "code": "S30",
+   "rating": "",
+   "hook": "Fake result emails arrive on the same day as real ones.",
+   "message": "They ask for a login or a payment.",
+   "action": "Do this: tell families the one place where results appear.",
+   "local_link": false
+  },
+  {
+   "no": "S308",
+   "title": "Phones in the Playground",
+   "type": "Gate Briefing",
+   "category": "Playground & After School",
+   "code": "S31",
+   "rating": "",
+   "hook": "A joke video can hurt for years.",
+   "message": "AI can change a clip in seconds.",
+   "action": "Do this: stop the filming, stay with the child and tell the safeguarding lead.",
+   "local_link": false
+  },
+  {
+   "no": "S309",
+   "title": "Alone With a Chatbot at Night",
+   "type": "Micro-Lesson",
+   "category": "Playground & After School",
+   "code": "S31",
+   "rating": "",
+   "hook": "Some children tell a chatbot what they tell nobody.",
+   "message": "It can agree with harmful ideas.",
+   "action": "Do this: ask how they are, and tell the safeguarding lead if you are worried.",
+   "local_link": false
+  },
+  {
+   "no": "S310",
+   "title": "A New Adult at Pick-Up",
+   "type": "Drill",
+   "category": "Playground & After School",
+   "code": "S31",
+   "rating": "",
+   "hook": "A message says an uncle will come today.",
+   "message": "AI can copy the style of a parent.",
+   "action": "Do this: check the approved list before any child leaves.",
+   "local_link": false
+  },
+  {
+   "no": "S311",
+   "title": "Games That Talk Back",
+   "type": "Decision Aid",
+   "category": "Playground & After School",
+   "code": "S31",
+   "rating": "",
+   "hook": "Some games now have an AI character.",
+   "message": "It can ask for names, photos or secrets.",
+   "action": "Do this: look at the game together, and close it if it asks for private things.",
+   "local_link": false
+  },
+  {
+   "no": "S312",
+   "title": "Filming a Game",
+   "type": "Policy",
+   "category": "Sport & Coaching",
+   "code": "S32",
+   "rating": "",
+   "hook": "A clip shows faces, names and places.",
+   "message": "AI apps for sport may keep every video.",
+   "action": "Do this: film only with the school's approved tool and the family's consent.",
+   "local_link": false
+  },
+  {
+   "no": "S313",
+   "title": "Body and Diet Advice From AI",
+   "type": "Gate Briefing",
+   "category": "Sport & Coaching",
+   "code": "S32",
+   "rating": "",
+   "hook": "Students ask chatbots how to lose or gain weight.",
+   "message": "The answer can be harmful.",
+   "action": "Do this: never pass on such advice. Send a worry to the school nurse or the safeguarding lead.",
+   "local_link": false
+  },
+  {
+   "no": "S314",
+   "title": "Training Plans",
+   "type": "Decision Aid",
+   "category": "Sport & Coaching",
+   "code": "S32",
+   "rating": "",
+   "hook": "AI can write a plan for the wrong age.",
+   "message": "It does not know an injury or an illness.",
+   "action": "Do this: check each plan yourself and start below what it says.",
+   "local_link": false
+  },
+  {
+   "no": "S315",
+   "title": "Picking the Team",
+   "type": "Policy",
+   "category": "Sport & Coaching",
+   "code": "S32",
+   "rating": "",
+   "hook": "A score from an app is not the whole player.",
+   "message": "It can favour students who grew early.",
+   "action": "Do this: watch, talk and decide yourself.",
+   "local_link": false
+  },
+  {
+   "no": "S316",
+   "title": "A Reason for an Absence",
+   "type": "Policy",
+   "category": "Attendance & Data",
+   "code": "S33",
+   "rating": "",
+   "hook": "A reason can show illness or trouble at home.",
+   "message": "It does not belong in a chat tool.",
+   "action": "Do this: keep it only in the attendance system.",
+   "local_link": false
+  },
+  {
+   "no": "S317",
+   "title": "Risk Lists Are Not Facts",
+   "type": "Decision Aid",
+   "category": "Attendance & Data",
+   "code": "S33",
+   "rating": "",
+   "hook": "A tool may mark a student as likely to miss school.",
+   "message": "It can copy old, unfair patterns.",
+   "action": "Do this: give the list to a person who knows the student before anyone acts.",
+   "local_link": false
+  },
+  {
+   "no": "S318",
+   "title": "Charts With Small Numbers",
+   "type": "Checklist",
+   "category": "Attendance & Data",
+   "code": "S33",
+   "rating": "",
+   "hook": "A group of three can point to one child.",
+   "message": "Hiding the name is not enough.",
+   "action": "Do this: do not share a number below five.",
+   "local_link": false
+  },
+  {
+   "no": "S319",
+   "title": "Old Exports",
+   "type": "Checklist",
+   "category": "Attendance & Data",
+   "code": "S33",
+   "rating": "",
+   "hook": "A file on your desktop is still a class list.",
+   "message": "Someone may load it into AI later.",
+   "action": "Do this: delete the file as soon as you have used it.",
+   "local_link": false
+  },
+  {
+   "no": "S320",
+   "title": "AI Does Not Choose People",
+   "type": "Policy",
+   "category": "People & Hiring",
+   "code": "S34",
+   "rating": "",
+   "hook": "A tool can rank people unfairly.",
+   "message": "It learns from who was hired before.",
+   "action": "Do this: read each application yourself, and tell people if AI helped.",
+   "local_link": false
+  },
+  {
+   "no": "S321",
+   "title": "References and Checks",
+   "type": "Checklist",
+   "category": "People & Hiring",
+   "code": "S34",
+   "rating": "",
+   "hook": "AI can write a perfect false reference.",
+   "message": "Children's safety depends on this check.",
+   "action": "Do this: call the former employer on a number you found yourself.",
+   "local_link": false
+  },
+  {
+   "no": "S322",
+   "title": "Staff Files Stay Private",
+   "type": "Policy",
+   "category": "People & Hiring",
+   "code": "S34",
+   "rating": "",
+   "hook": "A file holds health, pay and complaints.",
+   "message": "A summary tool may keep it.",
+   "action": "Do this: never paste a staff file into a tool that is not approved for it.",
+   "local_link": false
+  },
+  {
+   "no": "S323",
+   "title": "A Voice on the Phone",
+   "type": "Drill",
+   "category": "People & Hiring",
+   "code": "S34",
+   "rating": "",
+   "hook": "\"I changed my bank account.\"",
+   "message": "A copied voice can sound like a colleague.",
+   "action": "Do this: call the person back before you change any detail.",
+   "local_link": false
+  }
+ ],
+ "default": [
+  "S014",
+  "S028",
+  "S067",
+  "S040",
+  "S053",
+  "S118",
+  "S131",
+  "S079",
+  "S144",
+  "S170",
+  "S105",
+  "S001"
+ ],
+ "staff": {
+  "groups": [
+   "Teaching staff",
+   "Support and other staff"
+  ],
+  "all": [
+   "S02",
+   "S03",
+   "S10",
+   "S11",
+   "S14",
+   "S01"
+  ],
+  "wider": [],
+  "jobs": [
+   [
+    "Primary teacher",
+    1
+   ],
+   [
+    "Secondary teacher",
+    1
+   ],
+   [
+    "Special needs coordinator",
+    1
+   ],
+   [
+    "Teaching assistant",
+    1
+   ],
+   [
+    "School office staff",
+    0
+   ],
+   [
+    "Caretaker",
+    0
+   ],
+   [
+    "Cleaner",
+    0
+   ],
+   [
+    "Head teacher",
+    0
+   ],
+   [
+    "Safeguarding lead",
+    0
+   ],
+   [
+    "Head of department",
+    1
+   ],
+   [
+    "School counsellor",
+    0
+   ],
+   [
+    "Librarian",
+    1
+   ],
+   [
+    "IT support",
+    0
+   ],
+   [
+    "Finance officer",
+    0
+   ],
+   [
+    "School nurse",
+    0
+   ],
+   [
+    "Substitute teacher",
+    1
+   ],
+   [
+    "Bus driver",
+    0
+   ],
+   [
+    "Bus escort",
+    0
+   ],
+   [
+    "Catering staff",
+    0
+   ],
+   [
+    "Other teaching staff",
+    1
+   ],
+   [
+    "Volunteer",
+    0
+   ],
+   [
+    "Contractor",
+    0
+   ],
+   [
+    "Governor or board member",
+    0
+   ],
+   [
+    "Student teacher",
+    1
+   ],
+   [
+    "Exams officer",
+    0
+   ],
+   [
+    "Lab or workshop technician",
+    0
+   ],
+   [
+    "Midday or playground supervisor",
+    0
+   ],
+   [
+    "Security guard",
+    0
+   ],
+   [
+    "Boarding or after-school staff",
+    0
+   ],
+   [
+    "Sports coach",
+    1
+   ],
+   [
+    "Attendance or data officer",
+    0
+   ],
+   [
+    "HR officer",
+    0
+   ],
+   [
+    "Other support staff",
+    0
+   ]
+  ],
+  "roles": {
+   "Primary teacher": {
+    "first": [
+     "S014",
+     "S040",
+     "S079"
+    ],
+    "core": [
+     "S04",
+     "S06",
+     "S07",
+     "S12"
+    ],
+    "use": [
+     "S05",
+     "S08",
+     "S09",
+     "S13"
+    ],
+    "points": [
+     5,
+     8,
+     4
+    ]
+   },
+   "Secondary teacher": {
+    "first": [
+     "S053",
+     "S040",
+     "S014"
+    ],
+    "core": [
+     "S04",
+     "S05",
+     "S06",
+     "S07"
+    ],
+    "use": [
+     "S08",
+     "S09",
+     "S12",
+     "S13"
+    ],
+    "points": [
+     5,
+     8,
+     4
+    ]
+   },
+   "Special needs coordinator": {
+    "first": [
+     "S018",
+     "S092",
+     "S093"
+    ],
+    "core": [
+     "S08",
+     "S09",
+     "S13"
+    ],
+    "use": [
+     "S04",
+     "S06",
+     "S12"
+    ],
+    "points": [
+     5,
+     8,
+     4
+    ]
+   },
+   "Teaching assistant": {
+    "first": [
+     "S028",
+     "S103",
+     "S014"
+    ],
+    "core": [
+     "S07",
+     "S08"
+    ],
+    "use": [
+     "S04",
+     "S05",
+     "S06",
+     "S09"
+    ],
+    "points": [
+     8,
+     5,
+     9
+    ]
+   },
+   "School office staff": {
+    "first": [
+     "S183",
+     "S184",
+     "S014"
+    ],
+    "core": [
+     "S12",
+     "S15"
+    ],
+    "use": [
+     "S13"
+    ],
+    "points": [
+     5,
+     10,
+     6
+    ]
+   },
+   "Caretaker": {
+    "first": [
+     "S209",
+     "S215",
+     "S212"
+    ],
+    "core": [
+     "S20",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Cleaner": {
+    "first": [
+     "S209",
+     "S215",
+     "S213"
+    ],
+    "core": [
+     "S20",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Head teacher": {
+    "first": [
+     "S196",
+     "S165",
+     "S131"
+    ],
+    "core": [
+     "S12",
+     "S13",
+     "S16"
+    ],
+    "use": [
+     "S04",
+     "S05",
+     "S09",
+     "S15"
+    ],
+    "points": [
+     8,
+     7,
+     3
+    ]
+   },
+   "Safeguarding lead": {
+    "first": [
+     "S232",
+     "S234",
+     "S239"
+    ],
+    "core": [
+     "S19",
+     "S12",
+     "S13"
+    ],
+    "use": [
+     "S08",
+     "S16"
+    ],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Head of department": {
+    "first": [
+     "S040",
+     "S053",
+     "S014"
+    ],
+    "core": [
+     "S04",
+     "S05",
+     "S06",
+     "S16"
+    ],
+    "use": [
+     "S07",
+     "S08",
+     "S09",
+     "S13"
+    ],
+    "points": [
+     4,
+     9,
+     5
+    ]
+   },
+   "School counsellor": {
+    "first": [
+     "S272",
+     "S274",
+     "S034"
+    ],
+    "core": [
+     "S25",
+     "S08",
+     "S12"
+    ],
+    "use": [
+     "S09",
+     "S13"
+    ],
+    "points": [
+     8,
+     5,
+     10
+    ]
+   },
+   "Librarian": {
+    "first": [
+     "S278",
+     "S070",
+     "S082"
+    ],
+    "core": [
+     "S26",
+     "S05",
+     "S06",
+     "S07"
+    ],
+    "use": [
+     "S08",
+     "S09",
+     "S12"
+    ],
+    "points": [
+     9,
+     13,
+     5
+    ]
+   },
+   "IT support": {
+    "first": [
+     "S258",
+     "S259",
+     "S260"
+    ],
+    "core": [
+     "S23",
+     "S16"
+    ],
+    "use": [
+     "S13"
+    ],
+    "points": [
+     7,
+     6,
+     11
+    ]
+   },
+   "Finance officer": {
+    "first": [
+     "S266",
+     "S184",
+     "S194"
+    ],
+    "core": [
+     "S24",
+     "S15"
+    ],
+    "use": [
+     "S13",
+     "S16"
+    ],
+    "points": [
+     6,
+     5,
+     3
+    ]
+   },
+   "School nurse": {
+    "first": [
+     "S222",
+     "S229",
+     "S230",
+     "S231",
+     "S228"
+    ],
+    "core": [
+     "S18",
+     "S08"
+    ],
+    "use": [
+     "S13",
+     "S12"
+    ],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Substitute teacher": {
+    "first": [
+     "S284",
+     "S287",
+     "S285"
+    ],
+    "core": [
+     "S27"
+    ],
+    "use": [
+     "S05",
+     "S07"
+    ],
+    "points": [
+     8,
+     5,
+     9
+    ]
+   },
+   "Bus driver": {
+    "first": [
+     "S246",
+     "S210",
+     "S209"
+    ],
+    "core": [
+     "S21",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Bus escort": {
+    "first": [
+     "S210",
+     "S251",
+     "S249"
+    ],
+    "core": [
+     "S21",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Catering staff": {
+    "first": [
+     "S211",
+     "S209",
+     "S252"
+    ],
+    "core": [
+     "S22",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Other teaching staff": {
+    "first": [
+     "S014",
+     "S028",
+     "S067"
+    ],
+    "core": [
+     "S04",
+     "S05",
+     "S06",
+     "S07"
+    ],
+    "use": [
+     "S08",
+     "S09",
+     "S12",
+     "S13"
+    ],
+    "points": [
+     5,
+     8,
+     4
+    ]
+   },
+   "Volunteer": {
+    "first": [
+     "S209",
+     "S218",
+     "S028"
+    ],
+    "core": [
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Contractor": {
+    "first": [
+     "S218",
+     "S209",
+     "S241"
+    ],
+    "core": [
+     "S20",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Governor or board member": {
+    "first": [
+     "S290",
+     "S292",
+     "S291"
+    ],
+    "core": [
+     "S28",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Student teacher": {
+    "first": [
+     "S028",
+     "S014",
+     "S040"
+    ],
+    "core": [
+     "S04",
+     "S05",
+     "S06",
+     "S07"
+    ],
+    "use": [
+     "S08",
+     "S09",
+     "S12",
+     "S13"
+    ],
+    "points": [
+     5,
+     8,
+     4
+    ]
+   },
+   "Exams officer": {
+    "first": [
+     "S302",
+     "S303",
+     "S053"
+    ],
+    "core": [
+     "S30",
+     "S04",
+     "S13"
+    ],
+    "use": [
+     "S15",
+     "S12"
+    ],
+    "points": [
+     4,
+     9,
+     5
+    ]
+   },
+   "Lab or workshop technician": {
+    "first": [
+     "S296",
+     "S297",
+     "S209"
+    ],
+    "core": [
+     "S29",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Midday or playground supervisor": {
+    "first": [
+     "S209",
+     "S308",
+     "S028"
+    ],
+    "core": [
+     "S31",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Security guard": {
+    "first": [
+     "S212",
+     "S214",
+     "S220"
+    ],
+    "core": [
+     "S20",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Boarding or after-school staff": {
+    "first": [
+     "S209",
+     "S309",
+     "S028"
+    ],
+    "core": [
+     "S31",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   },
+   "Sports coach": {
+    "first": [
+     "S312",
+     "S313",
+     "S028"
+    ],
+    "core": [
+     "S32",
+     "S03",
+     "S12"
+    ],
+    "use": [
+     "S08",
+     "S09"
+    ],
+    "points": [
+     8,
+     5,
+     10
+    ]
+   },
+   "Attendance or data officer": {
+    "first": [
+     "S316",
+     "S317",
+     "S015"
+    ],
+    "core": [
+     "S33",
+     "S13"
+    ],
+    "use": [
+     "S12"
+    ],
+    "points": [
+     5,
+     6,
+     11
+    ]
+   },
+   "HR officer": {
+    "first": [
+     "S320",
+     "S321",
+     "S133"
+    ],
+    "core": [
+     "S34",
+     "S13",
+     "S16"
+    ],
+    "use": [
+     "S09"
+    ],
+    "points": [
+     5,
+     3,
+     6
+    ]
+   },
+   "Other support staff": {
+    "first": [
+     "S209",
+     "S215",
+     "S218"
+    ],
+    "core": [
+     "S20",
+     "S17"
+    ],
+    "use": [],
+    "points": [
+     8,
+     5,
+     11
+    ]
+   }
+  }
+ },
+ "slim": {
+  "jobs": [
+   "Midday or playground supervisor",
+   "Security guard",
+   "Boarding or after-school staff",
+   "Caretaker",
+   "Cleaner",
+   "Bus driver",
+   "Bus escort",
+   "Catering staff",
+   "Volunteer",
+   "Contractor",
+   "Governor or board member",
+   "Lab or workshop technician",
+   "Other support staff"
+  ],
+  "pts": {
+   "5": [
+    "neverdata"
+   ],
+   "6": [
+    "cred"
+   ],
+   "8": [
+    "sg",
+    "sglead",
+    "fakeimg"
+   ],
+   "10": [
+    "social"
+   ],
+   "11": [
+    "contact",
+    "fast"
+   ],
+   "12": [
+    "byod"
+   ],
+   "16": [
+    "again"
+   ]
+  },
+  "common": [
+   "S014",
+   "S027",
+   "S131",
+   "S170",
+   "S017",
+   "S028",
+   "S133",
+   "S171",
+   "S022",
+   "S029",
+   "S136",
+   "S174",
+   "S021",
+   "S031",
+   "S134",
+   "S175",
+   "S018",
+   "S036",
+   "S142",
+   "S181",
+   "S039",
+   "S143",
+   "S139",
+   "S034"
+  ]
+ },
+ "skip": {
+  "Librarian": [
+   "S073"
+  ],
+  "School nurse": [
+   "S093"
+  ],
+  "Governor or board member": [
+   "S212",
+   "S215",
+   "S219",
+   "S220",
+   "S221",
+   "S218"
+  ],
+  "Bus escort": [
+   "S246",
+   "S247",
+   "S216"
+  ],
+  "Contractor": [
+   "S213",
+   "S244"
+  ],
+  "Other support staff": [
+   "S213",
+   "S244",
+   "S241",
+   "S242",
+   "S243"
+  ],
+  "Volunteer": [
+   "S212"
+  ],
+  "Security guard": [
+   "S213",
+   "S244"
+  ],
+  "Exams officer": [
+   "S183",
+   "S184"
+  ],
+  "HR officer": [
+   "S266",
+   "S268"
+  ]
+ },
+ "cover": [
+  5,
+  8,
+  9,
+  11,
+  12,
+  16
+ ],
+ "departments": [
+  "Primary",
+  "Secondary",
+  "Learning support",
+  "Leadership",
+  "School office",
+  "Facilities and transport"
+ ],
+ "shifts": [
+  [
+   "d",
+   "Before lessons"
+  ],
+  [
+   "m",
+   "Mid-morning"
+  ],
+  [
+   "e",
+   "After lessons"
+  ],
+  [
+   "n",
+   "Evening"
+  ]
+ ],
+ "times": {
+  "d": "07:45",
+  "m": "10:30",
+  "e": "15:30",
+  "n": "18:00"
+ },
+ "shift_of": {
+  "Primary teacher": "d",
+  "Secondary teacher": "d",
+  "Special needs coordinator": "d",
+  "Teaching assistant": "e",
+  "School office staff": "d",
+  "Caretaker": "e",
+  "Cleaner": "m",
+  "Head teacher": "d",
+  "Safeguarding lead": "d",
+  "Head of department": "d",
+  "School counsellor": "d",
+  "Librarian": "d",
+  "IT support": "d",
+  "Finance officer": "d",
+  "School nurse": "d",
+  "Substitute teacher": "d",
+  "Bus driver": "m",
+  "Bus escort": "m",
+  "Catering staff": "m",
+  "Other teaching staff": "d",
+  "Volunteer": "d",
+  "Contractor": "d",
+  "Governor or board member": "d",
+  "Student teacher": "d",
+  "Exams officer": "d",
+  "Lab or workshop technician": "d",
+  "Midday or playground supervisor": "d",
+  "Security guard": "d",
+  "Boarding or after-school staff": "d",
+  "Sports coach": "d",
+  "Attendance or data officer": "d",
+  "HR officer": "d",
+  "Other support staff": "d"
+ },
+ "words": {
+  "lights": [
+   [
+    "Red: stop",
+    "A child could be identified or harmed.",
+    "#e23a2e",
+    "#fdecea",
+    [
+     "A worry about a child's safety",
+     "Passwords and sign-in codes",
+     "ID and bank records",
+     "Health notes and medical records"
+    ],
+    "Never goes into any AI tool, not even an approved one."
+   ],
+   [
+    "Amber: caution",
+    "A student could be identified.",
+    "#ffb000",
+    "#fff6dd",
+    [
+     "Names, photos, class lists and grades",
+     "Support plans and student work",
+     "Letters and notes about a family"
+    ],
+    "Only in a tool approved for student data. Then check the answer."
+   ],
+   [
+    "Green: go",
+    "Public, with no student in it.",
+    "#2ec866",
+    "#eaf8ef",
+    [
+     "Lesson ideas and quiz questions",
+     "Public articles and course documents",
+     "General questions"
+    ],
+    "Use an approved tool, then check the facts."
+   ]
+  ],
+  "icons": [
+   [
+    "shield",
+    "key",
+    "lock",
+    "pulse"
+   ],
+   [
+    "people",
+    "doc",
+    "mail"
+   ],
+   [
+    "bulb",
+    "book",
+    "help"
+   ]
+  ],
+  "signal": [
+   [
+    "Red: never",
+    [
+     [
+      "shield",
+      "A worry about a child's safety"
+     ],
+     [
+      "key",
+      "A password or a private record"
+     ]
+    ]
+   ],
+   [
+    "Amber: approved tool, then a check",
+    [
+     [
+      "person",
+      "A student could be identified"
+     ],
+     [
+      "check",
+      "Only a tool approved for student data"
+     ],
+     [
+      "eye",
+      "You check the answer"
+     ]
+    ]
+   ],
+   [
+    "Green: go",
+    [
+     [
+      "globe",
+      "Public information"
+     ],
+     [
+      "book",
+      "No student in it"
+     ]
+    ]
+   ]
+  ],
+  "rules": [
+   [
+    "Keep students private",
+    "Never put names, photos, grades or class lists into a tool that is not approved for student data. Once it's in, you've lost control of it."
+   ],
+   [
+    "Check before it reaches a student",
+    "AI can be wrong and still sound certain. Check facts, sums and sources in something you trust."
+   ],
+   [
+    "You're still responsible",
+    "AI drafts; you decide. Your name is on the grade, the report and the letter, so read every word."
+   ],
+   [
+    "Worried about a child? Tell a person",
+    "Never ask AI if a worry is serious. Tell the safeguarding lead straight away. If a child is in danger, get emergency help."
+   ],
+   [
+    "Be open about AI",
+    "Tell students and families when AI helped. Tell everyone before an AI note-taker starts."
+   ]
+  ],
+  "remember": "AI drafts; you decide. Check it before it reaches a child.",
+  "what": [
+   [
+    "data",
+    "lock",
+    "Student or staff data went into the wrong tool"
+   ],
+   [
+    "wrong",
+    "search",
+    "AI gave a wrong or harmful answer"
+   ],
+   [
+    "kid",
+    "people",
+    "A student used AI in a way that is not allowed",
+    "sg"
+   ],
+   [
+    "harm",
+    "shield",
+    "A fake image or message about a student",
+    "sg"
+   ],
+   [
+    "fake",
+    "hook",
+    "A suspicious call, email or message"
+   ],
+   [
+    "other",
+    "help",
+    "Something else"
+   ]
+  ],
+  "safe": [
+   "shield",
+   "Make sure every child is safe.",
+   "If a child is in danger, get emergency help. Tell the safeguarding lead about any worry straight away, not here."
+  ],
+  "quiz": [
+   {
+    "item": "aup_5",
+    "icon": "doc",
+    "question": "A board paper has students' names in it. You want AI to shorten it. What do you do?",
+    "options": [
+     "Paste it into a free tool",
+     "Ask the school for a version without names",
+     "Take a photo and send it to a friend"
+    ],
+    "ok": 1,
+    "why": "Board papers can hold private facts about a child.",
+    "need": "",
+    "jobs": [
+     "Governor or board member"
+    ],
+    "slim": false
+   },
+   {
+    "item": "aup_4",
+    "icon": "gauge",
+    "question": "AI puts one family at the bottom of a list for extra help. What do you do?",
+    "options": [
+     "Follow the list. It is neutral",
+     "Ask the person who decides to look at the case",
+     "Take the family off the list"
+    ],
+    "ok": 1,
+    "why": "AI can suggest. A person decides about a child or a family.",
+    "need": "",
+    "jobs": [
+     "School office staff",
+     "IT support",
+     "Finance officer",
+     "School nurse",
+     "School counsellor",
+     "Exams officer",
+     "Attendance or data officer",
+     "HR officer"
+    ],
+    "slim": false
+   },
+   {
+    "item": "aup_9",
+    "icon": "key",
+    "question": "A student asks to use an AI tool on your computer for five minutes. What do you do?",
+    "options": [
+     "Say yes, and watch the screen",
+     "Log in for them on their own phone",
+     "Say no, and send them to their teacher"
+    ],
+    "ok": 2,
+    "why": "Students use only the tools approved for their age, on their own account.",
+    "need": "",
+    "jobs": [
+     "School office staff",
+     "IT support",
+     "Finance officer",
+     "School nurse",
+     "School counsellor",
+     "Exams officer",
+     "Attendance or data officer",
+     "HR officer"
+    ],
+    "slim": false
+   },
+   {
+    "item": "traffic_light",
+    "icon": "people",
+    "question": "You want AI to make a neat copy of a list with children's names. The tool is not approved for student data. What do you do?",
+    "options": [
+     "Take a photo and upload it",
+     "Do not use AI. Ask the office",
+     "Upload it, then delete it"
+    ],
+    "ok": 1,
+    "why": "A list of names needs a tool that is approved for student data.",
+    "need": "",
+    "jobs": [],
+    "slim": true
+   },
+   {
+    "item": "aup_5",
+    "icon": "list",
+    "question": "You find a class list on the floor. What do you do?",
+    "options": [
+     "Photograph it and send it to a teacher",
+     "Put it in the bin",
+     "Hand it to the office"
+    ],
+    "ok": 2,
+    "why": "One list can expose a whole class.",
+    "need": "",
+    "jobs": [],
+    "slim": true
+   },
+   {
+    "item": "aup_8",
+    "icon": "shield",
+    "question": "A teacher says a fake image of a student is going round and offers to send it to you. What do you do?",
+    "options": [
+     "Ask for a copy to check it",
+     "Ask them not to send it, and note who, when and where",
+     "Tell them to delete it and forget it"
+    ],
+    "ok": 1,
+    "why": "You can act on the report without holding a copy.",
+    "need": "",
+    "jobs": [
+     "Safeguarding lead"
+    ],
+    "slim": false
+   },
+   {
+    "item": "aup_8",
+    "icon": "shield",
+    "question": "A child tells you something that worries you. What do you do?",
+    "options": [
+     "Tell the safeguarding lead straight away",
+     "Ask an AI app if it is serious",
+     "Wait to see if they say it again"
+    ],
+    "ok": 0,
+    "why": "A worry about a child goes to a person, never to a tool.",
+    "need": "",
+    "jobs": [],
+    "slim": true
+   },
+   {
+    "item": "aup_11",
+    "icon": "bell",
+    "question": "You sent a photo of a list to the wrong app. What do you do?",
+    "options": [
+     "Report it and keep the message",
+     "Delete it and tell no one",
+     "Wait to see what happens"
+    ],
+    "ok": 0,
+    "why": "Early reports protect the children.",
+    "need": "",
+    "jobs": [],
+    "slim": true
+   },
+   {
+    "item": "traffic_light",
+    "icon": "person",
+    "question": "You want AI to reword a report about a student. The tool is not approved for student data. What do you do?",
+    "options": [
+     "Take out the name and paste the rest",
+     "Do not paste it. Use an approved tool",
+     "Paste it, then delete the chat"
+    ],
+    "ok": 1,
+    "why": "A class, a date or one event can still point to one child.",
+    "need": "",
+    "jobs": null,
+    "slim": false
+   },
+   {
+    "item": "aup_4",
+    "icon": "gauge",
+    "question": "AI suggests a grade that does not match what the teacher thinks. Who decides?",
+    "options": [
+     "The AI",
+     "The average of the two",
+     "The teacher"
+    ],
+    "ok": 2,
+    "why": "AI can suggest. A teacher reads the work and decides.",
+    "need": "",
+    "jobs": null,
+    "slim": false
+   },
+   {
+    "item": "aup_5",
+    "icon": "list",
+    "question": "A class list would be quicker to sort with AI. The tool is not approved for student data. What do you do?",
+    "options": [
+     "Upload it and delete it later",
+     "Do not upload it",
+     "Take out the surnames and upload it"
+    ],
+    "ok": 1,
+    "why": "One list can expose a whole class.",
+    "need": "",
+    "jobs": null,
+    "slim": false
+   },
+   {
+    "item": "aup_8",
+    "icon": "shield",
+    "question": "A student tells you something that worries you. What do you do?",
+    "options": [
+     "Tell the right person at school straight away",
+     "Ask an AI tool if it sounds serious",
+     "Wait to see if they say it again"
+    ],
+    "ok": 0,
+    "why": "A worry about a child goes to a person, never to a tool.",
+    "need": "",
+    "jobs": null,
+    "slim": false
+   },
+   {
+    "item": "aup_9",
+    "icon": "search",
+    "question": "An AI detector says that AI wrote a student's essay. What do you do?",
+    "options": [
+     "Give the essay a zero",
+     "Tell the family that the student cheated",
+     "Talk with the student and look at their drafts"
+    ],
+    "ok": 2,
+    "why": "Detectors are often wrong, so a score is not proof.",
+    "need": "AI detector alone",
+    "jobs": null,
+    "slim": false
+   },
+   {
+    "item": "aup_11",
+    "icon": "bell",
+    "question": "You pasted a student's details into the wrong tool. What do you do?",
+    "options": [
+     "Report it and keep the chat",
+     "Delete the chat and tell no one",
+     "Wait to see if anything happens"
+    ],
+    "ok": 0,
+    "why": "Early reports protect the student, and the chat is evidence.",
+    "need": "",
+    "jobs": null,
+    "slim": false
+   }
+  ],
+  "plan": [
+   "Student driving cards in Google Classroom",
+   "Driving dashboard, road test and student licence, valid for one school year",
+   "All 16 policy cards, with a short set for support jobs",
+   "Traffic Light Check and Highway Code cards",
+   "Your own data types on the Traffic Light Check",
+   "Awareness cards for each job, on school days only",
+   "Staff licences last for the school year, plus 30 days to renew",
+   "Works inside Gmail, with your Google Classroom classes. Staff can also use Slack or Teams"
+  ]
+ }
+}

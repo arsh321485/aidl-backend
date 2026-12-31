@@ -71,6 +71,8 @@ def allowed(org: Organization | None) -> bool:
 
 
 def _paid_only(org: Organization) -> None:
+    if not allowed(org) and org.sector == "school":
+        raise ValueError("With the School plan you can add your own data types to red, amber and green.")
     if not allowed(org):
         raise ValueError("With Basic or Advanced you can add your own data types to red, amber and green. "
                          "The Trial uses the standard card.")
@@ -100,10 +102,19 @@ def is_edited(org: Organization | None) -> bool:
     return draft(org) != own(org)
 
 
+def standard_of(org: Organization) -> dict[str, list[str]]:
+    """What is already on this edition's card, light by light."""
+    if org.sector == "school":
+        from . import editions
+
+        return {k: list(light[4]) for k, light in zip(LIGHTS, editions.school()["words"]["lights"], strict=True)}
+    return STANDARD["hospital" if org.sector == "hospital" else "company"]
+
+
 def save_draft(org: Organization, values: dict) -> dict[str, list[str]]:
     """Save {"r": [...], "a": [...], "g": [...]}. Raises ValueError with a sentence to show."""
     _paid_only(org)
-    standard = STANDARD["hospital" if org.sector == "hospital" else "company"]
+    standard = standard_of(org)
     where = {text.casefold(): name for k, name in LIGHTS.items() for text in standard[k]}
     clean: dict[str, list[str]] = {k: [] for k in LIGHTS}
     for k, name in LIGHTS.items():

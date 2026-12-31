@@ -41,7 +41,7 @@ from . import aup_builder
 from .models import Acknowledgement, AIDLUser, Organization, RegisteredApp
 
 POINTS = 14  # of the older sets; use point_count(org) for an organization
-MAX_POINTS = 15
+MAX_POINTS = 16
 
 
 def point_item(n: int) -> str:
@@ -109,6 +109,8 @@ def _policy_set(org: Organization | None, data: dict) -> str:
         return aup_builder.CLASSIC
     if org is not None and org.sector == "hospital":
         return aup_builder.HOSPITAL
+    if org is not None and org.sector == "school":
+        return aup_builder.SCHOOL
     name = settings.POLICY_QUESTION_SET
     if name in (aup_builder.AI, aup_builder.CLASSIC):
         return name
@@ -120,7 +122,7 @@ def policy_set(org: Organization | None) -> str:
 
 
 def point_count(org: Organization | None) -> int:
-    """How many points this organization's policy has: 13, 14 or 15."""
+    """How many points this organization's policy has: 13 to 16."""
     return count_in(policy_set(org))
 
 
@@ -212,7 +214,10 @@ def with_limits(a: dict) -> dict:
     if not tid:
         return a
     limits = a["answers"].get(tid) or {}
-    return {**a, "answers": {**a["answers"], tid: {t: limits.get(t, "pub") for t in a["tools"]}}}
+    kept = {**a["answers"], tid: {t: limits.get(t, "pub") for t in a["tools"]}}
+    if kept.get(aup_builder.AGES):  # a school: a tool that left the list isn't open to students either
+        kept[aup_builder.AGES] = {t: age for t, age in kept[aup_builder.AGES].items() if t in a["tools"]}
+    return {**a, "answers": kept}
 
 
 def save_answers(org: Organization, answers: dict, fills: dict, tools: list[str]) -> None:
@@ -256,9 +261,10 @@ def fingerprint(n: int, title: str, lines: list[str]) -> str:
 
 
 def save_card(org: Organization, n: int, title: str, lines: list[str], *, by: AIDLUser | None = None,
-              send_on: str = "", source: str = "questions", file_name: str = "", tools: dict | None = None) -> dict:
+              send_on: str = "", source: str = "questions", file_name: str = "", tools: dict | None = None,
+              qids: list[str] | None = None) -> dict:
     """Approve card n (new, or a new version of it). `tools`: the approved tools and their limits, on the card
-    that lists them."""
+    that lists them. `qids`: the question behind each line, where some people read only a few lines (schools)."""
     data = _load(org)
     data["set"] = _policy_set(org, data)
     all_cards = data.setdefault("cards", {})
@@ -278,6 +284,8 @@ def save_card(org: Organization, n: int, title: str, lines: list[str], *, by: AI
     }
     if tools is not None:
         all_cards[str(n)]["tools"] = tools
+    if qids is not None:
+        all_cards[str(n)]["qids"] = qids
     _save(org, data)
     from .card_image import warm
 
@@ -386,9 +394,17 @@ def clear(org: Organization) -> None:
 
 # ---------- employees ----------
 
+def points_for(member: AIDLUser, org: Organization | None) -> dict[int, str]:
+    """required_points() for this person: in a school, support staff and substitute teachers agree to fewer cards."""
+    from . import editions
+
+    req, mine = required_points(org), editions.points_of(org, member.job)
+    return req if mine is None else {n: v for n, v in req.items() if n in mine}
+
+
 def points_accepted(member: AIDLUser, org: Organization | None) -> set[int]:
     """Cards the employee agreed to, at their current version."""
-    req = required_points(org)
+    req = points_for(member, org)
     if not req:
         return set()
     rows = Acknowledgement.objects.filter(user_id=str(member.pk), item__startswith="aup_",
@@ -398,7 +414,7 @@ def points_accepted(member: AIDLUser, org: Organization | None) -> set[int]:
 
 def pending_points(member: AIDLUser, org: Organization | None) -> list[int]:
     done = points_accepted(member, org)
-    return [n for n in sorted(required_points(org)) if n not in done]
+    return [n for n in sorted(points_for(member, org)) if n not in done]
 
 
 def next_point(member: AIDLUser, org: Organization | None) -> int | None:

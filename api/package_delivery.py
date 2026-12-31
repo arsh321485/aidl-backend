@@ -290,10 +290,10 @@ class _Totals:
     """How many cards a person gets in all ("Card 3 of 104"), looked up once for each job."""
 
     def __init__(self, org: Organization):
-        from .editions import is_hospital
+        from .editions import has_jobs
 
         self.org, self.known, self.jobs = org, {}, {}
-        if is_hospital(org):
+        if has_jobs(org):
             self.jobs = {str(pk): job for pk, job in AIDLUser.objects.filter(organization_id=str(org.pk))
                          .values_list("pk", "job")}
 

@@ -74,17 +74,17 @@ def _diamond(label: str) -> str:
 
 
 @lru_cache(maxsize=128)
-def _scene(name: str, n: int, hospital: bool) -> str:
+def _scene(name: str, n: int, by: str) -> str:
     """A vehicle driving up to a sign that shows what the card is about."""
     img = card_art.picture("scene", str(n % 3), 720, 204).copy()
-    img.alpha_composite(card_art.picture("scene", "ambulance" if hospital else "car", 198, 96),
+    img.alpha_composite(card_art.picture("scene", by, 198, 96),
                         (round((65 + n % 5 * 18) * 1.2), 83))
     img.alpha_composite(card_art.icon(name, 86, INK), (521, 25))
     return _url(_flat(img))
 
 
 @lru_cache(maxsize=64)
-def _policy_road(name: str, n: int, hospital: bool) -> str:
+def _policy_road(name: str, n: int, by: str) -> str:
     """The road sign of a policy card, beside the road."""
     k = 2.4  # drawn at twice the size, for smooth edges
     img = Image.new("RGBA", (round(536 * k), round(170 * k)), (YELLOW, SKY, "#8FD6A8")[n % 3])
@@ -96,7 +96,7 @@ def _policy_road(name: str, n: int, hospital: bool) -> str:
         d.rectangle((x * k, 141.5 * k, (x + 34) * k, 146.5 * k), fill="#FFFFFF")
     d.rectangle((396 * k, 96 * k, 406 * k, 146 * k), fill=INK)
     img = img.resize((643, 204), Image.LANCZOS)
-    img.alpha_composite(card_art.picture("scene", "ambulance" if hospital else "car", 198, 96),
+    img.alpha_composite(card_art.picture("scene", by, 198, 96),
                         (round((58 + n % 4 * 16) * 1.2), 83))
     img.alpha_composite(card_art.picture("sign", name, 133, 133), (415, 5))
     return _url(_flat(img))
@@ -204,6 +204,7 @@ def highway(org: Organization) -> list[dict]:
     return [head(_diamond("2"), "Onboarding card 2 of 2", words["title"]),
             *(row(sign(name), f"<b>{ui._esc(title)}</b><br>{ui._esc(text)}", alt=title)
               for name, title, text in words["rules"]),
+            *lead_row(org),
             ui._divider(), row(icon("wheel"), f"<b>{ui._esc(words['remember'])}</b>", alt="Remember")]
 
 
@@ -223,17 +224,18 @@ def rules(lines: list[str]) -> list[dict]:
     return out
 
 
-def policy(org: Organization, n: int, title: str = "") -> list[dict]:
-    """Policy card n as approved."""
+def policy(org: Organization, n: int, title: str = "", member=None) -> list[dict]:
+    """Policy card n as approved (`member`: as this person reads it)."""
     from api import aup_store, policy_cards
 
     saved = aup_store.card(org, n) or {}
     signs = card_art.POINT_SIGNS.get(aup_store.policy_set(org))
     name = signs[min(n, len(signs)) - 1] if signs else TOPIC_SIGNS.get(n, "you")
-    lines = policy_cards.visible_lines(org, saved["lines"]) if saved else []
+    lines = [] if not saved else policy_cards.lines_for(org, member, n) if member is not None else \
+        policy_cards.visible_lines(org, saved["lines"])
     out = [head(sign(name), f"AI policy, point {n} of {aup_store.point_count(org)}",
                 saved.get("title") or title or policy_cards.short(org, n)),
-           ui._image(_policy_road(name, n, org.sector == "hospital"), "The road sign for this rule"),
+           ui._image(_policy_road(name, n, {"hospital": "ambulance", "school": "bus"}.get(org.sector, "car")), "The road sign for this rule"),
            *(rules(lines) or [ui._muted("The AI policy is still being set up.")])]
     scope = policy_cards.scope(org)
     if scope:
@@ -248,24 +250,34 @@ def _rows(items: list[tuple[str, str]]) -> list[dict]:
     return [row(icon(k, SKY if i % 2 else YELLOW, INK), text, alt="Picture") for i, (k, text) in enumerate(items)]
 
 
-def weekly(no: str) -> list[dict]:
-    """A card of the awareness library, by its number."""
+def lead_row(org: Organization | None) -> list[dict]:
+    """Under a school's card that sends people to the safeguarding lead: who that is, and where."""
+    from api import editions, school
+    from api.aup_builder import lead_line
+
+    if not editions.is_school(org) or not school.lead(org).get("n"):
+        return []
+    return [row(icon("shield", SKY, INK), f"<b>{ui._esc(lead_line(school.lead(org)))}</b>", alt="Safeguarding lead")]
+
+
+def weekly(no: str, org: Organization | None = None) -> list[dict]:
+    """A card of the awareness library, by its number (`org`: with that school's safeguarding lead)."""
     from api.plans import card_by_no
 
     card, plain = card_by_no(no) or {}, card_image._plain
     title, kind, hospital = plain(card.get("title", "")) or "AIDL card", card.get("type", ""), no.startswith("H")
-    topic = card_art.TOPIC_ICON.get(card.get("code", ""), "chip")
+    topic = card_art.topic_icon(card.get("code", ""))
     is_signal = title == card_image.TRAFFIC["title"]
     main = "light" if is_signal else card_art.pick(title, (), topic, hospital=hospital)
     out = [head(icon("light" if is_signal else card_image.TYPE_MARK.get(kind, "chip")),
                 ", ".join(x for x in (kind, f"card {no}") if x), title)]
     if not is_signal:
-        out.append(ui._image(_scene(main, int(re.sub(r"\D", "", no) or 0), hospital), "A road with a sign"))
+        out.append(ui._image(_scene(main, int(re.sub(r"\D", "", no) or 0), card_image.vehicle(no)), "A road with a sign"))
     hook = plain(card.get("hook", ""))
     if hook:
         out.append(ui._text(f"<b>{ui._esc(hook)}</b>"))
     if is_signal:
-        words = card_image.SIGNAL_CARD_HOSPITAL if hospital else card_image.SIGNAL_CARD
+        words = card_image.signal_card(no)
         for (name, _lamp, colour, _tint), (label, items) in zip(card_image.LAMPS, words):
             out += [ui._image(ui._brand_icon(f"light-{name}"), f"Traffic light. {label}"),
                     ui._text(f'<font color="{LIGHT_TEXT[name]}"><b>{ui._esc(label)}</b></font>')]
@@ -281,6 +293,8 @@ def weekly(no: str) -> list[dict]:
     action = re.sub(r"^do this\s*:\s*", "", plain(card.get("action", "")), flags=re.I)
     if action:
         out += [ui._divider(), row(icon("wheel"), f"<b>Do this: {ui._esc(action)}</b>", alt="Do this")]
+    if "safeguarding lead" in " ".join(str(card.get(k) or "") for k in ("hook", "message", "action")).lower():
+        out += lead_row(org)
     return out
 
 
@@ -292,7 +306,7 @@ def awareness(card_id: str) -> list[dict]:
     main = card_image.PAW_ICON.get(card_id, "doc")
     lines = [card_image._plain(line) for line in card["lines"]]
     out = [head(icon(main), "From your AI policy", card["title"]),
-           ui._image(_scene(main, len(card_id), False), "A road with a sign")]
+           ui._image(_scene(main, len(card_id), "car"), "A road with a sign")]
     if lines and lines[0].endswith(":"):
         out.append(ui._text(f"<b>{ui._esc(lines.pop(0))}</b>"))
     closing = lines.pop() if lines and lines[-1].startswith(("Not sure", "Your screen")) else ""

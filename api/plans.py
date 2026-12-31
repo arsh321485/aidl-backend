@@ -68,30 +68,30 @@ def _data() -> dict:
 
 def _packages(org: Organization | None = None) -> dict:
     """{"default": the first 12 cards, "basic": the manager's Basic 24 (company only)}."""
-    if editions.is_hospital(org):
-        return {"default": [card_by_no(no) for no in editions.hospital()["default"]], "basic": []}
+    if editions.has_jobs(org):
+        return {"default": [card_by_no(no) for no in editions.content(org)["default"]], "basic": []}
     return _data()["packages"]
 
 
 def categories(org: Organization | None = None) -> list[dict]:
-    return editions.hospital()["topics"] if editions.is_hospital(org) else _data().get("categories", [])
+    return editions.content(org)["topics"] if editions.has_jobs(org) else _data().get("categories", [])
 
 
 def library(org: Organization | None = None) -> list[dict]:
-    return editions.hospital()["cards"] if editions.is_hospital(org) else _data().get("library", [])
+    return editions.content(org)["cards"] if editions.has_jobs(org) else _data().get("library", [])
 
 
 @lru_cache(maxsize=1)
 def _by_no() -> dict:
-    """Every edition's cards (hospital numbers start with "H")."""
+    """Every edition's cards (hospital numbers start with "H", school numbers with "S")."""
     cards = {}
-    for c in library() + _packages()["default"] + _packages()["basic"] + editions.hospital()["cards"]:
+    for c in library() + _packages()["default"] + _packages()["basic"] + editions.hospital()["cards"] + editions.school()["cards"]:
         cards.setdefault(c["no"], c)
     return cards
 
 
 def clear_caches() -> None:
-    for cached in (_data, _by_no, _job_year):
+    for cached in (_data, _by_no, _job_year, _school_year):
         cached.cache_clear()
 
 
@@ -161,7 +161,7 @@ def _default_cards(org: Organization, plan: str) -> list[dict]:
     """The first cards out. On the Trial only three of them are sent, so a Trial whose admin already decided on
     card 001 keeps the order it had: those cards are approved and may be scheduled."""
     cards = list(_packages(org)["default"])
-    if editions.is_hospital(org):
+    if editions.has_jobs(org):
         return cards
     if plan == "trial" and org.pk and CardApproval.objects.filter(organization_id=str(org.pk),
                                                                   card_key=f"pkg:{_SIGNAL}").exists():
@@ -221,19 +221,46 @@ def _job_year(plan: str, job: str) -> tuple[str, ...]:
     return tuple(out[:total])
 
 
+@lru_cache(maxsize=64)
+def _school_year(job: str) -> tuple[str, ...]:
+    """Card numbers for one school job ("" = no job yet): its first cards, then one from each of its topics in turn. A
+    support job gets its own topics and the short list every support job shares."""
+    data = editions.school()
+    staff, slim = data["staff"], data["slim"]
+    role = staff["roles"].get(job) or {"first": data["default"], "core": [], "use": []}
+    out = list(role["first"])
+    left_out = {*out, *data["skip"].get(job, ())}
+
+    def pool(code):
+        return [c["no"] for c in data["cards"] if c["code"] == code and c["no"] not in left_out
+                and c["title"] != "Traffic Light Check"]
+
+    if job in slim["jobs"]:
+        pools = [pool(k) for k in role["core"]] + [[no for no in slim["common"] if no not in left_out]]
+    else:
+        pools = [pool(k) for k in dict.fromkeys([*role["core"], *staff["all"], *role["use"]])]
+    while any(pools):
+        for cards in pools:
+            if cards:
+                out.append(cards.pop(0))
+    return tuple(dict.fromkeys(out))
+
+
 def year(org: Organization, member: AIDLUser | None = None, *, job: str = "") -> list[dict]:
     """One person's cards, in posting order (`job`: what anyone with that job gets). The same for everybody in a
-    company; by job in a hospital, where someone without a job gets the general order."""
+    company; by job in a hospital or school, where someone without a job gets the general order."""
     job = job or (member.job if member is not None else "")
+    if editions.is_school(org):
+        return [card_by_no(no) for no in _school_year(job)]
     if editions.role_of_job(org, job) is None:
         return cards_for_plan(org, plan_key(org))
     return [card_by_no(no) for no in _job_year(plan_key(org), job)]
 
 
 def package_cards(org: Organization) -> list[dict]:
-    """The organization's package cards, in posting order. In a hospital: every card the jobs on the team get,
+    """The organization's package cards, in posting order. In a hospital or school: every card the jobs on the team get,
     earliest first, so an admin approves each card once whoever it is for."""
-    if not editions.is_hospital(org):
+    if not editions.has_jobs(org):
         return year(org)
     from .licensing import learners
 
@@ -247,7 +274,7 @@ def package_cards(org: Organization) -> list[dict]:
 
 def by_topic(org: Organization, cards: list[dict], job: str = "") -> list[dict]:
     """"Cards to be sent, by topic": [{code, title, icon, group, cards}]. `group` ("For this job"…) only with a
-    hospital job, whose own topics come first."""
+    hospital or school job, whose own topics come first."""
     role = editions.role_of_job(org, job)
     codes = {c["no"]: c["code"] for c in library(org)}
     out = []
@@ -269,8 +296,12 @@ def schedule_of(org: Organization, member: AIDLUser | None = None) -> dict:
     from . import programme
 
     days = plan_of(org)["schedule"]["days"]
+    if editions.is_school(org):
+        from . import school
+
+        days = school.card_days(org, member.job if member is not None else "")
     custom = _billing(org).get("schedule") or {}
-    if plan_of(org).get("custom_schedule") and custom.get("days"):
+    if not editions.is_school(org) and plan_of(org).get("custom_schedule") and custom.get("days"):
         days = tuple(custom["days"])
     hour, minute = (int(x) for x in programme.card_time(org, member).split(":"))
     return {"days": days, "hour": hour, **({"minute": minute} if minute else {})}
@@ -278,7 +309,7 @@ def schedule_of(org: Organization, member: AIDLUser | None = None) -> dict:
 
 def cadence(org: Organization) -> str:
     s = schedule_of(org)
-    return (f"{len(s['days'])} cards a week ({', '.join(WEEKDAYS[d] for d in s['days'])}, "
+    return (f"{len(s['days'])} card{'' if len(s['days']) == 1 else 's'} a week ({', '.join(WEEKDAYS[d] for d in s['days'])}, "
             f"{s['hour']:02d}:{s.get('minute', 0):02d})")
 
 
@@ -308,6 +339,8 @@ def can_join(org: Organization, member: AIDLUser | None) -> bool:
         return True
     if holds_seat(member):
         return True  # already counted — e.g. a licensed member added back
+    if editions.is_school(org) and plan_key(org) == "trial":
+        return True  # staff join while the school sets up; it orders a seat for each before it starts
     return seat_holders(org).count() < user_limit(org)
 
 
@@ -320,7 +353,7 @@ def usage(org: Organization) -> dict:
     return {
         "trial": trial.summary(org),  # {days, days_left, ends_at, expired, started} on Trial, else None
         "plan": key,
-        "label": PLANS[key]["label"],
+        "label": PLANS[key]["label"] if not editions.is_school(org) else "No plan yet" if key == "trial" else "School",
         "package": key,
         "package_label": PACKAGE_LABELS[key],
         "cards": len(year(org)),

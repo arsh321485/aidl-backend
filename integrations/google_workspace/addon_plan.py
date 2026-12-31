@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from api import billing, plans, trial
+from api import billing, editions, plans, trial
 from api.models import AIDLUser, Organization
 
 from . import addon as ui
@@ -43,6 +43,9 @@ def _points(org: Organization, plan: str) -> list[str]:
     from api import aup_store, editions
     from api import policy_cards as pc
 
+    if editions.is_school(org):  # the prototype's list, without what isn't in Gmail (student cards, Slack and Teams)
+        return [p for p in editions.school()["words"]["plan"] if not re.search(r"[Ss]tudent (driving|licence)|Slack", p)] + [
+            "Works inside Gmail"]
     total = aup_store.point_count(org)
     cards = plans.total_cards(plan)
     topics = len(plans.categories(org))
@@ -95,7 +98,7 @@ def _cost_section(org: Organization, items: list[dict], people: str) -> dict | N
     n = _count(people, plans.seat_holders(org).count() or 25)
     costs = " or ".join(f"<b>{ui._esc(label)} {_money(each * n)}</b>" for label, each in prices)
     return ui._section([
-        {"textInput": {"name": "people", "label": "Number of people", "value": str(n)}},
+        {"textInput": {"name": "people", "label": "Number of staff" if editions.is_school(org) else "Number of people", "value": str(n)}},
         ui._buttons(ui._button("Work out the cost", "plan_cost")),
         ui._text(f"{costs} a year for {_people(n)}"),
     ], "🧮 Work out the cost")

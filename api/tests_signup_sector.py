@@ -25,6 +25,11 @@ class FromSignupTests(TestCase):
         for wrong in ("", "school", "bank", None):
             editions.from_signup(org, admin, wrong)
             self.assertEqual(org.sector, "company")
+        editions.from_signup(org, admin, "school", editions.SIGNUP_GOOGLE)  # only Google Workspace offers it
+        self.assertEqual(org.sector, "school")
+        editions.from_signup(org, admin, "company")              # another platform never changes a school
+        self.assertEqual(org.sector, "school")
+        editions.from_signup(org, admin, "company", editions.SIGNUP_GOOGLE)
         editions.from_signup(org, admin, "hospital")
         self.assertEqual(org.sector, "hospital")
         editions.from_signup(org, admin, "")                     # signed in without being asked: kept

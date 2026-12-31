@@ -42,6 +42,15 @@ def _is_paid(org: Organization | None) -> bool:
     return plan_key(org) in ("basic", "enterprise")
 
 
+def _windows(org: Organization) -> tuple[int, int]:
+    """(first, second): how many days before the expiry a renewal opens and its reminders go out. A school's staff renew
+    in the first 30 days of the new school year."""
+    from . import editions, school, trial
+
+    first, second = trial.renewal_reminder_days()
+    return (school.RENEW_DAYS, first) if editions.is_school(org) else (first, second)
+
+
 def needs_renewal(member: AIDLUser, org: Organization | None) -> bool:
     """True if the member's licence is active, on a paid plan, and within
     the renewal window (≤ 7 days to expiry)."""
@@ -50,8 +59,7 @@ def needs_renewal(member: AIDLUser, org: Organization | None) -> bool:
     expires = member.licence_expires_at
     if expires is None:
         return False
-    from . import trial
-    first_reminder, _ = trial.renewal_reminder_days()
+    first_reminder, _ = _windows(org)
     return timezone.now() >= expires - timedelta(days=first_reminder)
 
 
@@ -74,6 +82,16 @@ def is_renewing(member: AIDLUser, org: Organization | None) -> bool:
     return not member.aup_signed and needs_renewal(member, org)
 
 
+def _again(org: Organization) -> list[int]:
+    """The policy cards a renewal reads again; [] = all of them. A school's staff read three (school.RENEW_POINTS)."""
+    from . import aup_store, editions, school
+
+    if not editions.is_school(org):
+        return []
+    sent = aup_store.required_points(org)
+    return [n for n in school.RENEW_POINTS if n in sent]
+
+
 def start_renewal(member: AIDLUser, org: Organization) -> bool:
     """Clear policy-card acknowledgements so the employee goes through them
     again. Returns False if renewal isn't needed or already started."""
@@ -82,10 +100,11 @@ def start_renewal(member: AIDLUser, org: Organization) -> bool:
     if not needs_renewal(member, org):
         return False
 
-    Acknowledgement.objects.filter(
-        user_id=str(member.pk),
-        item__startswith="aup_",
-    ).delete()
+    again = Acknowledgement.objects.filter(user_id=str(member.pk), item__startswith="aup_")
+    points = _again(org)
+    if points:
+        again = again.filter(item__in=[f"aup_{n}" for n in points])
+    again.delete()
 
     member.aup_signed = False
     member.aup_signed_at = None
@@ -131,7 +150,7 @@ def renew_licence(member: AIDLUser, org: Organization) -> bool:
         return False
     now = timezone.now()
     member.licence_renewed_at = now
-    member.licence_expires_at = now + timedelta(days=trial.org_licence_days())
+    member.licence_expires_at = trial.licence_end(org, now)
     member.save(update_fields=["licence_renewed_at", "licence_expires_at", "updated_at"])
     logger.info("licence renewed for user %s, new expiry %s", member.pk, member.licence_expires_at)
     return True
@@ -141,8 +160,7 @@ def members_needing_renewal(org: Organization) -> list[AIDLUser]:
     """All learners whose licence expires within the reminder window."""
     if not _is_paid(org):
         return []
-    from . import trial
-    first_reminder, _ = trial.renewal_reminder_days()
+    first_reminder, _ = _windows(org)
     cutoff = timezone.now() + timedelta(days=first_reminder)
     return list(
         AIDLUser.objects.filter(
@@ -242,10 +260,9 @@ def _send_reminder(org: Organization, member: AIDLUser, days_left: int) -> bool:
 def send_renewal_reminders(org: Organization) -> int:
     """Remind members whose licences expire soon and who haven't renewed yet,
     on their own platform. Two reminders: 7 days and 3 days before expiry."""
-    from . import trial
     from .admin_setup import state, update
 
-    first_days, second_days = trial.renewal_reminder_days()
+    first_days, second_days = _windows(org)
     now = timezone.now()
     setup = state(org)
     reminded = dict(setup.get("renewal_reminded") or {})

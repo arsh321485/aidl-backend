@@ -12,6 +12,7 @@ sends one reminder email for a card still not acknowledged after 7 days.
 
 At most one new card per run, for the latest slot that has passed: someone who was away, or a company
 that approves cards late, gets the next card, not a pile of them at once.
+A school gets cards on school days only, on its own card days (api/school.py).
 Only cards an admin approved are delivered (api/card_approval.py); on Trial nothing after it ends.
 """
 
@@ -27,6 +28,7 @@ from api.models import AIDLUser, Organization, PackageDelivery
 logger = logging.getLogger(__name__)
 
 REMIND_AFTER = timedelta(days=7)
+_SCHOOL_WEEKS = 60  # how far ahead a school's next card day is looked for
 _LOOKAHEAD = 30  # slots checked when looking for the latest one that has passed
 
 
@@ -36,10 +38,23 @@ def _rows(user: AIDLUser):
 
 
 def _slots_after(start: datetime, org: Organization, user: AIDLUser, count: int = _LOOKAHEAD) -> list[datetime]:
+    from api import editions, school
     from api.package_delivery import post_times
     from api.plans import schedule_of
 
-    return post_times(start, count, schedule_of(org, user))
+    schedule = schedule_of(org, user)
+    if not editions.is_school(org):
+        return post_times(start, count, schedule)
+    out, days = [], len(schedule["days"])
+    if not days:  # a substitute teacher gets no weekly cards
+        return out
+    for _ in range(_SCHOOL_WEEKS // 10):  # only school days count: look past the holidays and the long break
+        slots = post_times(start, days * 10, schedule)
+        out += [s for s in slots if school.is_school_day(org, s)]
+        if len(out) >= count:
+            break
+        start = slots[-1]
+    return out[:count]
 
 
 def _latest_slot(after: datetime, org: Organization, user: AIDLUser, now: datetime) -> datetime | None:
@@ -69,7 +84,10 @@ def next_slot(user: AIDLUser, org: Organization) -> datetime | None:
         return None  # nothing approved left to send
     last = _rows(user).order_by("-post_at").first()
     start = last.post_at if last else (user.licence_issued_at or timezone.now())
-    when = _slots_after(max(start, timezone.now()), org, user, 1)[0]
+    slots = _slots_after(max(start, timezone.now()), org, user, 1)
+    if not slots:
+        return None
+    when = slots[0]
     end = trial.ends_at(org)
     return None if end is not None and when > end else when
 
@@ -81,6 +99,15 @@ def _active(user: AIDLUser, org: Organization) -> bool:
             and str(user.organization_id) == str(org.pk) and not trial.expired(org))
 
 
+def _school_waits(user: AIDLUser, org: Organization, now: datetime) -> bool:
+    """A school's own rules: cards only on school days, one unread card at a time, none during a bus run, none for a
+    substitute teacher."""
+    from api import editions, school
+
+    return editions.is_school(org) and (not school.card_days(org, user.job) or not school.is_school_day(org, now)
+                                        or school.on_the_road(org, user.job, now) or bool(pending(user)))
+
+
 def deliver(user: AIDLUser, org: Organization, now: datetime | None = None) -> PackageDelivery | None:
     """Give the person their next approved card if a slot has passed. Returns the new row, or None."""
     from api import trial
@@ -90,6 +117,8 @@ def deliver(user: AIDLUser, org: Organization, now: datetime | None = None) -> P
     if not _active(user, org):
         return None
     now = now or timezone.now()
+    if _school_waits(user, org, now):
+        return None
     rows = list(_rows(user))
     if rows:
         when = _latest_slot(max(r.post_at for r in rows), org, user, now)
@@ -147,6 +176,7 @@ def workspace_orgs():
 
 def run(now: datetime | None = None) -> dict:
     """Every Workspace company: deliver due cards (one email each) and the 7-day reminders."""
+    from api import editions, school
     from api.licensing import learners
 
     from . import mail
@@ -154,6 +184,8 @@ def run(now: datetime | None = None) -> dict:
     now = now or timezone.now()
     out = {"delivered": 0, "reminded": 0}
     for org in workspace_orgs():
+        if editions.is_school(org) and not school.is_school_day(org, now):
+            continue  # no cards and no reminders in a break
         for user in learners(org).filter(licence_issued=True):
             try:
                 row = deliver(user, org, now)

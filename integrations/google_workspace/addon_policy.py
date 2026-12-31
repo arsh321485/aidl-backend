@@ -8,7 +8,7 @@ Slack, Teams and Classroom Admin Centers; only the cards are ours.
     upload_offer(event, ...)   on an email with a policy file attached: "Use this file"
 
 The admin chooses which topics go in (Trial: 2 topics, paid plans: all of them; the same two as Slack, Teams and
-Classroom, api.policy_cards.free_topics). A company has 14 topics, a hospital its own 15. Paid plans can also
+Classroom, api.policy_cards.free_topics). A company has 14 topics, a hospital its own 15, a school 16. Paid plans can also
 use their own policy file: Gmail cards can't pick a file, so the admin opens the email that has it
 attached and AIDL reads it from there (google_api.attachment) and turns it into the 14 cards
 (api/aup_upload.py, the same as the other platforms).
@@ -18,12 +18,12 @@ from __future__ import annotations
 
 from django.http import QueryDict
 
-from api import aup_builder, aup_store, aup_upload
+from api import aup_builder, aup_store, aup_upload, editions
 from api import policy_cards as pc
 from api.models import AIDLUser, AupUpload, Organization
 
 from . import addon as ui
-from . import addon_cards, google_api, progress
+from . import addon_cards, addon_school, google_api, progress
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
@@ -175,6 +175,18 @@ def _limits(org: Organization, a: dict) -> list[dict]:
                     for key, label in aup_builder.bank(aup_store.policy_set(org))["limits"]]) for t in a["tools"]]
 
 
+AGES = (("staff", "Staff only"), *((str(n), f"Students from age {n}") for n in (10, 13, 16, 18)))
+
+
+def _ages(org: Organization, a: dict) -> list[dict]:
+    """A school: may students use each approved tool, and from what age."""
+    if not editions.is_school(org) or not a["tools"]:
+        return []
+    chosen = a["answers"].get(aup_builder.AGES) or {}
+    return [_selection(f"age|{t}", f"Who can use {t}", "DROPDOWN",
+                       [(label, key, chosen.get(t, "staff") == key) for key, label in AGES]) for t in a["tools"]]
+
+
 def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
     """The topic's questions as Gmail inputs (the same field names as the Teams / Classroom forms, so
     api.teams_portal._read_policy reads them), the card's words, and the buttons."""
@@ -185,6 +197,9 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
         value = a["answers"].get(q["id"])
         chosen = value if isinstance(value, list) else [value]
         label = q["text"] + (" (pick any)" if q["type"] == "multi" else "")
+        if q["type"] == "lead":
+            widgets += [ui._text(f"<b>{ui._esc(q['text'])}</b>"), *addon_school.lead_inputs(value or {}), *_says(q, a)]
+            continue
         if q["type"] == "text":
             widgets.append(_text_input(f"q|{q['id']}", q["text"], value or "", q.get("example") or ""))
             continue
@@ -203,7 +218,8 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
             widgets.append(_selection("tools", "Approved AI tools", "CHECK_BOX",
                                       [(t, t, t in a["tools"]) for t in tools]))
             widgets.append(_text_input("paste", "Other approved tools", "", "Comma separated"))
-            widgets += _limits(org, a)
+            widgets += _limits(org, a) + _ages(org, a)
+    widgets += [ui._text(f"⚠️ {ui._esc(w)}") for w in pc.warnings(n, a)] if editions.is_school(org) else []
     preview = pc.lines(n, a)
     existing = aup_store.card(org, n)
     done = ui._button("💾 Save changes" if existing else "✅ Approve this card", "policy_approve", n=n,
@@ -230,13 +246,20 @@ def read_form(org: Organization, n: int, form: dict, params: dict) -> dict:
         if params.get(name):
             post[name] = params[name]
     post["n"] = str(n)
+    lead = aup_store.answers(org, with_tools=False)["answers"].get(aup_builder.LEAD)
     a, _when, _day = _read_policy(org, post)
+    if editions.is_school(org):
+        a["answers"][aup_builder.LEAD] = addon_school.read_lead(form) if n == addon_school.LEAD_POINT else lead or {}
     name = aup_store.policy_set(org)
     tid = aup_builder.tools_id(name)
     if tid:  # each tool keeps its data limit
         known, old = dict(aup_builder.bank(name)["limits"]), a["answers"].get(tid) or {}
         typed = {t: (form.get(f"limit|{t}") or [""])[0] for t in a["tools"]}
         a["answers"] = {**a["answers"], tid: {t: typed[t] if typed[t] in known else old.get(t, "pub") for t in a["tools"]}}
+    if editions.is_school(org):
+        old, ages = a["answers"].get(aup_builder.AGES) or {}, {k for k, _label in AGES[1:]}
+        said = {t: (form.get(f"age|{t}") or [old.get(t, "staff")])[0] for t in a["tools"]}
+        a["answers"][aup_builder.AGES] = {t: age for t, age in said.items() if age in ages}
     return a
 
 

@@ -177,11 +177,43 @@ def _hospital(org) -> bool:
     return getattr(org, "sector", "") == "hospital"
 
 
+def _school(org) -> bool:
+    return getattr(org, "sector", "") == "school"
+
+
+@lru_cache(maxsize=1)
+def _school_words() -> tuple[dict, dict, list]:
+    """(TRAFFIC, HIGHWAY, SIGNAL_CARD) in a school's words (api/data/school_cards.json)."""
+    from .editions import school
+
+    words = school()["words"]
+    names = ("RED · STOP", "AMBER · CAUTION", "GREEN · GO")
+    lights = [(name, sub, *old[2:5], items, action) for name, old, (_t, sub, _c, _bg, items, action)
+              in zip(names, TRAFFIC["lights"], words["lights"], strict=True)]
+    rules = [(sign, title, text) for (sign, *_x), (title, text) in zip(HIGHWAY["rules"], words["rules"], strict=True)]
+    return ({**TRAFFIC, "lights": lights, "icons": words["icons"]}, {**HIGHWAY, "rules": rules, "remember": words["remember"]},
+            [(label, [tuple(x) for x in items]) for label, items in words["signal"]])
+
+
+def signal_card(no: str) -> list:
+    """The words of a library's own Traffic Light Check card, by its number."""
+    return _school_words()[2] if no.startswith("S") else SIGNAL_CARD_HOSPITAL if no.startswith("H") else SIGNAL_CARD
+
+
+def vehicle(no: str) -> str:
+    """The vehicle on a card's road: "S…" school, "H…" hospital."""
+    return {"S": "bus", "H": "ambulance"}.get(no[:1], "car")
+
+
 def traffic(org) -> dict:
+    if _school(org):
+        return _school_words()[0]
     return TRAFFIC_HOSPITAL if _hospital(org) else TRAFFIC
 
 
 def highway(org) -> dict:
+    if _school(org):
+        return _school_words()[1]
     return HIGHWAY_HOSPITAL if _hospital(org) else HIGHWAY
 
 
@@ -242,6 +274,8 @@ def version_for(kind: str, org) -> str:
         version += "-" + content_hash(org, kind)
     if kind in KINDS and _hospital(org):
         version += "-hospital"
+    if kind in KINDS and _school(org):
+        version += "-school"
     if kind == "traffic_light":
         own = _own_lights(org)
         if any(own.values()):
@@ -890,11 +924,11 @@ def _highway_code(d, org) -> float:
 
 # ---------- awareness ----------
 
-def _scene(d, y, icon: str, n: int, *, hospital: bool = False) -> float:
+def _scene(d, y, icon: str, n: int, *, by: str = "car") -> float:
     """A vehicle driving up to a sign that shows what the card is about."""
     w, h = W - 2 * PAD, 204
     _art(d, card_art.picture("scene", str(n % 3), w * S, h * S), PAD, y)
-    _art(d, card_art.picture("scene", "ambulance" if hospital else "car", 198 * S, 96 * S),
+    _art(d, card_art.picture("scene", by, 198 * S, 96 * S),
          PAD + (65 + n % 5 * 18) * 1.2, y + 69 * 1.2)
     _icon(d, icon, PAD + 434 * 1.2, y + 21 * 1.2, 86.4)
     d.rectangle(_xy(PAD, y, W - PAD, y + h), outline=INK, width=round(3.75 * S))
@@ -939,7 +973,7 @@ def _awareness(d, org, no: str) -> float:
     card = card_by_no(no) or {}
     kind, title = card.get("type", ""), _plain(card.get("title", ""))
     hospital = no.startswith("H")
-    topic = card_art.TOPIC_ICON.get(card.get("code", ""), "chip")
+    topic = card_art.topic_icon(card.get("code", ""))
     is_signal = title == TRAFFIC["title"]
     main = "light" if is_signal else card_art.pick(title, (), topic, hospital=hospital)
     y = _title(d, _black_icon(d, "light" if is_signal else TYPE_MARK.get(kind, "chip")), 72,
@@ -947,10 +981,10 @@ def _awareness(d, org, no: str) -> float:
     hook = _plain(card.get("hook", ""))
     if is_signal:
         y = _lead(d, y, hook)
-        words = SIGNAL_CARD_HOSPITAL if hospital else SIGNAL_CARD
+        words = signal_card(no)
         y = _signal(d, y, [(t, "", items, "") for t, items in words]) + 16
     else:
-        y = _scene(d, y, main, int(re.sub(r"\D", "", no) or 0), hospital=hospital)
+        y = _scene(d, y, main, int(re.sub(r"\D", "", no) or 0), by=vehicle(no))
         y = _text(d, PAD, y, hook, "bold", 25, W - 2 * PAD, 32.5) + 10
         rows, used = [], [main]
         for sentence in card_art.sentences(_plain(card.get("message", ""))):

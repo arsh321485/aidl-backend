@@ -14,10 +14,11 @@ from __future__ import annotations
 import json
 import re
 
-from .editions import SECTORS, jobs, of
+from .editions import SECTORS, is_school, jobs, of, school
 from .models import AIDLUser, Organization
 
 SHIFTS = (("d", "Day shift"), ("e", "Evening shift"), ("n", "Night shift"))
+SCHOOL_SHIFTS = (("d", "Before lessons"), ("m", "Mid-morning"), ("e", "After lessons"), ("n", "Evening"))
 MAX_DEPARTMENTS, MAX_NAME = 60, 64
 
 
@@ -79,6 +80,19 @@ def set_departments(org: Organization, names: list[str]) -> list[str]:
 
 # ---------- shifts ----------
 
+def shifts_of(org: Organization | None) -> tuple[tuple[str, str], ...]:
+    """[(key, label)] of this edition."""
+    return SCHOOL_SHIFTS if is_school(org) else SHIFTS
+
+
+def shift_of(org: Organization, member: AIDLUser | None) -> str:
+    """The shift this person is on. None chosen: the day shift; in a school, the one that suits their job."""
+    chosen = getattr(member, "shift", "") or ""
+    if chosen in dict(shifts_of(org)):
+        return chosen
+    return school()["shift_of"].get(getattr(member, "job", ""), "d") if is_school(org) else "d"
+
+
 def _times(org: Organization) -> dict[str, str]:
     from .plans import _billing, plan_of
 
@@ -92,18 +106,18 @@ def _times(org: Organization) -> dict[str, str]:
 def shifts(org: Organization) -> list[tuple[str, str, str]]:
     """[(key, label, "HH:MM")]"""
     times = _times(org)
-    return [(key, label, times[key]) for key, label in SHIFTS]
+    return [(key, label, times[key]) for key, label in shifts_of(org)]
 
 
 def card_time(org: Organization, member: AIDLUser | None = None) -> str:
     """When this person's cards arrive, their own time. No shift chosen = day shift."""
     times = _times(org)
-    return times.get(getattr(member, "shift", "") or "d", times["d"])
+    return times.get(shift_of(org, member), times["d"])
 
 
 def set_shift_time(org: Organization, key: str, when: str) -> None:
     """Cards already scheduled move to the new time (in the background). Raises ValueError."""
-    if key not in dict(SHIFTS):
+    if key not in dict(shifts_of(org)):
         raise ValueError("Choose a shift from the list.")
     if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", when or ""):
         raise ValueError("Not saved. Choose a full time.")
@@ -156,7 +170,7 @@ def set_person(org: Organization, admin: AIDLUser, member: AIDLUser, *, job: str
         raise ValueError("Choose a job from the list.")
     if department and department not in departments(org):
         raise ValueError("Choose a department from the list.")
-    if shift and shift not in dict(SHIFTS):
+    if shift and shift not in dict(shifts_of(org)):
         raise ValueError("Choose a shift from the list.")
     new = {"job": job, "department": department, "shift": shift, "leads_department": leads}
     changed = {k: v for k, v in new.items() if v is not None and v != getattr(member, k)}

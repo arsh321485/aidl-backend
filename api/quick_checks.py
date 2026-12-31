@@ -16,7 +16,7 @@ import json
 
 from django.utils import timezone
 
-from . import aup_store
+from . import aup_store, editions
 from .models import AIDLUser, Organization
 
 # item, icon, question, options, right option, why. "need": only when the approved card says this. "jobs": only these.
@@ -78,7 +78,19 @@ HOSPITAL = (
      "options": ["Delete the chat and tell no one", "Wait to see if anything happens", "Report it and keep the chat"],
      "ok": 2, "why": "Early reports protect the patient, and the chat is evidence."},
 )
-POLICY = {"final": COMPANY, "hospital": HOSPITAL}  # question set (aup_store.policy_set) -> its checks
+POLICY = {"final": COMPANY, "hospital": HOSPITAL}  # and a school's, for_school(); question set (aup_store.policy_set) -> its checks
+
+
+def for_school() -> list[dict]:
+    """A school's checks (the prototype's own words). The first that fits the person counts: "jobs" and "slim" (support
+    jobs) come before the general ones."""
+    return editions.school()["words"]["quiz"]
+
+
+def _fits(c: dict, member: AIDLUser, org: Organization) -> bool:
+    if c.get("jobs") is None or c["jobs"] == ():
+        return True
+    return member.job in c["jobs"] or bool(c.get("slim") and editions.is_slim(org, member.job))
 
 
 def _find(member: AIDLUser, org: Organization | None, item: str) -> dict | None:
@@ -86,14 +98,15 @@ def _find(member: AIDLUser, org: Organization | None, item: str) -> dict | None:
     if org is None:
         return None
     if item == "traffic_light":
-        checks, text = HOSPITAL if org.sector == "hospital" else COMPANY, ""
+        checks, text = HOSPITAL if org.sector == "hospital" else for_school() if editions.is_school(org) else COMPANY, ""
     else:
-        checks = POLICY.get(aup_store.policy_set(org), ())
+        name = aup_store.policy_set(org)
+        checks = for_school() if name == "school" else POLICY.get(name, ())
         if not checks or not item.startswith("aup_") or not item[4:].isdigit():
             return None
         text = " ".join(str(t) for t in (aup_store.card(org, int(item[4:])) or {}).get("lines") or [])
     return next((c for c in checks if c["item"] == item and c.get("need", "") in text
-                 and (not c.get("jobs") or member.job in c["jobs"])), None)
+                 and _fits(c, member, org)), None)
 
 
 def _saved(member: AIDLUser) -> dict:

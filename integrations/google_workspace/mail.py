@@ -22,6 +22,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from api import editions
 from api.models import AIDLUser, Organization
 
 from . import links
@@ -213,7 +214,7 @@ def invite(email: str, admin: AIDLUser, org: Organization, outside: bool = False
         how = {"button": ("Join with Google", join), "small": "Sign in with your work Google account."}
     return _send(email, f"{admin.full_name or 'Your admin'} invited you to AIDL at {org.name}", {
         "first": "", "org": org,
-        "intro": f"{_name(org)} uses AIDL, the AI Driving Licence: agree to the company's AI policy point by point, "
+        "intro": f"{_name(org)} uses AIDL, the AI Driving Licence: agree to the {editions.noun(org)}'s AI policy point by point, "
                  "take two short checks and get your licence. It takes about ten minutes"
                  + (", in your browser." if outside else ", all from your Gmail."),
         **how,
@@ -270,6 +271,9 @@ def learner_step(user: AIDLUser, org: Organization, step: str) -> bool:
         # (a panel button can't save a file). send_next sends it once, after the avatar is made.
         return licence_file(user, org)
     subject, text, button = STEPS[step]
+    if editions.is_school(org):
+        text = text.replace("AI at work", "AI at school").replace(
+            "valid for one year", f"valid until {user.licence_expires_at:%d %B %Y}" if user.licence_expires_at else "valid")
     ctx = {"first": _first(user), "org": org, "intro": text.format(org=_name(org)), **_open(user, button)}
     if step == "licence" and user.licence_number:
         from api import licence_image
@@ -345,6 +349,10 @@ def renewal_reminder(user: AIDLUser, org: Organization, days_left: int) -> bool:
     intro = (f"Your AI Driving Licence from {_name(org)} expires {when}. To keep it, read {_name(org)}'s "
              "AI policy cards again and press “I agree” on each one. It only takes a few minutes, "
              "and your licence is renewed for another 3 months.")
+    if editions.is_school(org):
+        intro = (f"Your AI Driving Licence from {_name(org)} expires {when}. To keep it for this school year, read the AI policy "
+                 "cards about student data, safeguarding and reporting again and press “I agree” on each one. It only takes "
+                 "a few minutes.")
     ctx = {"first": _first(user), "org": org, "intro": intro, **_open(user, "Renew my licence"),
            "small": "If you don't renew in time, your licence expires."}
     return _send(user.email, subject, ctx)

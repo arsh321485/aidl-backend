@@ -22,6 +22,8 @@ _COMPANY = ["eye", "home", "no-entry", "key", "no-document", "chip", "mail", "so
 POINT_SIGNS = {
     "final": _COMPANY,
     "hospital": ["eye", "home", "no-entry", "clinician", "no-document", "key", "chip", "scribe", *_COMPANY[6:]],
+    "school": ["eye", "home", "no-entry", "grade", "no-document", "key", "chip", "kids", "learn", "mail", "sos", "laptop",
+               "no-copy", "exit", "broken", "renew"],
 }
 RULE_SIGNS = ["stop", "check", "you", "ask", "oneway"]
 MEANINGS = ["Never do this", "Check first", "This applies to you", "Ask or tell someone", "Do this"]
@@ -33,6 +35,17 @@ TOPIC_ICON = {"C01": "chip", "C02": "lock", "C03": "person", "C04": "shield", "C
               "H01": "chip", "H02": "lock", "H03": "steth", "H04": "pill", "H05": "mic", "H06": "scan", "H07": "pulse",
               "H08": "chat", "H09": "people", "H10": "shield", "H11": "alert", "H12": "scales", "H13": "bell",
               "H14": "building", "H15": "book", "H16": "gear", "H17": "box"}
+
+
+def topic_icon(code: str) -> str:
+    """A topic's icon in any library (a school's are in its own file)."""
+    if code.startswith("S"):
+        from . import editions
+
+        return next((t["icon"] for t in editions.school()["topics"] if t["code"] == code), "") or "book"
+    return TOPIC_ICON.get(code, "chip")
+
+
 _HOSPITAL_ONLY = ("pill", "scan", "steth", "pulse")
 
 # Which words call for which icon; earlier rows win a tie, so the most specific come first.

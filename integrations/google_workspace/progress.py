@@ -49,7 +49,8 @@ def _licence_status(user: AIDLUser, org: Organization) -> dict:
         return {"status": f"Licence expired · {expires:%d %b %Y}", "tone": "bad", "order": 0, "licence": "expired"}
     left = len(aup_store.pending_points(user, org))
     if left and licence_renewal.needs_renewal(user, org):
-        total = len(aup_store.required_points(org))
+        again = licence_renewal._again(org)  # noqa: SLF001  (a school: three cards)
+        total = len(again) or len(aup_store.required_points(org))
         return {"status": f"🔄 Renewing · {left} of {total} card{'' if total == 1 else 's'} left · "
                           f"due {expires:%d %b %Y}", "tone": "go", "order": 1, "licence": "renewing"}
     issued = f" · {user.licence_issued_at:%d %b %Y}" if user.licence_issued_at else ""
@@ -108,21 +109,21 @@ def place(org: Organization, person: AIDLUser) -> str:
     """Where someone works: "Nurse · Surgery · Night shift" in a hospital, the department in a company."""
     from api import editions, programme
 
-    if not editions.is_hospital(org):
+    if not editions.has_jobs(org):
         return person.department
-    shift = dict(programme.SHIFTS).get(person.shift or "d", "")
+    shift = dict(programme.shifts_of(org))[programme.shift_of(org, person)]
     return " · ".join(x for x in (person.job or "No job yet", person.department, shift) if x)
 
 
 def by_group(org: Organization) -> list[dict]:
-    """A hospital's valid licences by staff group (clinical, non-clinical): [{"name", "people", "licensed"}], like
+    """A hospital's or school's valid licences by staff group (clinical or teaching first): [{"name", "people", "licensed"}], like
     programme.by_department. [] in a company."""
     from api import editions
     from api.licensing import learners, licence_status
 
-    if not editions.is_hospital(org):
+    if not editions.has_jobs(org):
         return []
-    clinical, names = dict(editions.jobs(org)), editions.hospital()["staff"]["groups"]
+    clinical, names = dict(editions.jobs(org)), editions.content(org)["staff"]["groups"]
     rows = {name: {"name": name, "people": 0, "licensed": 0} for name in [*names, "No job yet"]}
     for person in learners(org):
         row = rows[names[0 if clinical[person.job] else 1] if person.job in clinical else "No job yet"]
@@ -242,11 +243,13 @@ def stage(row: dict) -> str:
 def agreed(org: Organization) -> list[dict]:
     """How many of the team agreed to each card, as it is now: [{n (0 = not a policy card), title, agreed, of}].
     (policy_cards.agreed_counts only counts people who came through Slack or Teams.)"""
-    from api import aup_store, card_approval, policy_cards
+    from api import aup_store, card_approval, editions, policy_cards
     from api.licensing import ACK_VERSION, item_version, learners
     from api.models import Acknowledgement
 
-    ids = [str(pk) for pk in learners(org).values_list("pk", flat=True)]
+    job_of = {str(pk): job for pk, job in learners(org).values_list("pk", "job")}
+    ids = list(job_of)
+    mine = {job: editions.points_of(org, job) for job in set(job_of.values())}  # None = every card
     items = [(0, "traffic_light", "Traffic Light Check", item_version(org, "traffic_light")),
              (0, "highway_code", "The Highway Code", ACK_VERSION)]
     items = [x for x in items if card_approval.is_approved(org, x[1])]
@@ -256,5 +259,6 @@ def agreed(org: Organization) -> list[dict]:
     for uid, item, version in Acknowledgement.objects.filter(
             organization_id=str(org.pk), user_id__in=ids).values_list("user_id", "item", "version"):
         done.setdefault((item, version), set()).add(uid)
-    return [{"n": n, "title": title, "agreed": len(done.get((item, version), ())), "of": len(ids)}
+    return [{"n": n, "title": title, "agreed": len(done.get((item, version), ())),
+             "of": sum(1 for job in job_of.values() if not n or mine[job] is None or n in mine[job])}
             for n, item, title, version in items]

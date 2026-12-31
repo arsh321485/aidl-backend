@@ -23,12 +23,16 @@ SCRIPT = Path(__file__).with_suffix(".js")
 CASES = DATA / "policy_points_cases.json"
 SETS = {"final": ("f", "Policy points of a company (prototype policy.js)"),
         "hospital": ("h", "Policy points of a hospital (prototype hospital.js)")}
+ALL_SETS = {**SETS, "school": ("s", "Policy points of a school (prototype school.js)")}  # import_school.py makes its files
 ICONS = {"Your AI use is not private": "👀", "Work and personal use": "💼", "What AI must never do": "🛑",
          "Clinical decisions stay human": "🩺", "Passwords & sign-in": "🔑", "Data & confidentiality": "🔒",
          "Patient data & confidentiality": "🔒", "AI tools at work": "🤖", "Notes, scribes & letters": "🎙️",
          "Email, chat & social media": "💬", "Patients, families & social media": "💬", "Report a problem": "🚨",
          "Remote work & mobile": "📱", "Wards, phones & remote work": "🏥", "Other people's work": "©️",
-         "When you leave": "🚪", "If rules are broken": "⚖️", "Agree & keep up to date": "✍️"}
+         "When you leave": "🚪", "If rules are broken": "⚖️", "Agree & keep up to date": "✍️",
+         "Teachers decide, not AI": "🧑‍🏫", "Student data & privacy": "🔒", "AI tools at school": "🤖",
+         "Safeguarding comes first": "🛟", "Students using AI": "🎓", "Families, photos & social media": "💬",
+         "Classrooms, phones & remote work": "📱"}
 SCOPE_HEADINGS = ("Who must follow this", "Where it applies")
 # COND in engine.js: a question or an option that is only there for some answers → (question, option it must not be).
 CONDITIONS = {"logs": ("see", 0), "list": ("pos", 2), "agents": ("agent", 1)}
@@ -52,7 +56,7 @@ def _option(oid: str, text: str, *, wording: str = "", item: str = "", recommend
 
 
 def _question(q: dict, no: int, prefix: str, questions: dict) -> dict:
-    kind = {"r": "single", "c": "multi", "who": "text", "tools": "tools"}[q["type"]]
+    kind = {"r": "single", "c": "multi", "who": "text", "tools": "tools", "lead": "lead"}[q["type"]]
     everything = _ALL in q["ask"]
     opts = []
     for i, o in enumerate(q.get("opts") or []):
@@ -74,7 +78,7 @@ def _question(q: dict, no: int, prefix: str, questions: dict) -> dict:
         "fill_label": "Exact words for the card" if opts else "",
         "example": "Name, name@company.com" if q["type"] == "who" else "", "template": "", "options": opts,
         "tools": q["id"] == "pos",  # the approved AI tools are picked under this question
-        "gap": q["gap"], "pre": q.get("pre", ""), "end": q.get("end", ""), "sep": q.get("sep", ""),
+        "gap": q.get("gap", ""), "pre": q.get("pre", ""), "end": q.get("end", ""), "sep": q.get("sep", ""),
         "or": bool(q.get("or")), "join": q.get("join", ""),
         "who": {"line": q["line"], "none": q["noneLine"]} if q["type"] == "who" else None,
         # the tools' data limits are only shown while the data question says "it depends on the tool"
@@ -83,7 +87,7 @@ def _question(q: dict, no: int, prefix: str, questions: dict) -> dict:
 
 
 def convert(name: str, src: dict) -> dict:
-    prefix, source = SETS[name]
+    prefix, source = ALL_SETS[name]
     questions = {q["id"]: q for p in src["points"] for q in p["q"]}
     return {
         "source": source, "set": name, "free": src["free"],
@@ -115,7 +119,7 @@ def missing(src: dict, bank: dict) -> list[str]:
             "unknown keys": set(q) <= known,
             "ask": q["ask"] == b["text"] + (_ALL if b["help"].startswith("All of these are recommended.") else ""),
             "hint": b["help"].removeprefix("All of these are recommended.").strip() == (q.get("hint") or ""),
-            "gap": b["gap"] == q["gap"], "condition": bool(b["show_if"]) == bool(q.get("show")),
+            "gap": b["gap"] == q.get("gap", ""), "condition": bool(b["show_if"]) == bool(q.get("show")),
             "options": [(o[0], o[1]) for o in opts] == [(o["text"], o["wording"] or o["item"]) for o in have],
             "recommended": [o[2] in ("R", 1) for o in opts] == [o["recommended"] for o in have],
             "risky": [o[2] == "G" for o in opts] == [bool(o.get("risky")) for o in have],
@@ -131,7 +135,7 @@ def missing(src: dict, bank: dict) -> list[str]:
 
 def our_answers(name: str, a: dict, x: dict, base: dict) -> tuple[dict, dict, list]:
     """The prototype's answers S.a and S.x (only the changed ones) as our (answers, fills, tools)."""
-    prefix = SETS[name][0]
+    prefix = ALL_SETS[name][0]
     answers, fills, tools = dict(base), {}, []
     for qid, v in a.items():
         ours = f"{prefix}.{qid}"
@@ -140,6 +144,8 @@ def our_answers(name: str, a: dict, x: dict, base: dict) -> tuple[dict, dict, li
         elif isinstance(v, dict) and "on" in v:
             answers[ours] = [option_id(prefix, qid, i) for i in sorted(v["on"])] + \
                 [option_id(prefix, qid, k) for k, there in (("none", v.get("none")), ("x", v.get("other"))) if there]
+        elif isinstance(v, dict) and qid == "sglead":
+            answers[ours] = dict(v)
         elif isinstance(v, dict):
             answers[ours] = ", ".join(t for t in (v.get("n"), v.get("e")) if t)
         else:
@@ -154,7 +160,7 @@ def _short_cases(cases: list[dict]) -> dict:
     base = cases[0]
     rest = []
     for c in cases[1:]:
-        rest.append({"a": c["a"], "x": c["x"],
+        rest.append({"a": c["a"], "x": c["x"], **({"tage": c["tage"]} if c.get("tage") else {}),
                      "lines": {k: v for k, v in c["lines"].items() if k not in base["lines"] or base["lines"][k] != v},
                      "hidden": [k for k in base["lines"] if k not in c["lines"]],
                      "gaps": c["gaps"], "own": c["own"], "warn": c["warn"]})

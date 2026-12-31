@@ -306,8 +306,11 @@ PLAN_NAMES = {"enterprise": "Advanced"}
 
 
 def plan_label(org: Organization) -> str:
+    from api import billing, editions
     from api.plans import plan_key, plan_of
 
+    if editions.is_school(org):
+        return billing.plan_label(org, plan_key(org))
     return PLAN_NAMES.get(plan_key(org), plan_of(org)["label"])
 
 
@@ -383,7 +386,7 @@ def _journey_section(user: AIDLUser, org: Organization, c: dict) -> dict:
     from . import addon_cards
 
     read = len({"traffic_light", "highway_code"} & acknowledged_items(user, org))
-    total, left = len(aup_store.required_points(org)), len(aup_store.pending_points(user, org))
+    total, left = len(aup_store.points_for(user, org)), len(aup_store.pending_points(user, org))
     stops = [("Welcome", True, ""), ("My licence", bool(user.avatar_data), ""), ("Road rules", read == 2, f"{read} of 2")]
     if total:
         stops.append(("Policy", not left, f"{total - left} of {total}"))
@@ -395,7 +398,7 @@ def _journey_section(user: AIDLUser, org: Organization, c: dict) -> dict:
 
 def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: str = "") -> dict:
     """`answer`: what the learner picked in the Traffic Light Check's quick check."""
-    from api import admin_setup, aup_store, employee_flow, traffic_lights
+    from api import admin_setup, aup_store, editions, employee_flow, traffic_lights
 
     from . import addon_avatar, addon_cards, addon_licence, addon_traffic
 
@@ -408,7 +411,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
         return message_card(*c["blocked"], _refresh(), subtitle=subtitle)
 
     if c.get("welcome"):
-        n = c.get("policy_count") or 0
+        n = len(aup_store.points_for(user, org)) if c.get("policy_count") else 0
         policy_text = f" and {n} policy card{'' if n == 1 else 's'}" if n else ""
         rows = _listed([_item(f"{icon} {title}", text, MUTED, top=f"STEP {i}") for i, (icon, title, text) in enumerate((
             ("🎨", "Create your licence", "Pick an avatar and get a provisional licence"),
@@ -423,7 +426,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
                        _button("Read the rules first", "start_learning")]
         return _card(f"👋 Hi {_esc(c['first'])}, welcome", subtitle, [
             _section([
-                _text("<b>Use AI safely and confidently at work.</b>"),
+                _text(f"<b>Use AI safely and confidently at {'school' if editions.is_school(org) else 'work'}.</b>"),
                 _muted(f"{_esc(org.name)} uses AI every day. AIDL helps you use it safely, one short card at a time."),
                 _item("⏱ About 10 minutes", "You can stop and come back any time", BLUE),
             ]),
@@ -438,7 +441,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
         sections.append(_section([
             _item(f"🔄 {'Your licence expired on' if renewal['expired'] else 'Renew your licence by'} "
                   f"{renewal['due']}", f"Agree to {_esc(org.name)}'s AI policy cards below again to {verb} "
-                  "for another 3 months.", RED if renewal["expired"] else AMBER),
+                  f"for {'this school year' if editions.is_school(org) else 'another 3 months'}.", RED if renewal["expired"] else AMBER),
         ], "🔄 Licence renewal"))
     lic = c.get("licence")
     if lic:
@@ -481,9 +484,9 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
         order = employee_flow.policy_order(user, org)
         policy = sorted(policy, key=lambda x: order.index(x["n"]) if x["n"] in order else len(order))
     if policy:  # one card at a time, like the prototype
-        p, total = policy[0], max(len(aup_store.required_points(org)), len(policy))
+        p, total = policy[0], max(len(aup_store.points_for(user, org)), len(policy))
         sections.append(_section([
-            *addon_cards.policy(org, p["n"], p["title"]),
+            *addon_cards.policy(org, p["n"], p["title"], user),
             _buttons(_button("I agree", "agree", n=p["n"], version=p["version"], filled=True)),
             _muted(f"Card {total - len(policy) + 1} of {total}. Your agreement is time-stamped and saved to your AIDL record."),
         ]))
@@ -496,7 +499,7 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
     elif c.get("traffic"):
         sections.append(_section([
             addon_cards.traffic_head(), *addon_traffic.lights(org, traffic_lights.own(org)),
-            *addon_traffic.quick_check(org, answer)]))
+            *addon_traffic.quick_check(org, answer, user)]))
     elif c.get("highway"):
         sections.append(_section([
             *addon_cards.highway(org),
@@ -709,7 +712,7 @@ WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "
 ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_check", "policy_publish", "allow_message",
               "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside", "open", "start", "invite", "remind",
               "plan_choose", "plan_cost", "lights_save", "lights_approve", "policy_approve_all", "progress_stage",
-              "record_email", "person_open", "person_save"}
+              "record_email", "person_open", "person_save", "school_lead", "school_year"}
 
 
 def _view(event: dict, user: AIDLUser, org: Organization, name: str, notice: str = "") -> JsonResponse:
@@ -727,7 +730,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
     root = {"popToRoot": True}
     if do == "open":
         name = p.get("v", "")
-        if name not in addon_admin.VIEWS:
+        if name not in addon_admin.views(org):
             return _navigate(root, {"updateCard": home_card(user, org, event=event)})
         if p.get("back"):  # e.g. from a policy topic: its card again, not one more on top
             return _view(event, user, org, name)
@@ -751,6 +754,15 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         return _view(event, user, org, "team", ops.invite(user, org, p.get("emails", "")))
     if do == "remind":
         return _view(event, user, org, "progress", ops.remind(user, org, p.get("who", "")))
+    if do in ("school_lead", "school_year"):
+        from . import addon_school
+
+        if "school" not in addon_admin.views(org):
+            return _navigate(root, {"updateCard": home_card(user, org, event=event)})
+        notice, ok = addon_school.save(org, do, _form(event))
+        if ok:
+            return _view(event, user, org, "school", notice)
+        return _navigate({"updateCard": addon_admin.view("school", user, org, notice, typed=_form(event))}, notice=notice)
     if do in WEEKLY_ADMIN:
         from . import addon_weekly
 
@@ -888,7 +900,7 @@ def action(request):
         return _update(learner_card(user, org, answer=p.get("light_answer", "")))
     if do == "approve":
         notice = ops.setup(user, org, {"action": do, "item": p.get("item", "")})
-    elif do == "traffic_light" and not addon_traffic.passed(org, p.get("answer", "")):
+    elif do == "traffic_light" and not addon_traffic.passed(org, p.get("answer", ""), user):
         notice = "Answer the quick check first."
     elif do == "agree_all":
         notice = ops.agree_all(user, org, p.get("cards", ""))

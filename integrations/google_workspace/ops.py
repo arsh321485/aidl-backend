@@ -74,12 +74,25 @@ def agree_all(user: AIDLUser, org: Organization, cards: str) -> str:
     return notice
 
 
+def before_start(org: Organization) -> str:
+    """What a school must do before its programme starts, besides approving its cards; "" when nothing is left."""
+    from api import editions, school, trial
+
+    if not editions.is_school(org):
+        return ""
+    return school.details_missing(org) or ("Order the School plan first." if trial.is_trial(org) else "")
+
+
 def setup(user: AIDLUser, org: Organization, post) -> str:
     """An admin's setup button (approve a starter card / start the programme)."""
     from api import admin_setup
     from api.licensing import learners
 
     was_started = admin_setup.started(org)
+    if post.get("action") == "start" and not was_started:
+        waiting = before_start(org)
+        if waiting:
+            return waiting
     notice = flow.teacher_action(user, org, post)
     if not was_started and admin_setup.started(org):
         from api import trial
@@ -184,14 +197,14 @@ def lights(user: AIDLUser, org: Organization, values: dict, send: bool) -> tuple
 
 
 def set_person(user: AIDLUser, org: Organization, who: str, form: dict) -> str:
-    """The admin saved where someone works: department and, in a hospital, job and shift ("" = none; one that isn't in
+    """The admin saved where someone works: department and, in a hospital or school, job and shift ("" = none; one that isn't in
     the form stays). Starts with ✅ when saved."""
     from api import editions, programme
 
     person = progress.member(org, who)
     if person is None:
         return "That person isn't in your team any more."
-    fields = ("department", "job", "shift") if editions.is_hospital(org) else ("department",)
+    fields = ("department", "job", "shift") if editions.has_jobs(org) else ("department",)
     try:
         programme.set_person(org, user, person, **{k: form[k] for k in fields if k in form})
     except ValueError as exc:

@@ -24,6 +24,8 @@ def _plan_line(org: Organization) -> str:
     from api import trial
     from api.plans import cadence
 
+    if editions.is_school(org):
+        return f"<b>{ui.plan_label(org)}</b> · {cadence(org).split(' (')[0]}, on school days"
     if trial.is_trial(org):
         return f"<b>{ui.plan_label(org)}</b> · {len(card_approval.sequence(org))} cards during the Trial"
     return f"<b>{ui.plan_label(org)}</b> · {cadence(org)} UTC"
@@ -36,7 +38,9 @@ def section(org: Organization) -> list:
         ui._muted("Short AI awareness cards each person gets after their licence, on your plan's schedule. "
                   "Only cards you approve are sent."
                   + (" Each job gets its own cards, in its own order; these are all the cards your team's jobs get."
-                     if editions.is_hospital(org) else "")),
+                     if editions.has_jobs(org) else "")
+                  + (" They arrive on school days only: change the card days on School details."
+                     if editions.is_school(org) else "")),
         ui._text(f"{ui._bar(n['approved'], n['total'])}<br><b>{n['approved']} of {n['total']}</b> cards approved"),
         ui._info(_plan_line(org), top="YOUR PLAN"),
         ui._info(f'<font color="{ui.GREEN}">✅ <b>{n["approved"]}</b> approved</font>   '
@@ -64,7 +68,7 @@ def _job_picker(org: Organization, job: str = "") -> list[dict]:
 
 
 def job_card(org: Organization, job: str, notice: str = "") -> dict:
-    """A hospital job: the policy points it reads first, its first cards, then its topics in groups."""
+    """A hospital or school job: the policy points it reads first, its first cards, then its topics in groups."""
     from api import plans
     from api import policy_cards as pc
 
@@ -103,7 +107,7 @@ def more(org: Organization) -> list[dict]:
     """Under it on the "Weekly cards" card: the card time, the cards by topic and the library's search."""
     from api import plans, programme
 
-    if editions.is_hospital(org):
+    if editions.has_jobs(org):
         times = [(f"time_{key}", f"{label} (UTC)", when) for key, label, when in programme.shifts(org)]
     else:
         times = [("time", "Card time (UTC)", programme.card_time(org))]
@@ -114,7 +118,7 @@ def more(org: Organization) -> list[dict]:
             *(_time_input(*t) for t in times),
             ui._buttons(ui._button("Save the times" if len(times) > 1 else "Save the time", "weekly_time")),
         ], "🕙 Card time for each shift" if len(times) > 1 else "🕙 Card time"),
-        *([ui._section(_job_picker(org), "Cards for each job")] if editions.is_hospital(org) else []),
+        *([ui._section(_job_picker(org), "Cards for each job")] if editions.has_jobs(org) else []),
         ui._section([
             {"textInput": {"name": "find", "label": "Search all cards", "hintText": "For example: phishing"}},
             ui._buttons(ui._button("🔎 Search", "weekly_search")),
@@ -142,7 +146,7 @@ def _card_rows(cards: list[dict], **origin) -> list[dict]:
 
 
 def topic_card(org: Organization, code: str, notice: str = "", job: str = "") -> dict:
-    """The cards of one topic that will be sent, in the order they go out (`job`: to that hospital job)."""
+    """The cards of one topic that will be sent, in the order they go out (`job`: to that hospital or school job)."""
     from api import plans
 
     job = job if editions.role_of_job(org, job) else ""
@@ -207,7 +211,7 @@ def card_view(org: Organization, no: str, notice: str = "", **origin) -> dict:
     extra = next((x for x in plans.library(org) if x["no"] == no), None) if c is None else None
     if extra:  # found by the search: only to read
         return ui._card(ui._esc(extra["title"]), "Card library · preview", [
-            ui._section(addon_cards.weekly(no)),
+            ui._section(addon_cards.weekly(no, org)),
             ui._section([ui._muted("This card isn't one of your plan's cards, so your team doesn't get it."),
                          ui._buttons(ui._button("← Back", "weekly_back", month=1, **origin))])], notice)
     if c is None:
@@ -222,7 +226,7 @@ def card_view(org: Organization, no: str, notice: str = "", **origin) -> dict:
         ui._button("← Back", "weekly_back", month=month, **origin),
     ]
     return ui._card(ui._esc(c["title"]), f"Card {c['position']} · Month {month} · preview", [
-        ui._section([ui._muted(ui._esc(c.get("category", ""))), *addon_cards.weekly(no)]),
+        ui._section([ui._muted(ui._esc(c.get("category", ""))), *addon_cards.weekly(no, org)]),
         ui._section([ui._text(f"<b>{STATUS[status]}</b>"), ui._buttons(*buttons)]),
     ], notice)
 
@@ -244,15 +248,15 @@ def admin_action(user: AIDLUser, org: Organization, do: str, p: dict):
     if do == "weekly_time":
         from api import programme
 
-        hospital = editions.is_hospital(org)
-        times = {k: p[f"time_{k}"] for k, _label in programme.SHIFTS if f"time_{k}" in p} if hospital else {
+        by_shift = editions.has_jobs(org)
+        times = {k: p[f"time_{k}"] for k, _label in programme.shifts_of(org) if f"time_{k}" in p} if by_shift else {
             "d": p.get("time", "")}
         try:
             for key, when in times.items():
                 programme.set_shift_time(org, key, when)
         except ValueError as exc:
             return None, str(exc)
-        if hospital:
+        if by_shift:
             return None, "✅ Saved. " + ", ".join(f"{label}: {when}" for _k, label, when in programme.shifts(org)) + " UTC."
         return None, f"✅ Saved. Cards arrive at {programme.card_time(org)} UTC."
     if do == "weekly_job":
@@ -303,7 +307,7 @@ def learner_sections(user: AIDLUser, org: Organization) -> list[dict]:
     sections = []
     for i, row in enumerate(todo[:SHOW_PENDING]):
         widgets = [
-            *addon_cards.weekly(row.card_no),
+            *addon_cards.weekly(row.card_no, org),
             ui._buttons(ui._button("Got it", "weekly_ack", no=row.card_no, filled=True)),
         ]
         if i == 0 and len(todo) > SHOW_PENDING:

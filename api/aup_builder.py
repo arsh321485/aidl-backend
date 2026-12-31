@@ -40,18 +40,21 @@ from pathlib import Path
 
 _BANK_FILE = Path(__file__).resolve().parent / "data" / "aup_question_bank.json"
 
-# Four question sets:
+# Five question sets:
 #   "final"     13 points for a company (ids "f.<question>"): new organizations
 #   "hospital"  15 points for a hospital (ids "h.<question>"): new organizations in the Hospital edition
+#   "school"    16 points for a school (ids "s.<question>"): schools inside Google Workspace
 #   "ai"        14 topics (ids "n<topic>.<q>"): schools, and organizations that approved cards from it
 #   "classic"   the older 14 topics (ids "<topic>.<q>"): organizations that approved cards from it
 # An organization that already approved cards keeps its set, with the wording and agreements (aup_store.policy_set).
 # The answers carry their set under SET_KEY, so everything that takes answers uses the right questions.
 SET_KEY = "_set"
-CLASSIC, AI, FINAL, HOSPITAL = "classic", "ai", "final", "hospital"
-SETS = (FINAL, HOSPITAL, AI, CLASSIC)
-_PREFIX = {FINAL: "f", HOSPITAL: "h"}  # the sets written by point_line()
-_BANK_FILES = {AI: "ai_policy_bank.json", FINAL: "final_policy_bank.json", HOSPITAL: "hospital_policy_bank.json"}
+CLASSIC, AI, FINAL, HOSPITAL, SCHOOL = "classic", "ai", "final", "hospital", "school"
+SETS = (FINAL, HOSPITAL, SCHOOL, AI, CLASSIC)
+_PREFIX = {FINAL: "f", HOSPITAL: "h", SCHOOL: "s"}  # the sets written by point_line()
+_BANK_FILES = {AI: "ai_policy_bank.json", FINAL: "final_policy_bank.json", HOSPITAL: "hospital_policy_bank.json",
+               SCHOOL: "school_policy_bank.json"}
+LEAD, AGES = "s.sglead", "s.tage"  # a school's safeguarding lead ({n, place, ph, n2, place2, ph2}); {tool: students' age}
 
 # Organization Profile questions → (AUP point, position) in the policy.
 ORG_PLACEMENT = {"0.1": (1, "start"), "0.6": (14, "end"), "0.7": (14, "end"),
@@ -118,7 +121,7 @@ def set_of(answers: dict | None) -> str:
 
 
 def set_of_question(qid: str) -> str:
-    return {"n": AI, "f": FINAL, "h": HOSPITAL}.get(qid[:1], CLASSIC)
+    return {"n": AI, "f": FINAL, "h": HOSPITAL, "s": SCHOOL}.get(qid[:1], CLASSIC)
 
 
 def is_points(name: str) -> bool:
@@ -268,6 +271,26 @@ def label_lines(name: str, tools: dict[str, str]) -> list[str]:
     return out
 
 
+def lead_line(value: dict | None) -> str:
+    """A school's safeguarding lead and deputy, as printed on the card."""
+    v = {k: str(x or "").strip() for k, x in (value or {}).items()}
+
+    def person(*keys):
+        return ", ".join(v[k] for k in keys if v.get(k))
+
+    if not v.get("n"):
+        return "Ask the school office today who the safeguarding lead is."
+    return (f"Safeguarding lead: {person('n', 'place', 'ph')}."
+            + (f" Deputy: {person('n2', 'place2', 'ph2')}." if v.get("n2") else ""))
+
+
+def age_line(answers: dict) -> str:
+    """"Students may use: Canva from age 13." for the approved tools a school opened to students, or ""."""
+    ages = answers.get(AGES) or {}
+    open_ = [f"{t} from age {ages[t]}" for t in answers.get(tools_id(SCHOOL)) or {} if ages.get(t)]
+    return f"Students may use: {_and_list(open_)}." if open_ else ""
+
+
 def point_line(q: dict, answers: dict, fills: dict | None = None) -> str | None:
     """The words one question puts on the card (final and hospital sets), or None while the answer isn't finished."""
     value = answers.get(q["id"])
@@ -276,14 +299,19 @@ def point_line(q: dict, answers: dict, fills: dict | None = None) -> str | None:
         if value == f"{q['id']}.x":
             return _dot(typed) if typed else None
         opt = q["option_by_id"].get(value)
+        if opt and q["id"] == "s.age" and value != "s.age.b" and age_line(answers):
+            return f"{opt['wording']} {age_line(answers)}"
         return opt["wording"] if opt else None
+    if q["type"] == "lead":
+        return lead_line(value)
     if q["type"] == "text":
         name, email = who_parts(value)
         if not name and not email:
             return q["who"]["none"]
         return f"{q['who']['line']}{name}, {email}." if name and _EMAIL.match(email) else None
     if q["type"] == "tools":
-        return "\n".join(label_lines(set_of(answers), tool_labels(value or {}, answers)))
+        out = label_lines(set_of(answers), tool_labels(value or {}, answers))
+        return "\n".join(out + [t for t in [age_line(answers)] if t and limits_apply(answers)])
     chosen = value or []
     none = q["option_by_id"].get(f"{q['id']}.none")
     if none and none["id"] in chosen:
@@ -321,7 +349,8 @@ def _gap(q: dict, answers: dict, fills: dict | None) -> str:
 
 
 # Free or personal versions: approving them for more than public data needs a contract.
-_PERSONAL_TOOLS = {FINAL: ("ChatGPT (Free / Plus)", "Claude"), HOSPITAL: ("ChatGPT (Free / Plus)", "Claude", "Otter.ai")}
+_PERSONAL_TOOLS = {FINAL: ("ChatGPT (Free / Plus)", "Claude"), HOSPITAL: ("ChatGPT (Free / Plus)", "Claude", "Otter.ai"),
+                   SCHOOL: ("ChatGPT (Free / Plus)", "Claude", "Otter.ai")}
 
 
 def conflicts(answers: dict, section: int | None = None) -> list[str]:
@@ -336,6 +365,8 @@ def conflicts(answers: dict, section: int | None = None) -> list[str]:
 
     tools = answers.get(tools_id(name)) or {}
     found = (chose("pos", "a") and limits_apply(answers) and any(tools.get(t) in ("int", "conf") for t in _PERSONAL_TOOLS[name]),
+             *([any(0 < int(age) < 18 for t, age in (answers.get(AGES) or {}).items() if t in tools and age)]
+               if name == SCHOOL else []),
              chose("data", "c") and chose("pos", "b"),
              chose("acc", "c") and chose("sign", "a", "b"))
     return [w["text"] for w, hit in zip(bank(name)["warnings"], found, strict=True)

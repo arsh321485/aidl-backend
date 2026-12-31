@@ -27,8 +27,17 @@ def _hospital(org: Organization | None) -> bool:
     return org is not None and org.sector == "hospital"
 
 
+def _school(org: Organization | None) -> dict | None:
+    """A school's own words, or None."""
+    from . import editions
+
+    return editions.school()["words"] if editions.is_school(org) else None
+
+
 def KINDS(org: Organization | None) -> list[tuple[str, str, str]]:  # noqa: N802 — the agreed name
     """[(key, icon, text)]: what happened."""
+    if _school(org):
+        return [tuple(k[:3]) for k in _school(org)["what"]]
     return list(_HOSPITAL if _hospital(org) else _COMPANY)
 
 
@@ -38,7 +47,7 @@ def kind_text(org: Organization | None, kind: str) -> str:
 
 
 def no_details(org: Organization | None) -> str:
-    return f"One tap. Do not type any {'patient' if _hospital(org) else 'private'} details."
+    return f"One tap. Do not type any {'patient' if _hospital(org) else 'student' if _school(org) else 'private'} details."
 
 
 def contact(org: Organization | None) -> dict | None:
@@ -54,7 +63,7 @@ def steps(org: Organization | None) -> list[tuple[str, str, str]]:
     c = contact(org)
     who = f"{c['name']}, {c['email']}" if c else "your manager"
     first = ([("pulse", "Make the patient safe first.", "If anyone is in danger, call for help in the usual way.")]
-             if _hospital(org) else [])
+             if _hospital(org) else [tuple(_school(org)["safe"])] if _school(org) else [])
     return first + [("hand", "Stop using the tool.", ""),
                     ("chat", "Keep the chat.", "It shows what happened. Do not delete it."),
                     ("person", f"Tell {who}.", "Do it now, even if you are not sure.")]

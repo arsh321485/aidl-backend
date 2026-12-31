@@ -2,7 +2,7 @@
 E:\\AIDL Policy Cards (Slack).html).
 
 The admin picks a topic (topics(org): 13 for a company, 15 for a hospital,
-14 in the older sets), checks its questions — the recommended answers are
+16 for a school, 14 in the older sets), checks its questions — the recommended answers are
 already picked — and approves (or approves every recommended card at once,
 approve_recommended); the card goes
 to the team straight away or at 10:00 (each person's time zone) on a chosen
@@ -28,7 +28,7 @@ from datetime import date, datetime, timedelta, timezone as dt_timezone
 
 from django.utils import timezone
 
-from . import aup_builder, aup_store, slack_client
+from . import aup_builder, aup_store, editions, slack_client
 from .models import AIDLUser, Organization
 
 logger = logging.getLogger(__name__)
@@ -112,7 +112,7 @@ def is_locked(org: Organization | None, n: int) -> bool:
     approved stays editable (nothing that was sent is taken away)."""
     from . import trial
 
-    if n in free_topics(org) or not trial.is_trial(org):
+    if n in free_topics(org) or not trial.is_trial(org) or editions.is_school(org):  # a school sets up before it orders
         return False
     return aup_store.card(org, n) is None
 
@@ -121,7 +121,7 @@ def ordered(org: Organization | None) -> list[int]:
     """Topics in the order they are shown: on the Trial the free ones first, then the paid ones; else in number order."""
     from . import trial
 
-    if not trial.is_trial(org):
+    if not trial.is_trial(org) or editions.is_school(org):
         return topics(org)
     free = free_topics(org)
     rest = [n for n in topics(org) if n not in free]
@@ -168,6 +168,39 @@ def lines(n: int, a: dict) -> list[str]:
     return out
 
 
+def _line_ids(n: int, a: dict) -> list[str]:
+    """The question behind each of lines(n, a) (sets written by point_line)."""
+    a = aup_store.with_limits(a)
+    texts = ((q["id"], aup_builder.point_line(q, a["answers"], a["fills"]))
+             for q in aup_builder.visible_questions(a["answers"], n))
+    return [qid for qid, text in texts if text for _ in text.split("\n")]
+
+
+def lines_for(org: Organization, member: AIDLUser, n: int) -> list[str]:
+    """Card n as this person reads it. A school's support staff read only the lines meant for them, and the
+    safeguarding lead isn't told to report to themselves."""
+    c = aup_store.card(org, n)
+    if c is None:
+        return []
+    out, qids = visible_lines(org, c["lines"]), c.get("qids") or []
+    if editions.is_slim(org, member.job) and len(qids) == len(out):
+        mine = [f"s.{q}" for q in editions.school()["slim"]["pts"].get(str(n), ())]
+        out = [text for text, qid in zip(out, qids) if qid in mine] or out
+    if n == 8 and editions.is_school(org):
+        from . import school
+
+        name = (school.lead(org).get("n") or "").casefold()
+        if name and name == (member.full_name or "").casefold():
+            out = [_LEAD_TOLD.sub(_LEAD_IS, _LEAD_NOW.sub(_LEAD_ACTS, text)) for text in out]
+    return out
+
+
+_LEAD_TOLD = re.compile(r"Tell the safeguarding lead about any worry straight away\.")
+_LEAD_IS = "You are the safeguarding lead, so staff bring their worries to you. Act the same day."
+_LEAD_NOW = re.compile(r"Tell the safeguarding lead now\.")
+_LEAD_ACTS = "You are the safeguarding lead: act on it now, and never ask for a copy."
+
+
 def _rules(n: int, a: dict) -> list[tuple]:
     """The same card as lines(), keeping its lists apart for the card image:
     ("text", sentence) or ("list", heading, items, the original sentence)."""
@@ -212,6 +245,12 @@ def visible_lines(org: Organization, approved: list[str]) -> list[str]:
     hidden = aup_store.prohibited_tools(org)
     if not hidden:
         return approved
+    if editions.is_school(org):
+        lines_ = [_without_ages(line, hidden) for line in approved]
+        for c in aup_store.cards(org).values():
+            if c.get("tools") and c["lines"] == approved:
+                return [x for x in _without_tools(aup_store.policy_set(org), lines_, c["tools"], hidden) if x]
+        return [x for x in lines_ if x]
     for c in aup_store.cards(org).values():
         if c.get("tools") and c["lines"] == approved:
             return _without_tools(aup_store.policy_set(org), approved, c["tools"], hidden)
@@ -224,6 +263,19 @@ def visible_lines(org: Organization, approved: list[str]) -> list[str]:
                 line = f"{prefix}{_join(kept)}." if kept else f"{prefix}ask your AIDL admin."
         out.append(line)
     return out
+
+
+_STUDENTS = re.compile(r"\s?Students may use: .+ from age \d+\.$")
+
+
+def _without_ages(line: str, hidden: set[str]) -> str:
+    """A school's "Students may use: Canva from age 13." without the tools marked Prohibited."""
+    found = _STUDENTS.search(line)
+    if not found:
+        return line
+    items = re.findall(r"(.+? from age \d+)(?:, and |, | and |\.$)", found[0].split(": ", 1)[1])
+    kept = [x for x in items if x.rsplit(" from age ", 1)[0].strip().lower() not in hidden]
+    return (line[:found.start()] + (f" Students may use: {_join(kept)}." if kept else "")).strip()
 
 
 def _without_tools(name: str, approved: list[str], tools: dict, hidden: set[str]) -> list[str]:
@@ -513,7 +565,8 @@ def approve(org: Organization, admin: AIDLUser | None, n: int, a: dict, send_on:
         _cancel_scheduled(org, old)
     text = card_lines if card_lines is not None else lines(n, a)
     c = aup_store.save_card(org, n, short(org, n), text, by=admin, send_on=send_on, source=source, file_name=file_name,
-                            tools=_tools_on_card(n, a) if a and card_lines is None else None)
+                            tools=_tools_on_card(n, a) if a and card_lines is None else None,
+                            qids=_line_ids(n, a) if a and card_lines is None and editions.is_school(org) else None)
     from .admin_setup import started
     from .slack_modals import in_background
 

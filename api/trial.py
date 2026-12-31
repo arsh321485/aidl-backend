@@ -135,6 +135,10 @@ def line(org: Organization) -> str:
     s = summary(org)
     if s is None:
         return ""
+    from .editions import is_school
+
+    if is_school(org):  # there is no free school version: it sets up, orders, then starts
+        return "Your plan has ended" if s["expired"] else "No plan yet. Set up first, then order to start"
     if not s["started"]:
         return f"{s['days']}-day Trial, starting the day you start the programme"
     if s["expired"]:
@@ -144,6 +148,14 @@ def line(org: Organization) -> str:
 
 
 # ---------- licence validity ----------
+
+def licence_end(org: Organization, now: datetime | None = None) -> datetime:
+    """When a licence issued now on a paid plan ends: ORG_LICENCE_DAYS later, or with a school's year."""
+    from . import editions, school
+
+    now = now or timezone.now()
+    return school.licence_until(org, now) if editions.is_school(org) else now + timedelta(days=org_licence_days())
+
 
 def licence_valid_until(org: Organization | None, now: datetime | None = None) -> datetime | None:
     """When a licence issued now stops being valid.
@@ -155,7 +167,7 @@ def licence_valid_until(org: Organization | None, now: datetime | None = None) -
     if org is None:
         return now + timedelta(days=licence_days())
     if not is_trial(org):
-        return now + timedelta(days=org_licence_days())
+        return licence_end(org, now)
     w = window(org) or start(org, now)
     return w[1] if w[1] > now else None
 
@@ -164,7 +176,7 @@ def extend_licences(org: Organization, now: datetime | None = None) -> int:
     """After an upgrade: every issued licence is valid at least ORG_LICENCE_DAYS from now (never shortened).
     Members who were taken out of the channel keep their suspension; only the date moves."""
     now = now or timezone.now()
-    until = now + timedelta(days=org_licence_days())
+    until = licence_end(org, now)
     changed = 0
     for member in AIDLUser.objects.filter(organization_id=str(org.pk), licence_issued=True).exclude(
             role=AIDLUser.Role.ADMIN):
