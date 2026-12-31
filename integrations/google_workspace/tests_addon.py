@@ -696,6 +696,13 @@ class GmailAddonTests(TestCase):
                       "2 of the 14 policy cards", "All 14 policy cards", "104 awareness cards a year, 2 a week",
                       "208 awareness cards a year, 4 a week"):
             self.assertIn(words, text)
+        pictures = [w["image"] for s in self._open("plan")["sections"] for w in s["widgets"] if "image" in w]
+        self.assertEqual(len(pictures), 3)  # each plan is drawn as a card, and its alt text says all of it
+        self.assertEqual(len({p["imageUrl"] for p in pictures}), 3)
+        self.assertTrue(all(p["imageUrl"].startswith("data:image/") for p in pictures))
+        self.assertEqual([p["altText"].split(".")[0] for p in pictures],
+                         ["Trial, Free, up to 5 people, 7 days, your plan", "Basic, $6 per user / year",
+                          "Advanced, $12 per user / year"])
         text = json.dumps(self._do("plan_cost", form={"people": ["1,200"]})[0], ensure_ascii=False)
         self.assertIn("Basic $7,200</b> or <b>Advanced $14,400</b> a year for 1,200 people", text)
         self.assertIn("a year for 25 people", json.dumps(self._do("plan_cost", form={"people": ["abc"]})[0]))

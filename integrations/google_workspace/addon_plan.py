@@ -15,7 +15,6 @@ from api.models import AIDLUser, Organization
 
 from . import addon as ui
 
-ICONS = {"trial": "🚦", "basic": "🚗", "enterprise": "🏎️"}
 MAX_PEOPLE = 100_000
 
 
@@ -58,15 +57,27 @@ def _points(org: Organization, plan: str) -> list[str]:
             f"Licences last {trial.org_licence_days()} days, then renew"]
 
 
+def _plan_picture(org: Organization, p: dict) -> dict:
+    """The plan drawn as a card (Google's cards have no boxes or colours). The alt text says all of it."""
+    from . import addon_cards
+
+    key = p["key"]
+    price, _, per = p["price"].partition(" per ")
+    per = f"per {per}" if per else ""
+    if key == "trial":
+        per = f"up to {plans.PLANS[key]['max_users']} people, {trial.trial_days()} days"
+    points = _points(org, key)
+    words = ", ".join(x for x in (p["label"], p["price"], per if key == "trial" else "",
+                                  "your plan" if p["current"] else "") if x)
+    return ui._image(addon_cards.plan_card(p["label"], price, per, tuple(points), bool(p["current"])),
+                     f"{words}. {'. '.join(points)}.")
+
+
 def _plan_section(org: Organization, p: dict) -> dict:
     key = p["key"]
-    price = f"{plans.PLANS[key]['max_users']} people, {trial.trial_days()} days" if key == "trial" else ""
-    rows = [ui._text(f"{ICONS[key]} <b>{ui._esc(p['label'])}</b><br><b>{ui._esc(p['price'])}</b>"
-                     + (f" · up to {price}" if price else "")),
-            ui._text("<br>".join(f"✓ {ui._esc(x)}" for x in _points(org, key)))]
+    rows = [_plan_picture(org, p)]
     if p["current"]:
-        line = trial.line(org) if key == "trial" else ""
-        rows.append(ui._text(f'<font color="{ui.GREEN}"><b>✅ Your plan</b></font>' + (f"<br>{ui._esc(line)}" if line else "")))
+        pass  # the picture says "Your plan"; the days left are at the top
     elif p["available"]:
         rows.append(ui._buttons(ui._button(f"Choose {p['label']}", "plan_choose", filled=True, plan=key)))
     elif key != "trial":
@@ -108,9 +119,8 @@ def choose_card(user: AIDLUser, org: Organization, plan: str) -> dict | None:
     cost = f"For your team of {n:,}, that is <b>{_money(each * n)} a year</b>." if each is not None else ""
     return ui._card(f"Choose {p['label']}", f"{org.name} · Admin", [
         ui._section([
-            ui._text(f"{ICONS[plan]} <b>{ui._esc(p['label'])}</b><br>{ui._esc(p['price'])}"),
+            _plan_picture(org, p),
             ui._text(cost) if cost else None,
-            ui._text("<br>".join(f"✓ {ui._esc(x)}" for x in _points(org, plan))),
         ]),
         ui._section([
             ui._buttons(ui._button("Continue →", url=ui._plans_link(user), filled=True),

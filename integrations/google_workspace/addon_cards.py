@@ -5,6 +5,7 @@ narrow panel.
     highway(org)              the Highway Code
     policy(org, n, lines)     one policy card
     weekly(no) / awareness(id)  a card of the library / from the AI policy
+    plan_card(name, price, ...)  one plan of the price list, as a picture
     route(stops, at)          where someone is: a road with a stop for each step
 
 The words come from api.card_image and the approved cards; the drawings from api.card_art (the same ones as on the
@@ -120,6 +121,57 @@ def _route_picture(done: tuple[bool, ...], at: int) -> str:
             d.text((x * k, 48 * k), str(i + 1), font=card_image._font("bold", 25 * k / 2), anchor="mm",
                    fill=INK if i == at else "#FFFFFF")
     return _url(img.resize((WIDE, round(WIDE * 96 / 536)), Image.LANCZOS))
+
+
+@lru_cache(maxsize=32)
+def plan_card(name: str, price: str, per: str, points: tuple[str, ...], current: bool = False) -> str:
+    """One plan as on the prototype's price list: name, big price and ruled lines; the current plan is yellow."""
+    k = card_image.S  # drawn larger (the fonts are too), for smooth edges
+    w, pad, line_h, gap = WIDE * k, 36 * k, 38 * k, 16 * k
+    title, big, small, body = (card_image._font(*f) for f in (("sign", 38), ("sign", 74), ("medium", 28), ("medium", 29)))
+    ruler = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+
+    def wrap(text: str, font, room: int) -> list[str]:
+        lines = [""]
+        for word in text.split():
+            longer = f"{lines[-1]} {word}".strip()
+            if lines[-1] and ruler.textlength(longer, font=font) > room:
+                lines.append(word)
+            else:
+                lines[-1] = longer
+        return lines
+
+    room, tick = w - 2 * pad, 44 * k
+    while ruler.textlength(price, font=big) > room and big.size > 40:  # e.g. "Price on request"
+        big = big.font_variant(size=big.size - 4)
+    rows = [wrap(p, body, room - tick) for p in points]
+    top = 210 * k if per else 172 * k
+    h = top + sum(len(r) * line_h + 2 * gap for r in rows) + 12 * k
+    img = Image.new("RGB", (w, h), "#FFFFFF")
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((k, k, w - k - 1, h - k - 1), radius=22 * k, fill=YELLOW if current else "#FFFFFF",
+                        outline=INK, width=4 * k)
+    d.text((pad, 52 * k), name, font=title, fill=INK, anchor="lm")
+    if current:
+        chip = card_image._font("bold", 25)
+        wide = ruler.textlength("Your plan", font=chip) + 36 * k
+        d.rounded_rectangle((w - pad - wide, 30 * k, w - pad, 76 * k), radius=23 * k, fill=INK)
+        d.text((w - pad - wide / 2, 53 * k), "Your plan", font=chip, fill=YELLOW, anchor="mm")
+    d.text((pad, 122 * k), price, font=big, fill=INK, anchor="lm")
+    if per:
+        d.text((pad, 180 * k), per, font=small, fill=INK if current else ui.MUTED, anchor="lm")
+    y = top
+    for lines in rows:
+        d.line((pad, y, w - pad, y), fill=INK if current else "#D5CDA9", width=2 * k)
+        y += gap
+        mid = y + line_h / 2
+        d.line([(pad + 2 * k, mid), (pad + 11 * k, mid + 9 * k), (pad + 27 * k, mid - 10 * k)],
+               fill=INK if current else ui.GREEN, width=5 * k, joint="curve")
+        for text in lines:
+            d.text((pad + tick, y + line_h / 2), text, font=body, fill=INK, anchor="lm")
+            y += line_h
+        y += gap
+    return _url(img.resize((WIDE, h // k), Image.LANCZOS))
 
 
 def _flat(img: Image.Image) -> Image.Image:
