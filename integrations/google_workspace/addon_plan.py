@@ -40,19 +40,21 @@ def _people(n: int) -> str:
 
 
 def _points(org: Organization, plan: str) -> list[str]:
-    from api import aup_store
+    from api import aup_store, editions
     from api import policy_cards as pc
 
     total = aup_store.point_count(org)
     cards = plans.total_cards(plan)
     topics = len(plans.categories(org))
+    hospital = editions.is_hospital(org)
+    kind, by_job = ("hospital awareness", ["Cards chosen for each job"]) if hospital else ("awareness", [])
     if plan == "trial":
         return [f"{pc.trial_summary(org)['free']} of the {total} policy cards",
-                "Traffic Light Check and Highway Code cards", f"{cards} awareness cards",
+                "Traffic Light Check and Highway Code cards", f"{cards} {kind} cards", *by_job,
                 "Licences last until the Trial ends"]
     a_week = len(plans.PLANS[plan]["schedule"]["days"])
     return [f"All {total} policy cards", "Traffic Light Check and Highway Code cards",
-            "Your own policy file turned into cards", f"{cards} awareness cards a year, {a_week} a week",
+            "Your own policy file turned into cards", f"{cards} {kind} cards a year, {a_week} a week", *by_job,
             f"All {topics} topics" + (", on the days you choose" if plans.PLANS[plan].get("custom_schedule") else ""),
             f"Licences last {trial.org_licence_days()} days, then renew"]
 

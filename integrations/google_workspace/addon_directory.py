@@ -10,6 +10,7 @@ settings don't allow it, the card says so and the email box still works.
 
 from __future__ import annotations
 
+from api import editions
 from api.models import AIDLUser, Organization
 
 from . import addon as ui
@@ -71,9 +72,11 @@ def invite_everyone(event: dict, user: AIDLUser, org: Organization) -> str:
 
 def card(event: dict, user: AIDLUser, org: Organization, select: str = "all", notice: str = "") -> dict:
     found, problem = people(event, user, org)
+    noun = editions.noun(org)
+    title = f"Your {noun} directory"
     if problem:
-        return ui._card("Your company directory", org.name, [
-            ui._section([ui._text(ui._esc(problem)), ui._buttons(ui._button("← Back", "home"))])], notice)
+        return ui._card(title, org.name, [
+            ui._section([ui._text(ui._esc(problem.replace("company", noun))), ui._buttons(ui._button("← Back", "home"))])], notice)
     open_ = [p for p in found if not p["joined"]]
     joined = [p for p in found if p["joined"]]
     shown = open_[:MAX_ROWS]
@@ -100,4 +103,4 @@ def card(event: dict, user: AIDLUser, org: Organization, select: str = "all", no
     if joined:
         sections.append(ui._section([ui._text("<br>".join(ui._esc(p["name"] or p["email"]) for p in joined[:50])
                                               + ("<br>…" if len(joined) > 50 else ""))], "Already in AIDL"))
-    return ui._card("Your company directory", org.name, sections, notice)
+    return ui._card(title, org.name, sections, notice)

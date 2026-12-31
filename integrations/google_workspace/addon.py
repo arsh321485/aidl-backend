@@ -258,8 +258,8 @@ def starter_preview_card(org: Organization, item: str, notice: str = "", values:
                 "Your team gets the new version when the programme starts."))
         paid = traffic_lights.allowed(org)
         own = [_section(addon_traffic.editor(org, values), "Add your own data types")]
-        card = [addon_cards.traffic_head(), *addon_traffic.lights(values), _divider(),
-                _muted(f"Your team also answers one quick check: “{addon_traffic.QUESTION}”")]
+        card = [addon_cards.traffic_head(), *addon_traffic.lights(org, values), _divider(),
+                _muted(f"Your team also answers one quick check: “{addon_traffic.question(org)['question']}”")]
         following = _button("Next: The Highway Code", "card_preview", item="highway_code", filled=True)
         approve = _button("Send the new version" if approved else "Approve this card",
                           "lights_approve" if paid else "card_approve", item=item, filled=edited or not approved)
@@ -395,7 +395,7 @@ def _journey_section(user: AIDLUser, org: Organization, c: dict) -> dict:
 
 def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: str = "") -> dict:
     """`answer`: what the learner picked in the Traffic Light Check's quick check."""
-    from api import admin_setup, aup_store, traffic_lights
+    from api import admin_setup, aup_store, employee_flow, traffic_lights
 
     from . import addon_avatar, addon_cards, addon_licence, addon_traffic
 
@@ -477,6 +477,9 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
         sections.append(_journey_section(user, org, c))
 
     policy = c.get("policy") or []
+    if policy:  # a hospital's staff read the points that matter most for their job first
+        order = employee_flow.policy_order(user, org)
+        policy = sorted(policy, key=lambda x: order.index(x["n"]) if x["n"] in order else len(order))
     if policy:  # one card at a time, like the prototype
         p, total = policy[0], max(len(aup_store.required_points(org)), len(policy))
         sections.append(_section([
@@ -492,8 +495,8 @@ def learner_card(user: AIDLUser, org: Organization, notice: str = "", answer: st
             _buttons(_refresh())]))
     elif c.get("traffic"):
         sections.append(_section([
-            addon_cards.traffic_head(), *addon_traffic.lights(traffic_lights.own(org)),
-            *addon_traffic.quick_check(answer)]))
+            addon_cards.traffic_head(), *addon_traffic.lights(org, traffic_lights.own(org)),
+            *addon_traffic.quick_check(org, answer)]))
     elif c.get("highway"):
         sections.append(_section([
             *addon_cards.highway(org),
@@ -701,7 +704,8 @@ def message(request):
 
 
 WEEKLY_ADMIN = {"weekly_list", "weekly_back", "weekly_card", "weekly_approve", "weekly_skip", "weekly_unskip",
-                "weekly_approve_month", "weekly_approve_all", "weekly_topic", "weekly_search", "weekly_time"}
+                "weekly_approve_month", "weekly_approve_all", "weekly_topic", "weekly_search", "weekly_time",
+                "weekly_job"}
 ADMIN_ONLY = WEEKLY_ADMIN | {"card_preview", "card_approve", "policy_open", "policy_preview", "policy_approve", "policy_upload", "policy_check", "policy_publish", "allow_message",
               "dir_open", "dir_invite", "dir_invite_all", "outside_open", "invite_outside", "open", "start", "invite", "remind",
               "plan_choose", "plan_cost", "lights_save", "lights_approve", "policy_approve_all", "progress_stage",
@@ -774,7 +778,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
                   "Couldn't send the email. Please try again.")
         return _navigate({"updateCard": addon_admin.view("progress", user, org, notice)}, notice=notice)
     if do in ("person_open", "person_save"):
-        notice = ops.set_department(user, org, p.get("who", ""), p.get("department", "")) if do == "person_save" else ""
+        notice = ops.set_person(user, org, p.get("who", ""), p) if do == "person_save" else ""
         card = addon_admin.person_card(org, p.get("who", ""), notice)
         if card is None or (do == "person_save" and notice.startswith("✅")):
             return _view(event, user, org, "team", notice)
@@ -796,7 +800,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         return _view(event, user, org, "team", notice)
     if do == "policy_open" or do == "policy_preview":
         n = int(p.get("n") or 0)
-        if n not in addon_policy.pc.TOPICS or addon_policy.is_locked(org, n):
+        if n not in addon_policy.pc.topics(org) or addon_policy.is_locked(org, n):
             return _update(home_card(user, org, event=event), "That topic is part of the Basic and Advanced plans.")
         if do == "policy_open":
             return _navigate({"pushCard": addon_policy.topic_card(org, n, addon_policy.answers(org, user))})
@@ -805,7 +809,7 @@ def _admin_action(event: dict, user: AIDLUser, org: Organization, do: str, p: di
         return _navigate({"updateCard": addon_policy.topic_card(org, n, a)})
     if do == "policy_approve":
         n = int(p.get("n") or 0)
-        if n not in addon_policy.pc.TOPICS or addon_policy.is_locked(org, n):
+        if n not in addon_policy.pc.topics(org) or addon_policy.is_locked(org, n):
             return _update(home_card(user, org, event=event), "That topic is part of the Basic and Advanced plans.")
         a = addon_policy.read_form(org, n, _form(event), p)
         problem = addon_policy.approve(user, org, n, a)
@@ -884,7 +888,7 @@ def action(request):
         return _update(learner_card(user, org, answer=p.get("light_answer", "")))
     if do == "approve":
         notice = ops.setup(user, org, {"action": do, "item": p.get("item", "")})
-    elif do == "traffic_light" and not addon_traffic.passed(p.get("answer", "")):
+    elif do == "traffic_light" and not addon_traffic.passed(org, p.get("answer", "")):
         notice = "Answer the quick check first."
     elif do == "agree_all":
         notice = ops.agree_all(user, org, p.get("cards", ""))

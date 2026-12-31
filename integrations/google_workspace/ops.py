@@ -183,15 +183,17 @@ def lights(user: AIDLUser, org: Organization, values: dict, send: bool) -> tuple
     return ("✅ The new Traffic Light Check is approved." if was else "✅ Traffic Light Check approved."), True
 
 
-def set_department(user: AIDLUser, org: Organization, who: str, department: str) -> str:
-    """The admin chose where someone works ("" = no department). Starts with ✅ when saved."""
-    from api import programme
+def set_person(user: AIDLUser, org: Organization, who: str, form: dict) -> str:
+    """The admin saved where someone works: department and, in a hospital, job and shift ("" = none; one that isn't in
+    the form stays). Starts with ✅ when saved."""
+    from api import editions, programme
 
     person = progress.member(org, who)
     if person is None:
         return "That person isn't in your team any more."
+    fields = ("department", "job", "shift") if editions.is_hospital(org) else ("department",)
     try:
-        programme.set_person(org, user, person, department=department)
+        programme.set_person(org, user, person, **{k: form[k] for k in fields if k in form})
     except ValueError as exc:
         return str(exc)
-    return f"✅ Saved. {person.full_name or person.email}: {department or 'no department'}."
+    return f"✅ Saved. {person.full_name or person.email}: {progress.place(org, person) or 'no department'}."

@@ -7,8 +7,8 @@ Slack, Teams and Classroom Admin Centers; only the cards are ours.
                                a preview of the card, "Add to our policy"
     upload_offer(event, ...)   on an email with a policy file attached: "Use this file"
 
-The admin chooses which topics go in (Trial: 2 topics, paid plans: all 14: the same two as Slack, Teams and
-Classroom, api.policy_cards.FREE_TOPICS, since Data Classification left the Trial in Dec 2026). Paid plans can also
+The admin chooses which topics go in (Trial: 2 topics, paid plans: all of them; the same two as Slack, Teams and
+Classroom, api.policy_cards.free_topics). A company has 14 topics, a hospital its own 15. Paid plans can also
 use their own policy file: Gmail cards can't pick a file, so the admin opens the email that has it
 attached and AIDL reads it from there (google_api.attachment) and turns it into the 14 cards
 (api/aup_upload.py, the same as the other platforms).
@@ -32,28 +32,7 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 GREEN, AMBER = ui.GREEN, ui.AMBER
 
-# The Trial's topics in Google Workspace: the shared Trial topics without Data Classification (6).
-DATA_CLASSIFICATION = 6
-TRIAL_TOPICS = tuple(n for n in pc.FREE_TOPICS if n != DATA_CLASSIFICATION)
-
-
-def is_locked(org: Organization | None, n: int) -> bool:
-    """pc.is_locked, with Data Classification also paid on Workspace's Trial. A topic the company
-    already added stays editable (nothing that was sent is taken away)."""
-    from api import trial
-
-    if pc.is_locked(org, n):
-        return True
-    return n not in TRIAL_TOPICS and trial.is_trial(org) and aup_store.card(org, n) is None
-
-
-def ordered(org: Organization | None) -> list[int]:
-    """On the Trial: its topics first, then the rest; else 1-14."""
-    from api import trial
-
-    if not trial.is_trial(org):
-        return pc.ordered(org)
-    return list(TRIAL_TOPICS) + [n for n in pc.TOPICS if n not in TRIAL_TOPICS]
+is_locked, ordered = pc.is_locked, pc.ordered  # which topics the plan includes, and their order: the same everywhere
 
 
 def _topic(org: Organization, n: int, status: str, color: str, button: dict) -> dict:
@@ -183,6 +162,19 @@ def _text_input(name: str, label: str, value: str = "", hint: str = "") -> dict:
     return {"textInput": field}
 
 
+def _limits(org: Organization, a: dict) -> list[dict]:
+    """What may go into each approved tool, where the policy sets that tool by tool ("Including patient data")."""
+    if not aup_builder.limits_apply(a["answers"]):
+        return []
+    chosen = a["answers"].get(aup_builder.tools_id(aup_store.policy_set(org))) or {}
+    note = ui._muted("Tick your tools and press Update preview, then choose what data may go into each one. "
+                     "A new tool starts on public data only.")
+    return [note] + [
+        _selection(f"limit|{t}", f"Data allowed in {t}", "DROPDOWN",
+                   [(label, key, chosen.get(t, "pub") == key)
+                    for key, label in aup_builder.bank(aup_store.policy_set(org))["limits"]]) for t in a["tools"]]
+
+
 def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
     """The topic's questions as Gmail inputs (the same field names as the Teams / Classroom forms, so
     api.teams_portal._read_policy reads them), the card's words, and the buttons."""
@@ -206,10 +198,12 @@ def topic_card(org: Organization, n: int, a: dict, notice: str = "") -> dict:
                                            a["fills"].get(o["id"], "")))
         widgets += _says(q, a)
         if pc.shows_tools(q, a["answers"]):
-            tools = aup_store.allowed_tools(org, list(dict.fromkeys(pc.POPULAR_AI_TOOLS + a["tools"])))
+            offered = aup_builder.bank(aup_store.policy_set(org)).get("tools") or pc.POPULAR_AI_TOOLS
+            tools = aup_store.allowed_tools(org, list(dict.fromkeys([*offered, *a["tools"]])))
             widgets.append(_selection("tools", "Approved AI tools", "CHECK_BOX",
                                       [(t, t, t in a["tools"]) for t in tools]))
             widgets.append(_text_input("paste", "Other approved tools", "", "Comma separated"))
+            widgets += _limits(org, a)
     preview = pc.lines(n, a)
     existing = aup_store.card(org, n)
     done = ui._button("💾 Save changes" if existing else "✅ Approve this card", "policy_approve", n=n,
@@ -237,6 +231,12 @@ def read_form(org: Organization, n: int, form: dict, params: dict) -> dict:
             post[name] = params[name]
     post["n"] = str(n)
     a, _when, _day = _read_policy(org, post)
+    name = aup_store.policy_set(org)
+    tid = aup_builder.tools_id(name)
+    if tid:  # each tool keeps its data limit
+        known, old = dict(aup_builder.bank(name)["limits"]), a["answers"].get(tid) or {}
+        typed = {t: (form.get(f"limit|{t}") or [""])[0] for t in a["tools"]}
+        a["answers"] = {**a["answers"], tid: {t: typed[t] if typed[t] in known else old.get(t, "pub") for t in a["tools"]}}
     return a
 
 

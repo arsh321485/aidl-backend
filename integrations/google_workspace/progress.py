@@ -82,10 +82,10 @@ def _member_row(user: AIDLUser, org: Organization, started: bool, sent: dict) ->
 
 
 def rows(org: Organization) -> list[dict]:
-    from api import admin_setup
+    from api import admin_setup, editions
     from api.licensing import learners
 
-    started = admin_setup.started(org)
+    started, noun = admin_setup.started(org), editions.noun(org)
     people = list(learners(org))
     sent = {m.user_id: m for m in WorkspaceMember.objects.filter(user_id__in=[str(p.pk) for p in people])}
     out = [_member_row(p, org, started, sent) for p in people]
@@ -97,11 +97,38 @@ def rows(org: Organization) -> list[dict]:
             continue
         out.append({"key": f"i:{inv.pk}", "name": inv.email, "email": inv.email,
                     "status": f"Invited {inv.invited_at.strftime('%d %b')} · hasn't joined"
-                              + (" · 🌍 outside the company" if inv.outside else ""), "tone": "", "order": 0,
+                              + (f" · 🌍 outside the {noun}" if inv.outside else ""), "tone": "", "order": 0,
                     "can_remind": not _recent(inv.reminded_at or inv.invited_at),
                     "reminded": _recent(inv.reminded_at)})
     out.sort(key=lambda r: (r["order"], r["name"].lower()))
     return out
+
+
+def place(org: Organization, person: AIDLUser) -> str:
+    """Where someone works: "Nurse · Surgery · Night shift" in a hospital, the department in a company."""
+    from api import editions, programme
+
+    if not editions.is_hospital(org):
+        return person.department
+    shift = dict(programme.SHIFTS).get(person.shift or "d", "")
+    return " · ".join(x for x in (person.job or "No job yet", person.department, shift) if x)
+
+
+def by_group(org: Organization) -> list[dict]:
+    """A hospital's valid licences by staff group (clinical, non-clinical): [{"name", "people", "licensed"}], like
+    programme.by_department. [] in a company."""
+    from api import editions
+    from api.licensing import learners, licence_status
+
+    if not editions.is_hospital(org):
+        return []
+    clinical, names = dict(editions.jobs(org)), editions.hospital()["staff"]["groups"]
+    rows = {name: {"name": name, "people": 0, "licensed": 0} for name in [*names, "No job yet"]}
+    for person in learners(org):
+        row = rows[names[0 if clinical[person.job] else 1] if person.job in clinical else "No job yet"]
+        row["people"] += 1
+        row["licensed"] += licence_status(person) == "ACTIVE"
+    return [r for r in rows.values() if r["people"]]
 
 
 def summary(table: list[dict]) -> dict:

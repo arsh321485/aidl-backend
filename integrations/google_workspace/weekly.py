@@ -35,19 +35,19 @@ def _rows(user: AIDLUser):
         status__in=[PackageDelivery.Status.CANCELLED, PackageDelivery.Status.FAILED])
 
 
-def _slots_after(start: datetime, org: Organization, count: int = _LOOKAHEAD) -> list[datetime]:
+def _slots_after(start: datetime, org: Organization, user: AIDLUser, count: int = _LOOKAHEAD) -> list[datetime]:
     from api.package_delivery import post_times
     from api.plans import schedule_of
 
-    return post_times(start, count, schedule_of(org))
+    return post_times(start, count, schedule_of(org, user))
 
 
-def _latest_slot(after: datetime, org: Organization, now: datetime) -> datetime | None:
+def _latest_slot(after: datetime, org: Organization, user: AIDLUser, now: datetime) -> datetime | None:
     """The last delivery slot in (after, now], or None."""
     start = after
     latest = None
     while True:
-        slots = [s for s in _slots_after(start, org) if s <= now]
+        slots = [s for s in _slots_after(start, org, user) if s <= now]
         if not slots:
             return latest
         latest = slots[-1]
@@ -65,11 +65,11 @@ def next_slot(user: AIDLUser, org: Organization) -> datetime | None:
     if trial.expired(org):
         return None
     had = set(_rows(user).values_list("card_no", flat=True))
-    if not any(c["no"] not in had for c in deliverable(org)):
+    if not any(c["no"] not in had for c in deliverable(org, user)):
         return None  # nothing approved left to send
     last = _rows(user).order_by("-post_at").first()
     start = last.post_at if last else (user.licence_issued_at or timezone.now())
-    when = _slots_after(max(start, timezone.now()), org, 1)[0]
+    when = _slots_after(max(start, timezone.now()), org, user, 1)[0]
     end = trial.ends_at(org)
     return None if end is not None and when > end else when
 
@@ -92,7 +92,7 @@ def deliver(user: AIDLUser, org: Organization, now: datetime | None = None) -> P
     now = now or timezone.now()
     rows = list(_rows(user))
     if rows:
-        when = _latest_slot(max(r.post_at for r in rows), org, now)
+        when = _latest_slot(max(r.post_at for r in rows), org, user, now)
         if when is None:
             return None
     else:  # the first card right after the licence
@@ -101,7 +101,7 @@ def deliver(user: AIDLUser, org: Organization, now: datetime | None = None) -> P
     if end is not None and when > end:
         return None
     had = {r.card_no for r in rows}
-    card = next((c for c in deliverable(org) if c["no"] not in had), None)
+    card = next((c for c in deliverable(org, user) if c["no"] not in had), None)
     if card is None:  # nothing approved left: the slot passes, like in Slack
         return None
     return PackageDelivery.objects.create(
